@@ -7,6 +7,7 @@ import { adminOverviewQueryOptions } from "#/modules/admin/model/admin-queries";
 import { AdminLoadError, AdminLoading } from "#/modules/admin/ui/components/admin-states";
 import { AdminUserList } from "#/modules/admin/ui/components/admin-user-list";
 import { AdminVideoList } from "#/modules/admin/ui/components/admin-video-list";
+import { EditorActivationPanel } from "#/modules/admin/ui/components/editor-activation-panel";
 import { cn } from "#/shared/ui/cn";
 import { formatBytes } from "#/shared/ui/format";
 import { pluralize } from "#/shared/ui/pluralize";
@@ -186,6 +187,7 @@ export function AdminOverviewScreen(): ReactNode {
                 <TotalsGrid overview={overview} />
                 <PipelineGrid overview={overview} />
             </section>
+            <EditorActivationPanel overview={overview.editorActivation} />
             <div className="grid gap-8 @5xl:grid-cols-2">
                 <RecentFailures overview={overview} />
                 <TopStorageUsers overview={overview} />

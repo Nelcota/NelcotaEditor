@@ -47,7 +47,14 @@ The batch workspace groups uploads and their progress in a video panel. File nam
 Deleting a video requires confirmation, and focus returns to the video panel once it is deleted.
 The Claude panel holds one optional adjustment field and an action to prepare the request. It queues
 the videos and saves the adjustment together. The panels stack in narrow containers. Once a batch
-is queued, the Claude panel shows the request to copy and its saved adjustments.
+is prepared, the Claude panel shows the request to copy and its saved adjustments. The batch badge
+distinguishes a request still to be sent, receipt by Claude, rendering, a complete batch and videos
+that need attention. Each result offers a download in its own video card. A failed render can be
+retried from that card using the original plan and source.
+
+Admin's overview groups first-edit activation separately from Cortes. It counts the Editor Oculto
+milestones observed in the first 24 hours of tracked registrations and reports median waits for the
+Claude handoff, the render queue and the render itself through storage.
 
 Use the unmodified Claude Spark in Clay from the [Anthropic press kit](https://www.anthropic.com/press-kit)
 to identify Claude in the integration, connection prompts and batch handoff. The same mark stays

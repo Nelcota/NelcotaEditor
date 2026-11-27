@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { authMiddleware } from "#/modules/auth/server/auth-middleware";
 import {
     createEditSessionInputSchema,
@@ -21,6 +22,16 @@ import {
     findUserEditSession,
     listUserEditSessions,
 } from "#/modules/viral-formats/server/edit-session-queries.server";
+import { retrySessionEdit } from "#/modules/viral-formats/server/retry-session-edit.server";
+
+const retryEditInputSchema = z.object({ editId: z.uuid() });
+
+export const retryMySessionEdit = createServerFn({ method: "POST" })
+    .middleware([authMiddleware])
+    .validator(retryEditInputSchema)
+    .handler(async ({ context, data }): Promise<boolean> =>
+        retrySessionEdit(context.user.id, data.editId),
+    );
 
 export const createMyEditSession = createServerFn({ method: "POST" })
     .middleware([authMiddleware])

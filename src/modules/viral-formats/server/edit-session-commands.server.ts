@@ -1,5 +1,6 @@
 import { and, count, eq, max, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
+import { recordEditorMilestone } from "#/modules/auth/server/record-editor-milestone.server";
 import { videos } from "#/modules/video-records/video-records.schema";
 import { MAX_SESSION_NOTES, MAX_SESSION_VIDEOS } from "#/modules/viral-formats/model/edit-session";
 import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
@@ -149,10 +150,15 @@ export async function addSessionVideo(userId: string, input: SessionVideoInput):
         }
 
         // A video already in this batch (a retried request) stays as it is.
-        await transaction
+        const inserted = await transaction
             .insert(editSessionVideos)
             .values({ sessionId, videoId })
-            .onConflictDoNothing();
+            .onConflictDoNothing()
+            .returning({ id: editSessionVideos.id });
+
+        if (inserted.length > 0) {
+            await recordEditorMilestone({ userId, milestone: "first_upload" }, transaction);
+        }
     });
 }
 
@@ -200,7 +206,7 @@ export async function queueEditSession(
 
         await transaction
             .update(editSessions)
-            .set({ status: "queued" })
+            .set({ status: "queued", requestPreparedAt: sql`now()` })
             .where(eq(editSessions.id, sessionId));
     });
     logger.info({ userId, sessionId }, "edit session queued for claude");

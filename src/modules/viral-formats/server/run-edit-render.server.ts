@@ -1,7 +1,9 @@
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
+import { recordEditorMilestone } from "#/modules/auth/server/record-editor-milestone.server";
+import type { EditTimings } from "#/modules/auth/model/editor-milestone";
 import type { TranscriptWord } from "#/modules/transcription/model/transcript-word";
 import { contrastPlanSchema } from "#/modules/viral-formats/model/contrast-plan";
 import {
@@ -28,24 +30,26 @@ import { renderHacking } from "#/modules/viral-formats/server/render-hacking.ser
 import { renderRanking } from "#/modules/viral-formats/server/render-ranking.server";
 import { renderSplitScreen } from "#/modules/viral-formats/server/render-split-screen.server";
 import type { Edit } from "#/modules/viral-formats/viral-formats.schema";
-import { edits } from "#/modules/viral-formats/viral-formats.schema";
+import { edits, editSessions } from "#/modules/viral-formats/viral-formats.schema";
 import { getEnvironment } from "#/shared/server/env.server";
 import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
 import { getJobQueue } from "#/shared/server/job-queue.server";
 import { logger, withLogContext } from "#/shared/server/logger.server";
 
 /** The person reads this; what went wrong goes to the log. */
-const RENDER_FAILED_MESSAGE =
-    "Não foi possível montar o vídeo. Peça ao Claude para tentar de novo.";
+const RENDER_FAILED_MESSAGE = "Não foi possível montar o vídeo.";
+const STANDALONE_RENDER_FAILED_MESSAGE = `${RENDER_FAILED_MESSAGE} Peça ao Claude para tentar de novo.`;
 const RENDER_TIMEOUT_MS = 2 * 60 * 60 * 1000;
 const EDITS_WORK_FOLDER = "edits";
 
 /** Takes the edit only while it waits, so a second delivery of the job renders nothing twice. */
-async function claimEdit(editId: string): Promise<Edit | null> {
+async function claimEdit(editId: string, attempt: number): Promise<Edit | null> {
     const rows = await db
         .update(edits)
-        .set({ status: "rendering", errorMessage: null })
-        .where(and(eq(edits.id, editId), eq(edits.status, "queued")))
+        .set({ status: "rendering", errorMessage: null, renderStartedAt: sql`now()` })
+        .where(
+            and(eq(edits.id, editId), eq(edits.status, "queued"), eq(edits.renderAttempt, attempt)),
+        )
         .returning();
 
     return rows[0] ?? null;
@@ -155,26 +159,94 @@ async function renderAndStore(
     // Inside the raw video's folder, so deleting the video takes its edits' files with it.
     const outputKey = `videos/${edit.videoId}/edits/${edit.id}.mp4`;
     const outputBytes = await getFileStorage().storeLocalFile(outputKey, outputPath, { signal });
-    await db
-        .update(edits)
-        .set({ status: "done", outputPath: outputKey, outputBytes })
-        .where(eq(edits.id, edit.id));
+    const finishedAt = new Date();
+    const timings = await readEditTimings(edit, finishedAt);
+
+    await db.transaction(async (transaction) => {
+        const saved = await transaction
+            .update(edits)
+            .set({ status: "done", outputPath: outputKey, outputBytes })
+            .where(
+                and(
+                    eq(edits.id, edit.id),
+                    eq(edits.renderAttempt, edit.renderAttempt),
+                    eq(edits.status, "rendering"),
+                ),
+            )
+            .returning({ id: edits.id });
+
+        if (saved.length > 0) {
+            await recordEditorMilestone(
+                { userId: edit.userId, milestone: "first_ready", occurredAt: finishedAt, timings },
+                transaction,
+            );
+        }
+    });
+}
+
+function elapsedMs(start: Date | null, end: Date | null): number | null {
+    if (start === null || end === null || end < start) {
+        return null;
+    }
+
+    return end.getTime() - start.getTime();
+}
+
+async function readHandoffWait(sessionId: string): Promise<number | null> {
+    const [session] = await db
+        .select({
+            preparedAt: editSessions.requestPreparedAt,
+            receivedAt: editSessions.claudeReceivedAt,
+        })
+        .from(editSessions)
+        .where(eq(editSessions.id, sessionId));
+    return elapsedMs(session?.preparedAt ?? null, session?.receivedAt ?? null);
+}
+
+async function readEditTimings(edit: Edit, finishedAt: Date): Promise<EditTimings> {
+    let handoffWaitMs: number | null = null;
+
+    if (edit.sessionId !== null) {
+        handoffWaitMs = await readHandoffWait(edit.sessionId);
+    }
+
+    return {
+        handoffWaitMs,
+        queueWaitMs: elapsedMs(edit.renderQueuedAt, edit.renderStartedAt),
+        renderDurationMs: elapsedMs(edit.renderStartedAt, finishedAt),
+    };
 }
 
 async function runClaimedEdit(edit: Edit): Promise<void> {
-    const workDirectory = path.join(getEnvironment().WORK_DIR, EDITS_WORK_FOLDER, edit.id);
+    // A retry can start after the status changes while the previous attempt still cleans up.
+    const workDirectory = path.join(
+        getEnvironment().WORK_DIR,
+        EDITS_WORK_FOLDER,
+        `${edit.id}-${edit.renderAttempt}`,
+    );
     const startedAt = performance.now();
-    await mkdir(workDirectory, { recursive: true });
-
     try {
+        await mkdir(workDirectory, { recursive: true });
         await renderAndStore(edit, workDirectory, AbortSignal.timeout(RENDER_TIMEOUT_MS));
         logger.info({ durationMs: Math.round(performance.now() - startedAt) }, "Edit rendered");
     } catch (error) {
         logger.error({ error }, "Edit render failed");
+        let errorMessage = RENDER_FAILED_MESSAGE;
+
+        if (edit.sessionId === null) {
+            errorMessage = STANDALONE_RENDER_FAILED_MESSAGE;
+        }
+
         await db
             .update(edits)
-            .set({ status: "failed", errorMessage: RENDER_FAILED_MESSAGE })
-            .where(eq(edits.id, edit.id));
+            .set({ status: "failed", errorMessage })
+            .where(
+                and(
+                    eq(edits.id, edit.id),
+                    eq(edits.renderAttempt, edit.renderAttempt),
+                    eq(edits.status, "rendering"),
+                ),
+            );
     } finally {
         await rm(workDirectory, { recursive: true, force: true });
     }
@@ -190,7 +262,7 @@ export async function runEditRender(payload: unknown): Promise<void> {
 
     const editId = result.data.editId;
     await withLogContext({ editId }, async () => {
-        const edit = await claimEdit(editId);
+        const edit = await claimEdit(editId, result.data.attempt);
 
         if (edit === null) {
             logger.warn("Edit render skipped: the edit is not waiting");

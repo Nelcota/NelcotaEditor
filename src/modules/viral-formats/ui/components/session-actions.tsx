@@ -4,6 +4,7 @@ import type { ReactNode, RefObject } from "react";
 import type { EditSessionView, SessionNote } from "#/modules/viral-formats/model/edit-session";
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
 import { SessionRequestForm } from "#/modules/viral-formats/ui/components/session-request-form";
+import { Button } from "#/shared/ui/button";
 import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { CopyTextButton } from "#/shared/ui/copy-text-button";
 
@@ -43,6 +44,11 @@ function QueuedForClaude({
                     label="Copiar pedido"
                     className="h-11 w-full"
                 />
+                <Button asChild variant="outline" className="min-h-11">
+                    <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">
+                        Abrir Claude
+                    </a>
+                </Button>
             </div>
             <p className="text-xs text-muted-foreground">
                 Precisa de ajuda?{" "}
@@ -58,6 +64,13 @@ function QueuedForClaude({
     );
 }
 
+function canSendMoreVideos(session: EditSessionView): boolean {
+    const editedVideoIds = new Set(session.edits.map((edit) => edit.videoId));
+    return session.videos.some(
+        (video) => video.hasFailed === false && editedVideoIds.has(video.id) === false,
+    );
+}
+
 export function SessionActions({
     session,
     uploadsRunning,
@@ -66,6 +79,7 @@ export function SessionActions({
     uploadsRunning: number;
 }): ReactNode {
     const isQueued = session.status === "queued";
+    const showHandoff = isQueued && canSendMoreVideos(session);
     const wasQueued = useRef(isQueued);
     const headingRef = useRef<HTMLHeadingElement | null>(null);
 
@@ -82,7 +96,19 @@ export function SessionActions({
             aria-labelledby="session-actions"
             className="min-w-0 rounded-2xl border border-card-border bg-card p-4 sm:p-5"
         >
-            {isQueued && <QueuedForClaude headingRef={headingRef} notes={session.notes} />}
+            {showHandoff && <QueuedForClaude headingRef={headingRef} notes={session.notes} />}
+            {isQueued && showHandoff === false && (
+                <div className="grid gap-3">
+                    <h2 id="session-actions" className="text-lg font-bold">
+                        Acompanhe as edições
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        Conforme ficarem prontas, você pode assistir e baixar cada edição na lista
+                        de vídeos.
+                    </p>
+                    <SessionAdjustments notes={session.notes} />
+                </div>
+            )}
             {isQueued === false && (
                 <SessionRequestForm session={session} uploadsRunning={uploadsRunning} />
             )}

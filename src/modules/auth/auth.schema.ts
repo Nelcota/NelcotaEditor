@@ -1,13 +1,18 @@
+import { sql } from "drizzle-orm";
 import {
     bigint,
     boolean,
+    check,
     index,
     integer,
     jsonb,
     pgTable,
     text,
     timestamp,
+    unique,
+    uuid,
 } from "drizzle-orm/pg-core";
+import { EDITOR_MILESTONES } from "#/modules/auth/model/editor-milestone";
 
 // Better Auth core tables (https://www.better-auth.com/docs/concepts/database#core-schema), plus
 // the admin plugin's fields (https://www.better-auth.com/docs/plugins/admin#schema) and the rate
@@ -26,12 +31,43 @@ export const user = pgTable("user", {
     banned: boolean("banned").default(false).notNull(),
     banReason: text("ban_reason"),
     banExpires: timestamp("ban_expires", { withTimezone: true }),
+    editorTrackingStartedAt: timestamp("editor_tracking_started_at", {
+        withTimezone: true,
+    }).defaultNow(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
         .defaultNow()
         .$onUpdate(() => new Date())
         .notNull(),
 });
+
+export const editorMilestones = pgTable(
+    "editor_milestones",
+    {
+        id: uuid("id")
+            .primaryKey()
+            .default(sql`uuidv7()`),
+        userId: text("user_id")
+            .notNull()
+            .references(() => user.id, { onDelete: "cascade" }),
+        milestone: text("milestone", { enum: EDITOR_MILESTONES }).notNull(),
+        handoffWaitMs: bigint("handoff_wait_ms", { mode: "number" }),
+        queueWaitMs: bigint("queue_wait_ms", { mode: "number" }),
+        renderDurationMs: bigint("render_duration_ms", { mode: "number" }),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true })
+            .defaultNow()
+            .$onUpdate(() => new Date())
+            .notNull(),
+    },
+    (table) => [
+        unique("editor_milestones_user_milestone_unique").on(table.userId, table.milestone),
+        check(
+            "editor_milestones_known",
+            sql`${table.milestone} in ('claude_connected', 'first_upload', 'first_ready', 'first_download')`,
+        ),
+    ],
+);
 
 export const session = pgTable(
     "session",

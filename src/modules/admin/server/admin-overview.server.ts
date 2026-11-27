@@ -3,6 +3,7 @@ import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import type { AdminOverview } from "#/modules/admin/model/admin-views";
+import { summarizeEditorActivation } from "#/modules/admin/server/admin-editor-activation.server";
 import { selectAdminUserRows } from "#/modules/admin/server/admin-user-rows.server";
 import { selectAdminVideoRows } from "#/modules/admin/server/admin-video-rows.server";
 import { ADMIN_ROLE, user } from "#/modules/auth/auth.schema";
@@ -88,7 +89,7 @@ async function countClips(since: Date): Promise<ClipCounts | undefined> {
 
 export async function summarizeAdminOverview(): Promise<AdminOverview> {
     const since = subDays(new Date(), RECENT_DAYS);
-    const [userCounts, videoCounts, clipCounts, recentFailures, topStorageUsers] =
+    const [userCounts, videoCounts, clipCounts, recentFailures, topStorageUsers, editorActivation] =
         await Promise.all([
             countUsers(since),
             countVideos(since),
@@ -104,6 +105,7 @@ export async function summarizeAdminOverview(): Promise<AdminOverview> {
                 limit: HIGHLIGHT_ROW_COUNT,
                 offset: 0,
             }),
+            summarizeEditorActivation(),
         ]);
 
     if (userCounts === undefined || videoCounts === undefined || clipCounts === undefined) {
@@ -128,5 +130,6 @@ export async function summarizeAdminOverview(): Promise<AdminOverview> {
         recentDays: RECENT_DAYS,
         recentFailures,
         topStorageUsers,
+        editorActivation,
     };
 }

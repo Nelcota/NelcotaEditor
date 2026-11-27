@@ -46,6 +46,8 @@ export const editSessions = pgTable(
         format: text("format", { enum: EDIT_FORMATS }).notNull(),
         number: integer("number").notNull(),
         status: text("status", { enum: EDIT_SESSION_STATUSES }).notNull().default("collecting"),
+        requestPreparedAt: timestamp("request_prepared_at", { withTimezone: true }),
+        claudeReceivedAt: timestamp("claude_received_at", { withTimezone: true }),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true })
             .defaultNow()
@@ -145,6 +147,9 @@ export const edits = pgTable(
         outputPath: text("output_path"),
         outputBytes: bigint("output_bytes", { mode: "number" }),
         errorMessage: text("error_message"),
+        renderAttempt: integer("render_attempt").default(1).notNull(),
+        renderQueuedAt: timestamp("render_queued_at", { withTimezone: true }).defaultNow(),
+        renderStartedAt: timestamp("render_started_at", { withTimezone: true }),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true })
             .defaultNow()
@@ -153,6 +158,7 @@ export const edits = pgTable(
     },
     (table) => [
         check("edits_status_known", sql`${table.status} in (${sql.raw(EDIT_STATUS_LIST)})`),
+        check("edits_render_attempt_positive", sql`${table.renderAttempt} >= 1`),
         check("edits_format_known", sql`${table.format} in (${sql.raw(EDIT_FORMAT_LIST)})`),
         check(
             "edits_title_length",

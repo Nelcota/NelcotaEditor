@@ -19,7 +19,10 @@ import { createFormatEdit } from "#/modules/viral-formats/server/create-format-e
 import type { FormatEditRequest } from "#/modules/viral-formats/server/create-format-edit.server";
 import { findUserEdit, listUserEdits } from "#/modules/viral-formats/server/edit-queries.server";
 import { EDIT_SESSION_REQUEST_LABEL } from "#/modules/viral-formats/model/edit-session";
-import { listQueuedEditSessions } from "#/modules/viral-formats/server/edit-session-queries.server";
+import {
+    listQueuedEditSessions,
+    markClaudeReceived,
+} from "#/modules/viral-formats/server/edit-session-queries.server";
 
 const SERVER_NAME = "editor-oculto";
 const SERVER_VERSION = "1.0.0";
@@ -288,7 +291,14 @@ function registerEditTools(server: McpServer, userId: string): void {
             description: EDIT_QUEUE_GUIDE,
             annotations: { readOnlyHint: true },
         },
-        async () => toJsonResult(await listQueuedEditSessions(userId)),
+        async () => {
+            const batches = await listQueuedEditSessions(userId);
+            await markClaudeReceived(
+                userId,
+                batches.map((batch) => batch.sessionId),
+            );
+            return toJsonResult(batches);
+        },
     );
 }
 
