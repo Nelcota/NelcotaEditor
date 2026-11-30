@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { authMiddleware } from "#/modules/auth/server/auth-middleware";
+import { editorAccessMiddleware } from "#/modules/billing/server/editor-access-middleware";
 import {
     editAssetUploadSchema,
     MAX_EDIT_ASSET_MEGABYTES,
@@ -28,6 +28,6 @@ function validateEditAssetUpload(form: FormData): EditAssetUpload {
 }
 
 export const uploadMyEditAsset = createServerFn({ method: "POST" })
-    .middleware([authMiddleware])
+    .middleware([editorAccessMiddleware])
     .validator(validateEditAssetUpload)
     .handler(async ({ context, data }): Promise<void> => uploadFormatAsset(context.user.id, data));

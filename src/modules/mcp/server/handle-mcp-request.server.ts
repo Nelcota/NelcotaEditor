@@ -3,8 +3,10 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { MCP_RESOURCE, auth } from "#/modules/auth/server/auth.server";
 import { hasClaudeConsent } from "#/modules/auth/server/claude-connection.server";
+import { hasEditorAccess } from "#/modules/billing/server/editor-access.server";
 import { MissingTokenSubjectError } from "#/modules/mcp/model/mcp-errors";
 import { buildMcpServer } from "#/modules/mcp/server/build-mcp-server.server";
+import { HTTP_FORBIDDEN } from "#/shared/server/http-response";
 import { logger } from "#/shared/server/logger.server";
 
 /** The person the token was issued for and the client it was issued to; the provider sets both. */
@@ -51,6 +53,20 @@ export const handleMcpRequest = requireMcpAuth(
         if ((await hasClaudeConsent(userId, result.data.azp)) === false) {
             logger.warn({ userId }, "MCP call with a revoked consent");
             return revokedConsentResponse();
+        }
+
+        if ((await hasEditorAccess(userId)) === false) {
+            return Response.json(
+                {
+                    jsonrpc: "2.0",
+                    error: {
+                        code: -32003,
+                        message: "An active Editor Oculto purchase is required.",
+                    },
+                    id: null,
+                },
+                { status: HTTP_FORBIDDEN },
+            );
         }
 
         const handler = createMcpHandler(() => buildMcpServer(userId), {

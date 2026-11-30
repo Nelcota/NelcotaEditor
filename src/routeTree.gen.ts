@@ -49,6 +49,7 @@ import { Route as ApiAccountAvatarRouteImport } from './routes/api/account/avata
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiShareTokenRouteImport } from './routes/api/share/$token'
 import { Route as ApiWebhooksAsaasRouteImport } from './routes/api/webhooks/asaas'
+import { Route as ApiWebhooksHotmartRouteImport } from './routes/api/webhooks/hotmart'
 import { Route as AppAdminSupportIndexRouteImport } from './routes/_app/admin/support/index'
 import { Route as AppAdminSupportTicketIdRouteImport } from './routes/_app/admin/support/$ticketId'
 import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/users/index'
@@ -261,6 +262,11 @@ const ApiWebhooksAsaasRoute = ApiWebhooksAsaasRouteImport.update({
   path: '/api/webhooks/asaas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWebhooksHotmartRoute = ApiWebhooksHotmartRouteImport.update({
+  id: '/api/webhooks/hotmart',
+  path: '/api/webhooks/hotmart',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAdminSupportIndexRoute = AppAdminSupportIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -362,6 +368,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/share/$token': typeof ApiShareTokenRoute
   '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
+  '/api/webhooks/hotmart': typeof ApiWebhooksHotmartRoute
   '/admin/': typeof AppAdminIndexRoute
   '/edits/': typeof AppEditsIndexRoute
   '/support/': typeof AppSupportIndexRoute
@@ -413,6 +420,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/share/$token': typeof ApiShareTokenRoute
   '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
+  '/api/webhooks/hotmart': typeof ApiWebhooksHotmartRoute
   '/admin': typeof AppAdminIndexRoute
   '/edits': typeof AppEditsIndexRoute
   '/support': typeof AppSupportIndexRoute
@@ -468,6 +476,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/share/$token': typeof ApiShareTokenRoute
   '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
+  '/api/webhooks/hotmart': typeof ApiWebhooksHotmartRoute
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/edits/': typeof AppEditsIndexRoute
   '/_app/support/': typeof AppSupportIndexRoute
@@ -523,6 +532,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/share/$token'
     | '/api/webhooks/asaas'
+    | '/api/webhooks/hotmart'
     | '/admin/'
     | '/edits/'
     | '/support/'
@@ -574,6 +584,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/share/$token'
     | '/api/webhooks/asaas'
+    | '/api/webhooks/hotmart'
     | '/admin'
     | '/edits'
     | '/support'
@@ -628,6 +639,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/share/$token'
     | '/api/webhooks/asaas'
+    | '/api/webhooks/hotmart'
     | '/_app/admin/'
     | '/_app/edits/'
     | '/_app/support/'
@@ -664,6 +676,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiShareTokenRoute: typeof ApiShareTokenRoute
   ApiWebhooksAsaasRoute: typeof ApiWebhooksAsaasRoute
+  ApiWebhooksHotmartRoute: typeof ApiWebhooksHotmartRoute
   ApiClipsClipIdFileRoute: typeof ApiClipsClipIdFileRoute
   ApiEditsEditIdFileRoute: typeof ApiEditsEditIdFileRoute
   ApiShareTokenPosterRoute: typeof ApiShareTokenPosterRoute
@@ -956,6 +969,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWebhooksAsaasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/webhooks/hotmart': {
+      id: '/api/webhooks/hotmart'
+      path: '/api/webhooks/hotmart'
+      fullPath: '/api/webhooks/hotmart'
+      preLoaderRoute: typeof ApiWebhooksHotmartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/admin/support/': {
       id: '/_app/admin/support/'
       path: '/'
@@ -1143,6 +1163,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiShareTokenRoute: ApiShareTokenRoute,
   ApiWebhooksAsaasRoute: ApiWebhooksAsaasRoute,
+  ApiWebhooksHotmartRoute: ApiWebhooksHotmartRoute,
   ApiClipsClipIdFileRoute: ApiClipsClipIdFileRoute,
   ApiEditsEditIdFileRoute: ApiEditsEditIdFileRoute,
   ApiShareTokenPosterRoute: ApiShareTokenPosterRoute,

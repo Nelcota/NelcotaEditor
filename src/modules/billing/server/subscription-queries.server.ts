@@ -2,6 +2,7 @@ import { subDays } from "date-fns";
 import { eq } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { subscriptions } from "#/modules/billing/billing.schema";
+import { hasHotmartAccess } from "#/modules/billing/server/hotmart-purchases.server";
 import { ACCESS_GRACE_DAYS } from "#/modules/billing/model/subscription-plan";
 import { hasPaidAccess } from "#/modules/billing/model/subscription-view";
 import type { SubscriptionView } from "#/modules/billing/model/subscription-view";
@@ -43,9 +44,9 @@ export async function findSubscriptionView(userId: string): Promise<Subscription
 export async function hasSubscriberAccess(userId: string): Promise<boolean> {
     const subscription = await findSubscriptionView(userId);
 
-    if (subscription === null) {
-        return false;
+    if (subscription?.hasAccess === true) {
+        return true;
     }
 
-    return subscription.hasAccess;
+    return await hasHotmartAccess(userId);
 }

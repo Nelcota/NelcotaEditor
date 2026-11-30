@@ -189,7 +189,10 @@ async function checkNewUser(
         return result;
     }
 
-    if ((await isAppSwitchEnabled("email-verification")) === true) {
+    if (
+        environment.HOTMART_PRODUCT_ID !== undefined ||
+        (await isAppSwitchEnabled("email-verification")) === true
+    ) {
         return result;
     }
 

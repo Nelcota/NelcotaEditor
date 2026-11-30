@@ -72,6 +72,10 @@ const baseEnvironmentSchema = z.object({
     ASAAS_API_KEY: optionalTextSchema,
     // The token Asaas sends back in the asaas-access-token header (32 to 255 characters).
     ASAAS_WEBHOOK_TOKEN: optionalTextSchema.pipe(z.string().min(32).max(255).optional()),
+    HOTMART_WEBHOOK_TOKEN: optionalTextSchema.pipe(z.string().max(512).optional()),
+    HOTMART_PRODUCT_ID: optionalTextSchema.pipe(
+        z.coerce.number<string>().int().positive().optional(),
+    ),
     // Unset: auth emails fail and stay queued for retries, so sign-up cannot finish. Only the
     // worker sends email; the web server queues it.
     RESEND_API_KEY: optionalTextSchema,
@@ -163,6 +167,17 @@ const environmentSchema = baseEnvironmentSchema.superRefine((environment, contex
     checkAuthUrl(environment, context);
     checkTurnstileKeys(environment, context);
     checkR2Settings(environment, context);
+
+    if (
+        (environment.HOTMART_PRODUCT_ID === undefined) !==
+        (environment.HOTMART_WEBHOOK_TOKEN === undefined)
+    ) {
+        context.addIssue({
+            code: "custom",
+            path: ["HOTMART_PRODUCT_ID"],
+            message: "Set both HOTMART_PRODUCT_ID and HOTMART_WEBHOOK_TOKEN or neither",
+        });
+    }
 });
 
 export type Environment = z.infer<typeof environmentSchema>;

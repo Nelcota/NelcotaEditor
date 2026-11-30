@@ -23,7 +23,7 @@ const ALLOWED_MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>
     "app-switches": [],
     billing: ["auth"],
     "viral-formats": ["auth", "billing", "video-records", "transcription"],
-    mcp: ["auth", "video-records", "transcription", "videos", "viral-formats"],
+    mcp: ["auth", "billing", "video-records", "transcription", "videos", "viral-formats"],
     auth: ["app-switches"],
     "video-records": ["auth"],
     preferences: ["auth", "video-records"],
@@ -35,6 +35,7 @@ const ALLOWED_MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>
     videos: [
         "app-switches",
         "auth",
+        "billing",
         "video-records",
         "preferences",
         "transcription",

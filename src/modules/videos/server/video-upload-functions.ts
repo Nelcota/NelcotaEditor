@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { assertFeatureEnabled } from "#/modules/app-switches/server/app-switches.server";
 import { authMiddleware } from "#/modules/auth/server/auth-middleware";
+import { editorAccessMiddleware } from "#/modules/billing/server/editor-access-middleware";
 import {
     startFormatVideoUploadInputSchema,
     startVideoUploadInputSchema,
@@ -63,7 +64,7 @@ export const startVideoUpload = createServerFn({ method: "POST" })
  * waits for the person's Claude, so it asks for no clips and lets Whisper detect the language.
  */
 export const startFormatVideoUpload = createServerFn({ method: "POST" })
-    .middleware([authMiddleware])
+    .middleware([editorAccessMiddleware])
     .validator(startFormatVideoUploadInputSchema)
     .handler(async ({ context, data }): Promise<StartedVideoUpload> => {
         await assertFeatureEnabled("file-uploads");
