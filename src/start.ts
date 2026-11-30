@@ -20,7 +20,7 @@ const BEARER_ONLY_PATHS = new Set([
     MCP_PATH,
     // Payment providers post events with shared tokens and no Origin.
     "/api/webhooks/asaas",
-    "/api/webhooks/hotmart",
+    "/api/webhooks/hubla",
     "/api/auth/oauth2/token",
     "/api/auth/oauth2/register",
     "/api/auth/oauth2/revoke",

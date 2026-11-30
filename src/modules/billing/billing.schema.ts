@@ -46,7 +46,7 @@ export const asaasWebhookEvents = pgTable("asaas_webhook_events", {
         .notNull(),
 });
 
-/** A refund is terminal for its transaction, even when delivered before the approval. */
+/** Retained for deployments that applied the Hotmart migration. */
 export const hotmartPurchases = pgTable(
     "hotmart_purchases",
     {
@@ -74,6 +74,35 @@ export const hotmartPurchases = pgTable(
         check("hotmart_purchases_product_positive", sql`${table.productId} > 0`),
         check(
             "hotmart_purchases_owner_or_refund",
+            sql`(${table.buyerEmailHash} is null) = (${table.refundedAt} is not null)`,
+        ),
+    ],
+);
+
+/** A refund wins even when Hubla delivers it before approval. */
+export const hublaPurchases = pgTable(
+    "hubla_purchases",
+    {
+        id: uuid("id")
+            .primaryKey()
+            .default(sql`uuidv7()`),
+        productId: text("product_id").notNull(),
+        invoiceId: text("invoice_id").notNull(),
+        buyerEmailHash: text("buyer_email_hash"),
+        refundedAt: timestamp("refunded_at", { withTimezone: true }),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true })
+            .defaultNow()
+            .$onUpdate(() => new Date())
+            .notNull(),
+    },
+    (table) => [
+        unique("hubla_purchases_product_invoice_unique").on(table.productId, table.invoiceId),
+        index("hubla_purchases_active_buyer_idx")
+            .on(table.productId, table.buyerEmailHash)
+            .where(sql`${table.refundedAt} is null`),
+        check(
+            "hubla_purchases_owner_or_refund",
             sql`(${table.buyerEmailHash} is null) = (${table.refundedAt} is not null)`,
         ),
     ],

@@ -2,7 +2,7 @@ import { subDays } from "date-fns";
 import { eq } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { subscriptions } from "#/modules/billing/billing.schema";
-import { hasHotmartAccess } from "#/modules/billing/server/hotmart-purchases.server";
+import { hasHublaAccess } from "#/modules/billing/server/hubla-purchases.server";
 import { ACCESS_GRACE_DAYS } from "#/modules/billing/model/subscription-plan";
 import { hasPaidAccess } from "#/modules/billing/model/subscription-view";
 import type { SubscriptionView } from "#/modules/billing/model/subscription-view";
@@ -48,5 +48,5 @@ export async function hasSubscriberAccess(userId: string): Promise<boolean> {
         return true;
     }
 
-    return await hasHotmartAccess(userId);
+    return await hasHublaAccess(userId);
 }

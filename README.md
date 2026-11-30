@@ -198,25 +198,27 @@ hostname to Traefik over HTTP (the Dokploy domain has HTTPS off; Cloudflare serv
 certificate). Docker publishes Traefik on 80/443 past ufw, so the `block-direct-web` systemd unit
 drops new connections to those ports in the `DOCKER-USER` chain. Only SSH is open.
 
-### Hotmart external membership
+### Hubla external membership
 
-In the web service, set `HOTMART_PRODUCT_ID` to the numeric ID of the Editor Oculto product and
-`HOTMART_WEBHOOK_TOKEN` to the Hotmart account's Hottok from **Tools > Webhook > Authentication**.
+In the web service, set `HUBLA_PRODUCT_ID` to the Editor Oculto product ID and
+`HUBLA_WEBHOOK_TOKEN` to the `x-hubla-token` from **Integrations > Automations > Webhook >
+Authentication**.
 Keep the token in the deployment environment. Neither setting goes to the worker. When both
-settings are present, using the editor and its Claude connector requires an active Hotmart purchase
+settings are present, using the editor and its Claude connector requires an active Hubla purchase
 or paid Asaas access. The gallery, previous edits and downloads remain available to their owners.
 New sign-ups must verify their email. If production used the email-verification bypass in the past,
 confirm the ownership of affected accounts before enabling this integration.
 
-Deploy and apply the migrations before configuring Hotmart. Set the product to use the external
-membership site at the app's public origin. In **Tools > Webhook**, register
-`POST <BETTER_AUTH_URL>/api/webhooks/hotmart` for that product, using version **2.0.0** and the
-**Purchase approved** and **Purchase refunded** events. Use **Test** to check HTTP delivery. Then use
-a controlled checkout and its refund to verify access with the same verified email in Editor Oculto.
+Deploy and apply the migrations before configuring Hubla. Add a webhook rule for
+`POST <BETTER_AUTH_URL>/api/webhooks/hubla`, select the Editor Oculto product, and choose
+**Recommended integration** under **How to send your data**. Enable **Invoice payment succeeded**
+(`invoice.payment_succeeded`) and **Invoice refunded** (`invoice.refunded`). The Hubla rule test
+checks HTTP delivery without changing access. Use a controlled checkout and full refund to verify
+access with the same verified email in Editor Oculto.
 
 An approved purchase can arrive before the account exists. The buyer signs in or creates an
-account with the email used at checkout. A refund revokes only its own transaction. Other valid
-purchases and existing paid Asaas access still count. Each transaction is recorded once, so a
+account with the email used at checkout. A full refund revokes access from its own invoice. Other
+valid purchases and existing paid Asaas access still count. Each invoice is recorded once, so a
 late approval cannot restore a refunded purchase.
 
 ## Limits

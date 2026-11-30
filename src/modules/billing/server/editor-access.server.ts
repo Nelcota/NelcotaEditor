@@ -6,7 +6,7 @@ export async function hasEditorAccess(userId: string): Promise<boolean> {
         return false;
     }
 
-    if (getEnvironment().HOTMART_PRODUCT_ID === undefined) {
+    if (getEnvironment().HUBLA_PRODUCT_ID === undefined) {
         return true;
     }
 
