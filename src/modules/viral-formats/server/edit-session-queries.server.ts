@@ -1,4 +1,16 @@
-import { and, asc, count, desc, eq, exists, notExists, notInArray, sql } from "drizzle-orm";
+import {
+    and,
+    asc,
+    count,
+    desc,
+    eq,
+    exists,
+    lte,
+    ne,
+    notExists,
+    notInArray,
+    sql,
+} from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { videos } from "#/modules/video-records/video-records.schema";
@@ -8,14 +20,21 @@ import {
     MAX_SESSION_NOTES,
     MAX_SESSION_VIDEOS,
     toEditSessionTitle,
+    toFormatName,
 } from "#/modules/viral-formats/model/edit-session";
 import type {
     EditSessionSummary,
     EditSessionView,
+    EditWorkspace,
+    EditWorkspaceSummary,
     QueuedEditSession,
     SessionNote,
     SessionVideo,
 } from "#/modules/viral-formats/model/edit-session";
+import {
+    listFormatAssets,
+    listQueuedFormatAssets,
+} from "#/modules/viral-formats/server/edit-format-assets.server";
 import { listSessionEdits } from "#/modules/viral-formats/server/edit-queries.server";
 import {
     editSessionNotes,
@@ -61,17 +80,39 @@ function toSummary(row: SessionRow, videoCount: number): EditSessionSummary {
 }
 
 /** The person's latest batches with how many raw videos each holds, newest first. */
-export async function listUserEditSessions(userId: string): Promise<Array<EditSessionSummary>> {
+async function listPreviousBatches(
+    userId: string,
+    session: SessionRow,
+): Promise<Array<EditSessionSummary>> {
     const rows = await db
         .select({ ...SESSION_COLUMNS, videoCount: count(editSessionVideos.id) })
         .from(editSessions)
         .leftJoin(editSessionVideos, eq(editSessionVideos.sessionId, editSessions.id))
-        .where(eq(editSessions.userId, userId))
+        .where(
+            and(
+                eq(editSessions.userId, userId),
+                eq(editSessions.format, session.format),
+                ne(editSessions.id, session.id),
+            ),
+        )
         .groupBy(editSessions.id)
         .orderBy(desc(editSessions.createdAt))
         .limit(MAX_LISTED_SESSIONS);
 
     return rows.map(({ videoCount, ...row }) => toSummary(row, videoCount));
+}
+
+export async function listUserEditWorkspaces(userId: string): Promise<Array<EditWorkspaceSummary>> {
+    const rows = await db
+        .selectDistinctOn([editSessions.format], {
+            id: editSessions.id,
+            format: editSessions.format,
+        })
+        .from(editSessions)
+        .where(eq(editSessions.userId, userId))
+        .orderBy(asc(editSessions.format), asc(editSessions.number));
+
+    return rows.map((row) => ({ ...row, title: toFormatName(row.format) }));
 }
 
 /** Another person's batch and a missing one answer the same: null. */
@@ -153,6 +194,96 @@ export async function findUserEditSession(
     };
 }
 
+export async function findUserEditWorkspace(
+    userId: string,
+    sessionId: string,
+    batchId?: string,
+): Promise<EditWorkspace | null> {
+    const requested = await findUserSessionRow(userId, batchId ?? sessionId);
+
+    if (requested === null) {
+        return null;
+    }
+
+    const rows = await db
+        .select(SESSION_COLUMNS)
+        .from(editSessions)
+        .where(and(eq(editSessions.userId, userId), eq(editSessions.format, requested.format)))
+        .orderBy(asc(editSessions.number))
+        .limit(1);
+    const workspace = rows[0];
+
+    if (workspace === undefined || (batchId !== undefined && workspace.id !== sessionId)) {
+        return null;
+    }
+
+    const selected = await selectWorkspaceBatch(
+        userId,
+        requested,
+        batchId !== undefined || workspace.id !== requested.id,
+    );
+    const [session, previousBatches, formatNotes, assets] = await Promise.all([
+        findUserEditSession(userId, selected.id),
+        listPreviousBatches(userId, selected),
+        listFormatNotes(userId, selected),
+        listFormatAssets(userId, selected.format),
+    ]);
+
+    if (session === null) {
+        return null;
+    }
+
+    return {
+        ...session,
+        workspaceId: workspace.id,
+        title: toFormatName(session.format),
+        previousBatches,
+        formatNotes,
+        assets,
+    };
+}
+
+async function selectWorkspaceBatch(
+    userId: string,
+    requested: SessionRow,
+    isSpecificBatch: boolean,
+): Promise<SessionRow> {
+    if (isSpecificBatch) {
+        return requested;
+    }
+
+    const rows = await db
+        .select(SESSION_COLUMNS)
+        .from(editSessions)
+        .where(and(eq(editSessions.userId, userId), eq(editSessions.format, requested.format)))
+        .orderBy(desc(editSessions.number))
+        .limit(1);
+
+    return rows[0] ?? requested;
+}
+
+async function listFormatNotes(userId: string, batch: SessionRow): Promise<Array<SessionNote>> {
+    const rows = await db
+        .select({
+            id: editSessionNotes.id,
+            body: editSessionNotes.body,
+            createdAt: editSessionNotes.createdAt,
+        })
+        .from(editSessionNotes)
+        .innerJoin(editSessions, eq(editSessions.id, editSessionNotes.sessionId))
+        .where(
+            and(
+                eq(editSessions.userId, userId),
+                eq(editSessions.format, batch.format),
+                lte(editSessions.number, batch.number),
+            ),
+        )
+        .orderBy(desc(editSessionNotes.createdAt), desc(editSessionNotes.id))
+        .limit(MAX_SESSION_NOTES);
+
+    return rows.toReversed().map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
+}
+
 /**
  * A queued batch still has work for Claude while one of its usable videos has no edit from it.
  * Batches Claude finished leave the queue, so they never hold its few places.
@@ -186,7 +317,7 @@ function hasVideoLeftToEdit(): SQL {
  */
 export async function listQueuedEditSessions(userId: string): Promise<Array<QueuedEditSession>> {
     const rows = await db
-        .select({ id: editSessions.id })
+        .select(SESSION_COLUMNS)
         .from(editSessions)
         .where(
             and(
@@ -197,7 +328,21 @@ export async function listQueuedEditSessions(userId: string): Promise<Array<Queu
         )
         .orderBy(asc(editSessions.createdAt))
         .limit(MAX_QUEUED_SESSIONS_FOR_CLAUDE);
-    const sessions = await Promise.all(rows.map((row) => findUserEditSession(userId, row.id)));
+    const sessions = await Promise.all(
+        rows.map(async (row) => {
+            const [session, formatNotes, assets] = await Promise.all([
+                findUserEditSession(userId, row.id),
+                listFormatNotes(userId, row),
+                listQueuedFormatAssets(userId, row.format),
+            ]);
+
+            if (session === null) {
+                return null;
+            }
+
+            return { ...session, formatNotes, assets };
+        }),
+    );
 
     return sessions
         .filter((session) => session !== null)
@@ -208,7 +353,8 @@ export async function listQueuedEditSessions(userId: string): Promise<Array<Queu
                 sessionId: session.id,
                 title: session.title,
                 format: session.format,
-                adjustments: session.notes.map((note) => note.body),
+                adjustments: session.formatNotes.map((note) => note.body),
+                assets: session.assets,
                 videos: session.videos
                     .filter((video) => video.hasFailed === false)
                     .map((video) => ({

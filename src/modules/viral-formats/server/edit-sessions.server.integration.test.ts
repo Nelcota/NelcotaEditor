@@ -19,10 +19,13 @@ import {
     addSessionVideo,
     createEditSession,
     queueEditSession,
+    saveFormatPreference,
 } from "#/modules/viral-formats/server/edit-session-commands.server";
 import {
     findUserEditSession,
     listQueuedEditSessions,
+    findUserEditWorkspace,
+    listUserEditWorkspaces,
 } from "#/modules/viral-formats/server/edit-session-queries.server";
 import { edits } from "#/modules/viral-formats/viral-formats.schema";
 
@@ -82,14 +85,43 @@ afterAll(async () => {
 });
 
 describe("edit sessions", () => {
-    it("numbers each person's batches in a format from 1", async () => {
+    it("opens one workspace per format and keeps previous batches and adjustments", async () => {
         const userId = await createPerson();
 
         const first = await createEditSession(userId, "split-screen");
-        const second = await createEditSession(userId, "split-screen");
+        expect(await createEditSession(userId, "split-screen")).toBe(first);
+        await addSessionVideo(userId, {
+            sessionId: first,
+            videoId: await createVideo(userId, "format"),
+        });
+        await queueEditSession(userId, first, "Use legendas amarelas");
+        await expect(
+            saveFormatPreference(userId, { sessionId: first, body: "Remova as pausas longas" }),
+        ).resolves.toBe(true);
 
-        expect((await findUserEditSession(userId, first))?.title).toBe("Tela dividida #1");
-        expect((await findUserEditSession(userId, second))?.title).toBe("Tela dividida #2");
+        const second = await createEditSession(userId, "split-screen");
+        expect(second).not.toBe(first);
+        expect(await listUserEditWorkspaces(userId)).toEqual([
+            { id: first, title: "Tela dividida", format: "split-screen" },
+        ]);
+        expect(await findUserEditWorkspace(userId, first)).toMatchObject({
+            id: second,
+            workspaceId: first,
+            previousBatches: [{ id: first }],
+            formatNotes: [{ body: "Use legendas amarelas" }, { body: "Remova as pausas longas" }],
+        });
+
+        await addSessionVideo(userId, {
+            sessionId: second,
+            videoId: await createVideo(userId, "format"),
+        });
+        await queueEditSession(userId, second);
+        expect(await listQueuedEditSessions(userId)).toContainEqual(
+            expect.objectContaining({
+                sessionId: second,
+                adjustments: ["Use legendas amarelas", "Remova as pausas longas"],
+            }),
+        );
     });
 
     it("refuses a clips video and another person's video", async () => {

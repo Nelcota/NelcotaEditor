@@ -18,6 +18,7 @@ import { createVideoWorkSync } from "#/modules/processing/server/video-work-swit
 import { startIdleTicketClosing } from "#/modules/support/server/close-idle-tickets.server";
 import { startSupportEmailWorker } from "#/modules/support/server/support-email-queue.server";
 import { findVideoById } from "#/modules/video-records/server/video-progress.server";
+import { startEditAssetWorker } from "#/modules/viral-formats/server/process-edit-asset.server";
 import { startEditRenderWorker } from "#/modules/viral-formats/server/run-edit-render.server";
 import { getEnvironment } from "#/shared/server/env.server";
 import { getClipRenderCapacity } from "#/shared/server/clip-render-capacity.server";
@@ -177,6 +178,7 @@ async function startWorker(): Promise<void> {
     await startExpiredUploadSweep();
     await startAuthEmailWorker();
     await startEditRenderWorker();
+    await startEditAssetWorker();
     logger.info(
         {
             workerConcurrency,

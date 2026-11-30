@@ -2,8 +2,9 @@ import ArrowLeftIcon from "~icons/lucide/arrow-left";
 import RotateCwIcon from "~icons/lucide/rotate-cw";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { SessionBatchHistory } from "#/modules/viral-formats/ui/components/session-batch-history";
 import type { ReactNode } from "react";
-import type { EditSessionView } from "#/modules/viral-formats/model/edit-session";
+import type { EditWorkspace } from "#/modules/viral-formats/model/edit-session";
 import { editSessionQueryOptions } from "#/modules/viral-formats/model/edit-session-queries";
 import { SessionActions } from "#/modules/viral-formats/ui/components/session-actions";
 import { SessionVideos } from "#/modules/viral-formats/ui/components/session-videos";
@@ -15,12 +16,13 @@ import { Skeleton } from "#/shared/ui/skeleton";
 
 interface EditSessionScreenProps {
     sessionId: string;
+    batchId?: string;
     /** From the videos module, which owns uploads; the route passes it in. */
     uploadVideo: UploadFormatVideo;
     deleteVideo: (videoId: string) => Promise<void>;
 }
 
-function SessionHeader({ session }: { session: EditSessionView }): ReactNode {
+function SessionHeader({ session }: { session: EditWorkspace }): ReactNode {
     const isQueued = session.status === "queued";
 
     return (
@@ -46,7 +48,7 @@ function SessionHeader({ session }: { session: EditSessionView }): ReactNode {
     );
 }
 
-function SessionLoaded(props: EditSessionScreenProps & { session: EditSessionView }): ReactNode {
+function SessionLoaded(props: EditSessionScreenProps & { session: EditWorkspace }): ReactNode {
     const { session, uploadVideo, deleteVideo } = props;
     const { pending, addFiles, dismiss } = useBatchUpload({
         sessionId: session.id,
@@ -59,7 +61,7 @@ function SessionLoaded(props: EditSessionScreenProps & { session: EditSessionVie
     return (
         <div className="@container/session grid min-w-0 gap-6">
             <SessionHeader session={session} />
-            <div className="grid min-w-0 items-start gap-5 @4xl/session:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="grid min-w-0 gap-5 @4xl/session:grid-cols-[minmax(0,1fr)_20rem]">
                 <SessionVideos
                     session={session}
                     pending={pending}
@@ -70,13 +72,14 @@ function SessionLoaded(props: EditSessionScreenProps & { session: EditSessionVie
                 />
                 <SessionActions session={session} uploadsRunning={uploadsRunning} />
             </div>
+            <SessionBatchHistory workspace={session} />
         </div>
     );
 }
 
 /** One batch for a format: the raw videos going in, the adjustments, and sending it to Claude. */
 export function EditSessionScreen(props: EditSessionScreenProps): ReactNode {
-    const sessionQuery = useQuery(editSessionQueryOptions(props.sessionId));
+    const sessionQuery = useQuery(editSessionQueryOptions(props.sessionId, props.batchId));
     const session = sessionQuery.data;
 
     if (sessionQuery.isError === true && session === undefined) {
@@ -97,5 +100,5 @@ export function EditSessionScreen(props: EditSessionScreenProps): ReactNode {
         return <Skeleton className="h-96 w-full rounded-2xl" />;
     }
 
-    return <SessionLoaded {...props} session={session} />;
+    return <SessionLoaded key={session.id} {...props} session={session} />;
 }

@@ -45,9 +45,15 @@ and the button takes the full row on phones.
 
 The batch workspace groups uploads and their progress in a video panel. File names wrap in full.
 Deleting a video requires confirmation, and focus returns to the video panel once it is deleted.
-The Claude panel holds one optional adjustment field and an action to prepare the request. It queues
-the videos and saves the adjustment together. The panels stack in narrow containers. Once a batch
-is queued, the Claude panel shows the request to copy and its saved adjustments.
+Each format has one workspace in Minhas edições. Its page opens the active batch and links to the
+older batches for that format. Text adjustments and context files stay with the format across
+batches. The Claude panel accepts text, spoken instructions and visual references before preparing
+a request. Once a batch is queued, the panel shows the request to copy into the format's Claude
+conversation.
+
+The video and Claude panels share their top and bottom edges when they are beside each other and
+stack in narrow containers. On desktop, the workspace scrolls within the main pane only when its
+content exceeds the available height. The main pane does not pass overscroll to the browser.
 
 Use the unmodified Claude Spark in Clay from the [Anthropic press kit](https://www.anthropic.com/press-kit)
 to identify Claude in the integration, connection prompts and batch handoff. The same mark stays

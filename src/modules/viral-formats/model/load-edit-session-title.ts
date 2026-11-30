@@ -12,13 +12,14 @@ const sessionIdSchema = z.uuid();
 export async function loadEditSessionTitle(
     queryClient: QueryClient,
     sessionId: string,
+    batchId?: string,
 ): Promise<string> {
     // Checked here so a typo in the address answers 404 instead of failing the server's validator.
     if (sessionIdSchema.safeParse(sessionId).success === false) {
         throw notFound();
     }
 
-    const session = await queryClient.ensureQueryData(editSessionQueryOptions(sessionId));
+    const session = await queryClient.ensureQueryData(editSessionQueryOptions(sessionId, batchId));
 
     if (session === null) {
         throw notFound();

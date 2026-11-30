@@ -45,15 +45,19 @@ function toRefetchInterval(session: EditSessionView): number | false {
     return false;
 }
 
-export function editSessionQueryOptions(sessionId: string) {
+export function editSessionQueryOptions(sessionId: string, batchId?: string) {
     return queryOptions({
-        queryKey: [...EDIT_SESSIONS_QUERY_KEY, sessionId],
-        queryFn: () => getMyEditSession({ data: { sessionId } }),
+        queryKey: [...EDIT_SESSIONS_QUERY_KEY, sessionId, batchId ?? null],
+        queryFn: () => getMyEditSession({ data: { sessionId, batchId } }),
         refetchInterval: (query) => {
             const session = query.state.data;
 
             if (session === null || session === undefined) {
                 return false;
+            }
+
+            if (session.assets.some((asset) => asset.status === "pending")) {
+                return BUSY_CHECK_MILLISECONDS;
             }
 
             return toRefetchInterval(session);
