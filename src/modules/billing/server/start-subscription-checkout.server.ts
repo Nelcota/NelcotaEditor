@@ -8,7 +8,7 @@ import {
     SUBSCRIPTION_PRICE_CENTS,
 } from "#/modules/billing/model/subscription-plan";
 import { createAsaasCheckout } from "#/modules/billing/server/asaas-client.server";
-import { hasHotmartAccess } from "#/modules/billing/server/hotmart-purchases.server";
+import { hasHublaAccess } from "#/modules/billing/server/hubla-purchases.server";
 import { findSubscriptionView } from "#/modules/billing/server/subscription-queries.server";
 import { InvalidEnvironmentError, getEnvironment } from "#/shared/server/env.server";
 import { logger } from "#/shared/server/logger.server";
@@ -41,8 +41,8 @@ export async function startSubscriptionCheckout(userId: string): Promise<string>
         throw new UserFacingError(ALREADY_SUBSCRIBED_MESSAGE);
     }
 
-    if ((await hasHotmartAccess(userId)) === true) {
-        throw new UserFacingError("Seu acesso pela Hotmart já está ativo.");
+    if ((await hasHublaAccess(userId)) === true) {
+        throw new UserFacingError("Seu acesso pela Hubla já está ativo.");
     }
 
     const now = new Date();

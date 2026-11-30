@@ -190,7 +190,7 @@ async function checkNewUser(
     }
 
     if (
-        environment.HOTMART_PRODUCT_ID !== undefined ||
+        environment.HUBLA_PRODUCT_ID !== undefined ||
         (await isAppSwitchEnabled("email-verification")) === true
     ) {
         return result;
