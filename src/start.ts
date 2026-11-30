@@ -18,8 +18,9 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  */
 const BEARER_ONLY_PATHS = new Set([
     MCP_PATH,
-    // Asaas posts payment events with a shared token and no Origin; the token is the check.
+    // Payment providers post events with shared tokens and no Origin.
     "/api/webhooks/asaas",
+    "/api/webhooks/hotmart",
     "/api/auth/oauth2/token",
     "/api/auth/oauth2/register",
     "/api/auth/oauth2/revoke",

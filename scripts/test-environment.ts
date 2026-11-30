@@ -19,6 +19,8 @@ export const EXTERNAL_SERVICES_OFF = {
     TURNSTILE_SITE_KEY: "",
     TURNSTILE_SECRET_KEY: "",
     YOUTUBE_COOKIES_BASE64: "",
+    HOTMART_PRODUCT_ID: "",
+    HOTMART_WEBHOOK_TOKEN: "",
 } as const satisfies Record<string, string>;
 
 /** .env.test alone, never merged with .env, with every outside service off. */

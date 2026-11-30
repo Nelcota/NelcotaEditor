@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "#/modules/auth/server/auth-middleware";
+import { editorAccessMiddleware } from "#/modules/billing/server/editor-access-middleware";
 import {
     createEditSessionInputSchema,
     editWorkspaceInputSchema,
@@ -23,14 +24,14 @@ import {
 } from "#/modules/viral-formats/server/edit-session-queries.server";
 
 export const createMyEditSession = createServerFn({ method: "POST" })
-    .middleware([authMiddleware])
+    .middleware([editorAccessMiddleware])
     .validator(createEditSessionInputSchema)
     .handler(async ({ context, data }): Promise<{ sessionId: string }> => ({
         sessionId: await createEditSession(context.user.id, data.format),
     }));
 
 export const openMyEditWorkspace = createServerFn({ method: "POST" })
-    .middleware([authMiddleware])
+    .middleware([editorAccessMiddleware])
     .validator(createEditSessionInputSchema)
     .handler(async ({ context, data }): Promise<{ sessionId: string }> => {
         const userId = context.user.id;
@@ -59,17 +60,17 @@ export const getMyEditSession = createServerFn({ method: "GET" })
     );
 
 export const addVideoToMyEditSession = createServerFn({ method: "POST" })
-    .middleware([authMiddleware])
+    .middleware([editorAccessMiddleware])
     .validator(sessionVideoInputSchema)
     .handler(async ({ context, data }): Promise<void> => addSessionVideo(context.user.id, data));
 
 export const addNoteToMyEditSession = createServerFn({ method: "POST" })
-    .middleware([authMiddleware])
+    .middleware([editorAccessMiddleware])
     .validator(sessionNoteInputSchema)
     .handler(async ({ context, data }): Promise<void> => addSessionNote(context.user.id, data));
 
 export const queueMyEditSession = createServerFn({ method: "POST" })
-    .middleware([authMiddleware])
+    .middleware([editorAccessMiddleware])
     .validator(queueEditSessionInputSchema)
     .handler(async ({ context, data }): Promise<void> =>
         queueEditSession(context.user.id, data.sessionId, data.adjustment),

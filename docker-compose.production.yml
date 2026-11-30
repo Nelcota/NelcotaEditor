@@ -60,6 +60,8 @@ services:
             DATABASE_URL: postgresql://nelcota_app:${APP_DATABASE_PASSWORD:?}@postgres:5432/nelcota
             BETTER_AUTH_URL: ${BETTER_AUTH_URL:?}
             BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+            HOTMART_PRODUCT_ID: ${HOTMART_PRODUCT_ID:-}
+            HOTMART_WEBHOOK_TOKEN: ${HOTMART_WEBHOOK_TOKEN:-}
             # Cloudflare sits in front; without it every visitor would share Traefik's address and
             # one sign-in rate limit.
             TRUSTED_PROXY_IP_HEADER: cf-connecting-ip

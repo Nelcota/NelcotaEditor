@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, index, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { user } from "#/modules/auth/auth.schema";
 import { SUBSCRIPTION_STATUSES } from "#/modules/billing/model/subscription-plan";
 
@@ -45,3 +45,36 @@ export const asaasWebhookEvents = pgTable("asaas_webhook_events", {
         .$onUpdate(() => new Date())
         .notNull(),
 });
+
+/** A refund is terminal for its transaction, even when delivered before the approval. */
+export const hotmartPurchases = pgTable(
+    "hotmart_purchases",
+    {
+        id: uuid("id")
+            .primaryKey()
+            .default(sql`uuidv7()`),
+        productId: bigint("product_id", { mode: "number" }).notNull(),
+        transactionCode: text("transaction_code").notNull(),
+        buyerEmailHash: text("buyer_email_hash"),
+        refundedAt: timestamp("refunded_at", { withTimezone: true }),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true })
+            .defaultNow()
+            .$onUpdate(() => new Date())
+            .notNull(),
+    },
+    (table) => [
+        unique("hotmart_purchases_product_transaction_unique").on(
+            table.productId,
+            table.transactionCode,
+        ),
+        index("hotmart_purchases_active_buyer_idx")
+            .on(table.productId, table.buyerEmailHash)
+            .where(sql`${table.refundedAt} is null`),
+        check("hotmart_purchases_product_positive", sql`${table.productId} > 0`),
+        check(
+            "hotmart_purchases_owner_or_refund",
+            sql`(${table.buyerEmailHash} is null) = (${table.refundedAt} is not null)`,
+        ),
+    ],
+);
