@@ -6,7 +6,7 @@ import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit
 import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
 import { isEditFormat } from "#/modules/viral-formats/model/edit-status";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
-import { createMyEditSession } from "#/modules/viral-formats/server/edit-session-functions";
+import { openMyEditWorkspace } from "#/modules/viral-formats/server/edit-session-functions";
 import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
@@ -19,13 +19,13 @@ interface ChooseFormatButtonProps {
     children?: ReactNode;
 }
 
-/** Choosing a format opens a new batch for it, where the raw videos go in. */
+/** Choosing a format opens its workspace. */
 function OpenSessionButton(props: { format: EditFormat; children?: ReactNode }): ReactNode {
     const { format, children } = props;
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const open = useMutation({
-        mutationFn: async () => await createMyEditSession({ data: { format } }),
+        mutationFn: async () => await openMyEditWorkspace({ data: { format } }),
         onSuccess: async ({ sessionId }) => {
             await invalidateEditSessionQueries(queryClient);
             await navigate({ to: "/edits/$sessionId", params: { sessionId } });

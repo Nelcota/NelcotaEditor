@@ -116,7 +116,7 @@ export function useBreadcrumbs(): ReadonlyArray<Crumb> {
     }
 
     if (EDIT_SESSION_PATTERN.test(pathname) === true) {
-        return [EDITOR_CRUMB, EDITS_CRUMB, { label: "Lote" }];
+        return [EDITOR_CRUMB, EDITS_CRUMB, { label: "Formato" }];
     }
 
     if (ADMIN_TICKET_PATTERN.test(pathname) === true) {

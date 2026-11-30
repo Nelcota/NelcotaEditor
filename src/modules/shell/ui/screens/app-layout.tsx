@@ -86,6 +86,11 @@ export function AppLayout({
     const isSidebarHidden = sidebar.isOn;
     const isVideoPage = useIsVideoPage();
     const isStudioPage = useIsStudioPage();
+    const batchMatch = useMatch({
+        from: "/_app/edits/$sessionId",
+        shouldThrow: false,
+        select: (match) => match.status,
+    });
     useFocusMainOnNavigate(isStudioPage);
 
     if (isStudioPage === true) {
@@ -144,6 +149,7 @@ export function AppLayout({
                             isVideoPage === false &&
                                 "grid-cols-[minmax(0,72rem)] justify-center justify-items-center gap-6 px-4 pt-2 pb-28 md:px-8 md:pb-10 [&>*]:w-full",
                             isVideoPage === true && "pb-24 md:overflow-hidden md:pb-0",
+                            batchMatch === "success" && "md:overscroll-y-none",
                         )}
                     >
                         <Outlet />

@@ -32,7 +32,7 @@ export function SessionVideos(props: SessionVideosProps): ReactNode {
     return (
         <section
             aria-labelledby="session-videos"
-            className="@container/videos grid min-w-0 gap-5 rounded-2xl border border-card-border bg-card p-4 sm:p-5"
+            className="@container/videos grid min-w-0 content-start gap-5 rounded-2xl border border-card-border bg-card p-4 sm:p-5"
         >
             <div className="grid items-center gap-x-4 gap-y-3 @sm/videos:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="grid gap-1">

@@ -2,14 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "#/modules/auth/server/auth-middleware";
 import {
     createEditSessionInputSchema,
-    editSessionIdInputSchema,
+    editWorkspaceInputSchema,
     queueEditSessionInputSchema,
     sessionNoteInputSchema,
     sessionVideoInputSchema,
 } from "#/modules/viral-formats/model/edit-session";
 import type {
-    EditSessionSummary,
-    EditSessionView,
+    EditWorkspaceSummary,
+    EditWorkspace,
 } from "#/modules/viral-formats/model/edit-session";
 import {
     addSessionNote,
@@ -18,8 +18,8 @@ import {
     queueEditSession,
 } from "#/modules/viral-formats/server/edit-session-commands.server";
 import {
-    findUserEditSession,
-    listUserEditSessions,
+    findUserEditWorkspace,
+    listUserEditWorkspaces,
 } from "#/modules/viral-formats/server/edit-session-queries.server";
 
 export const createMyEditSession = createServerFn({ method: "POST" })
@@ -29,18 +29,33 @@ export const createMyEditSession = createServerFn({ method: "POST" })
         sessionId: await createEditSession(context.user.id, data.format),
     }));
 
+export const openMyEditWorkspace = createServerFn({ method: "POST" })
+    .middleware([authMiddleware])
+    .validator(createEditSessionInputSchema)
+    .handler(async ({ context, data }): Promise<{ sessionId: string }> => {
+        const userId = context.user.id;
+        const workspaces = await listUserEditWorkspaces(userId);
+        const workspace = workspaces.find((item) => item.format === data.format);
+
+        if (workspace !== undefined) {
+            return { sessionId: workspace.id };
+        }
+
+        return { sessionId: await createEditSession(userId, data.format) };
+    });
+
 export const listMyEditSessions = createServerFn({ method: "GET" })
     .middleware([authMiddleware])
-    .handler(async ({ context }): Promise<Array<EditSessionSummary>> =>
-        listUserEditSessions(context.user.id),
+    .handler(async ({ context }): Promise<Array<EditWorkspaceSummary>> =>
+        listUserEditWorkspaces(context.user.id),
     );
 
 /** Null for a missing batch and for another person's: the route answers both with a 404. */
 export const getMyEditSession = createServerFn({ method: "GET" })
     .middleware([authMiddleware])
-    .validator(editSessionIdInputSchema)
-    .handler(async ({ context, data }): Promise<EditSessionView | null> =>
-        findUserEditSession(context.user.id, data.sessionId),
+    .validator(editWorkspaceInputSchema)
+    .handler(async ({ context, data }): Promise<EditWorkspace | null> =>
+        findUserEditWorkspace(context.user.id, data.sessionId, data.batchId),
     );
 
 export const addVideoToMyEditSession = createServerFn({ method: "POST" })

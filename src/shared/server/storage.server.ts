@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { getEnvironment } from "#/shared/server/env.server";
 
@@ -41,4 +42,9 @@ export function getVideoDirectory(videoId: string): string {
     }
 
     return path.posix.join("videos", videoId);
+}
+
+export function getEditAssetDirectory(userId: string): string {
+    const ownerDirectory = createHash("sha256").update(userId).digest("hex");
+    return path.posix.join("format-assets", ownerDirectory);
 }

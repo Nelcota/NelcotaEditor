@@ -9,9 +9,12 @@ import {
     MAX_SESSION_NOTES,
     sessionAdjustmentSchema,
 } from "#/modules/viral-formats/model/edit-session";
-import type { EditSessionView } from "#/modules/viral-formats/model/edit-session";
+import type { EditWorkspace } from "#/modules/viral-formats/model/edit-session";
 import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
-import { queueMyEditSession } from "#/modules/viral-formats/server/edit-session-functions";
+import {
+    addNoteToMyEditSession,
+    queueMyEditSession,
+} from "#/modules/viral-formats/server/edit-session-functions";
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
 import { Button } from "#/shared/ui/button";
 import { ClaudeLogo } from "#/shared/ui/claude-logo";
@@ -44,14 +47,23 @@ function describeReadiness(videoCount: number, uploadsRunning: number): string {
 export function SessionRequestForm({
     session,
     uploadsRunning,
+    isUploadingAsset,
+    contextFiles,
 }: {
-    session: EditSessionView;
+    session: EditWorkspace;
     uploadsRunning: number;
+    isUploadingAsset: boolean;
+    contextFiles: ReactNode;
 }): ReactNode {
     const queryClient = useQueryClient();
     const track = useTrackPromise();
     const videoCount = session.videos.length;
-    const canStart = videoCount > 0 && uploadsRunning === 0;
+    const hasPendingAssets = session.assets.some((asset) => asset.status === "pending");
+    const canStart =
+        videoCount > 0 &&
+        uploadsRunning === 0 &&
+        isUploadingAsset === false &&
+        hasPendingAssets === false;
     const hasRoomForAdjustment = session.notes.length < MAX_SESSION_NOTES;
     const start = useMutation({
         mutationFn: async (adjustment: string) =>
@@ -64,6 +76,15 @@ export function SessionRequestForm({
         onSubmitInvalid: ({ formApi }) => focusFirstInvalidField(FIELD_NAMES, formApi),
         onSubmit: ({ value }): void => start.mutate(value.adjustment),
     });
+    const save = useMutation({
+        mutationFn: (body: string) =>
+            addNoteToMyEditSession({ data: { sessionId: session.id, body } }),
+        onSuccess: async () => {
+            form.reset();
+            await invalidateEditSessionQueries(queryClient);
+        },
+    });
+    const adjustment = useStore(form.store, (state) => state.values.adjustment);
     useUnsavedChangesGuard(useStore(form.store, (state) => state.isDirty));
 
     return (
@@ -73,7 +94,7 @@ export function SessionRequestForm({
             onSubmit={(event) => {
                 event.preventDefault();
 
-                if (canStart && start.isPending === false) {
+                if (canStart && start.isPending === false && save.isPending === false) {
                     track(form.handleSubmit());
                 }
             }}
@@ -88,22 +109,43 @@ export function SessionRequestForm({
             {hasRoomForAdjustment && (
                 <form.Field name="adjustment">
                     {(field) => (
-                        <TextAreaField
-                            id="adjustment"
-                            label="Ajuste para o lote (opcional)"
-                            placeholder="Ex.: mantenha as legendas em amarelo."
-                            className="min-h-28 bg-background"
-                            maxLength={MAX_SESSION_NOTE_LENGTH}
-                            readOnly={start.isPending}
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onValueChange={field.handleChange}
-                            errors={toErrorMessages(field.state.meta.errors)}
-                        />
+                        <div className="grid gap-2">
+                            <TextAreaField
+                                id="adjustment"
+                                label="Ajuste para o formato (opcional)"
+                                placeholder="Ex.: mantenha as legendas em amarelo."
+                                className="min-h-28 bg-background"
+                                maxLength={MAX_SESSION_NOTE_LENGTH}
+                                readOnly={start.isPending || save.isPending}
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onValueChange={field.handleChange}
+                                errors={toErrorMessages(field.state.meta.errors)}
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="min-h-11 justify-self-start"
+                                disabled={adjustment.trim().length === 0 || start.isPending}
+                                isLoading={save.isPending}
+                                onClick={() => save.mutate(adjustment)}
+                            >
+                                Salvar ajuste
+                            </Button>
+                        </div>
                     )}
                 </form.Field>
             )}
-            <SessionAdjustments notes={session.notes} />
+            <SessionAdjustments notes={session.formatNotes} />
+            {contextFiles}
+            {save.isError && (
+                <FormAlert
+                    message={toErrorMessage(
+                        save.error,
+                        "Não foi possível salvar o ajuste. Tente de novo.",
+                    )}
+                />
+            )}
             {start.isError && (
                 <FormAlert message={toErrorMessage(start.error, FALLBACK_ERROR_MESSAGE)} />
             )}
@@ -117,7 +159,7 @@ export function SessionRequestForm({
                             "disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100",
                     )}
                     aria-describedby="session-start-hint"
-                    disabled={canStart === false}
+                    disabled={canStart === false || save.isPending}
                     isLoading={start.isPending}
                     loadingLabel="Preparando pedido…"
                 >
@@ -129,7 +171,10 @@ export function SessionRequestForm({
                     role="status"
                     className="text-xs text-pretty text-muted-foreground"
                 >
-                    {describeReadiness(videoCount, uploadsRunning)}
+                    {(isUploadingAsset || hasPendingAssets) && "Aguarde os arquivos de contexto."}
+                    {isUploadingAsset === false &&
+                        hasPendingAssets === false &&
+                        describeReadiness(videoCount, uploadsRunning)}
                 </p>
             </div>
         </form>

@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { registerEditContextTools } from "#/modules/mcp/server/register-edit-context-tools.server";
 import { findOwnedVideoOrNull } from "#/modules/video-records/server/find-owned-video.server";
 import { findTranscriptWords } from "#/modules/transcription/server/find-transcript-words.server";
 import { ALL_FILTER } from "#/modules/videos/model/video-list-filter";
@@ -53,7 +54,8 @@ const SPLIT_SCREEN_GUIDE = [
 
 const EDIT_QUEUE_GUIDE = [
     `Lists the batches the person queued in Editor Oculto by clicking "${EDIT_SESSION_REQUEST_LABEL}", oldest first.`,
-    "Each batch has a format, the person's adjustments (apply them to every video of the batch) and its raw videos.",
+    "Each batch has a format, the person's recent adjustments in chronological order and its raw videos. When adjustments conflict, use the most recent one.",
+    "Audio guidance is provided as a transcript. For visual references call get_edit_asset_preview (a video returns its first frame). Use visualAssets in the edit plan to insert the image or silent video when the instructions call for it.",
     "Edit each video that is transcribed and has no edit yet: read its transcript with get_video_transcript, then call the format's edit tool with the batch's sessionId.",
     "Use create_split_screen_edit for split-screen (Tela dividida), create_contrast_edit for this-or-that (Contraste), create_gamified_edit for generic (Dinâmico gamificado), create_hacking_edit for hacking (Hacking), and create_ranking_edit for ranking (Ranking).",
     "A video that is not transcribed yet is still being prepared; edit it on a later call.",
@@ -305,5 +307,6 @@ export function buildMcpServer(userId: string): McpServer {
     registerFormatTools(server);
     registerVideoTools(server, userId);
     registerEditTools(server, userId);
+    registerEditContextTools(server, userId);
     return server;
 }

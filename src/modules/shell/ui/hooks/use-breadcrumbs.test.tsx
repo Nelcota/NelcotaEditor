@@ -72,7 +72,7 @@ describe("useBreadcrumbs", () => {
         expect(crumbs.map((crumb) => crumb.label)).toEqual([
             "Editor Oculto",
             "Minhas edições",
-            "Lote",
+            "Formato",
         ]);
     });
 

@@ -9,6 +9,7 @@ import { InvalidEditPlanError } from "#/modules/viral-formats/model/edit-errors"
 import { EDIT_SESSION_REQUEST_LABEL } from "#/modules/viral-formats/model/edit-session";
 import type { GamifiedPlan } from "#/modules/viral-formats/model/gamified-plan";
 import type { HackingPlan } from "#/modules/viral-formats/model/hacking-plan";
+import { measureCutSeconds } from "#/modules/viral-formats/model/presenter-plan";
 import type { PresenterPlan } from "#/modules/viral-formats/model/presenter-plan";
 import type { RankingPlan } from "#/modules/viral-formats/model/ranking-plan";
 import { listSplitScreenSourceIds } from "#/modules/viral-formats/model/split-screen-plan";
@@ -16,6 +17,7 @@ import type { SplitScreenPlan } from "#/modules/viral-formats/model/split-screen
 import { assertFormatAvailable } from "#/modules/viral-formats/server/assert-format-available.server";
 import { enqueueEditRender } from "#/modules/viral-formats/server/edit-render-queue.server";
 import {
+    editFormatAssets,
     editSessionVideos,
     editSessions,
     edits,
@@ -166,6 +168,49 @@ async function findQueuedSessionEdit(
     return existing?.id ?? null;
 }
 
+async function assertVisualAssets(userId: string, request: FormatEditRequest): Promise<void> {
+    const { format, plan } = request;
+    const visualAssets = plan.visualAssets ?? [];
+
+    if (visualAssets.length === 0) {
+        return;
+    }
+
+    const ids = new Set(visualAssets.map((asset) => asset.assetId));
+    const rows = await db
+        .select({ kind: editFormatAssets.kind })
+        .from(editFormatAssets)
+        .where(
+            and(
+                eq(editFormatAssets.userId, userId),
+                eq(editFormatAssets.format, format),
+                eq(editFormatAssets.status, "ready"),
+                inArray(editFormatAssets.id, [...ids]),
+            ),
+        );
+
+    if (rows.length !== ids.size || rows.some((row) => row.kind === "audio")) {
+        throw new InvalidEditPlanError(
+            "Select ready images and videos from this format's edit queue.",
+        );
+    }
+
+    const duration = measureCutSeconds(plan.takes);
+    const ordered = visualAssets.toSorted((first, second) => first.start - second.start);
+
+    if (
+        ordered.some(
+            (asset, index) =>
+                asset.end > duration + DURATION_TOLERANCE_SECONDS ||
+                asset.start < (ordered[index - 1]?.end ?? 0),
+        )
+    ) {
+        throw new InvalidEditPlanError(
+            "Visual inserts must fit within the edit and must not overlap.",
+        );
+    }
+}
+
 async function assertPlanReady(userId: string, request: FormatEditRequest): Promise<void> {
     const { format, plan } = request;
     const videoIds = [plan.videoId];
@@ -199,7 +244,7 @@ export async function createFormatEdit(
     }
 
     await assertFormatAvailable(userId, format);
-    await assertPlanReady(userId, request);
+    await Promise.all([assertPlanReady(userId, request), assertVisualAssets(userId, request)]);
 
     return await db.transaction(async (transaction) => {
         const existingId = await findQueuedSessionEdit(transaction, userId, request);

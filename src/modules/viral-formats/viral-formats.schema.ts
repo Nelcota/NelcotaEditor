@@ -17,6 +17,10 @@ import {
     EDIT_SESSION_STATUSES,
     MAX_SESSION_NOTE_LENGTH,
 } from "#/modules/viral-formats/model/edit-session";
+import {
+    EDIT_ASSET_KINDS,
+    EDIT_ASSET_STATUSES,
+} from "#/modules/viral-formats/model/edit-format-asset";
 import { EDIT_FORMATS, EDIT_STATUSES } from "#/modules/viral-formats/model/edit-status";
 import type { ContrastPlan } from "#/modules/viral-formats/model/contrast-plan";
 import type { GamifiedPlan } from "#/modules/viral-formats/model/gamified-plan";
@@ -169,3 +173,41 @@ export const edits = pgTable(
 );
 
 export type Edit = typeof edits.$inferSelect;
+
+export const editFormatAssets = pgTable(
+    "edit_format_assets",
+    {
+        id: uuid("id")
+            .primaryKey()
+            .default(sql`uuidv7()`),
+        userId: text("user_id")
+            .notNull()
+            .references(() => user.id, { onDelete: "cascade" }),
+        format: text("format", { enum: EDIT_FORMATS }).notNull(),
+        kind: text("kind", { enum: EDIT_ASSET_KINDS }).notNull(),
+        status: text("status", { enum: EDIT_ASSET_STATUSES }).notNull().default("pending"),
+        name: text("name").notNull(),
+        storageKey: text("storage_key").notNull().unique(),
+        previewKey: text("preview_key"),
+        transcript: text("transcript"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true })
+            .defaultNow()
+            .$onUpdate(() => new Date())
+            .notNull(),
+    },
+    (table) => [
+        index("edit_format_assets_user_format_idx").on(table.userId, table.format),
+        check(
+            "edit_format_assets_format_known",
+            sql`${table.format} in (${sql.raw(EDIT_FORMAT_LIST)})`,
+        ),
+        check("edit_format_assets_kind_known", sql`${table.kind} in ('image', 'video', 'audio')`),
+        check(
+            "edit_format_assets_status_known",
+            sql`${table.status} in ('pending', 'ready', 'failed')`,
+        ),
+    ],
+);
+
+export type StoredEditFormatAsset = typeof editFormatAssets.$inferSelect;

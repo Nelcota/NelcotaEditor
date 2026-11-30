@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { myEditsQueryOptions } from "#/modules/viral-formats/model/edit-queries";
-import type { EditSessionSummary } from "#/modules/viral-formats/model/edit-session";
+import type { EditWorkspaceSummary } from "#/modules/viral-formats/model/edit-session";
 import { myEditSessionsQueryOptions } from "#/modules/viral-formats/model/edit-session-queries";
 import type { EditView } from "#/modules/viral-formats/model/edit-view";
 import { EditList } from "#/modules/viral-formats/ui/components/edit-list";
@@ -48,7 +48,7 @@ function NoEditsYet(): ReactNode {
 }
 
 interface EditsListsProps {
-    sessions: ReadonlyArray<EditSessionSummary>;
+    sessions: ReadonlyArray<EditWorkspaceSummary>;
     edits: ReadonlyArray<EditView>;
 }
 
@@ -62,7 +62,7 @@ function EditsLists({ sessions, edits }: EditsListsProps): ReactNode {
             {sessions.length > 0 && (
                 <section aria-labelledby="edit-sessions" className="grid gap-3">
                     <h2 id="edit-sessions" className="text-lg font-bold">
-                        Lotes
+                        Formatos
                     </h2>
                     <EditSessionList sessions={sessions} />
                 </section>

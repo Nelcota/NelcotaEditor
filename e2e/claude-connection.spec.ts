@@ -175,7 +175,25 @@ for (const format of EDITABLE_FORMATS) {
         await page.getByRole("button", { name: format, exact: true }).click();
         await page.getByRole("button", { name: "Escolher formato" }).click();
 
-        await expect(page.getByRole("heading", { name: `${format} #1` })).toBeVisible();
+        await expect(page.getByRole("heading", { name: format, exact: true })).toBeVisible();
+        if (format === "Contraste") {
+            await page.setViewportSize({ width: 1440, height: 900 });
+            const videoPanel = page.getByRole("region", { name: "Vídeos do lote" });
+            const claudePanel = page.getByRole("region", { name: "Editar com Claude" });
+            const [videoBounds, claudeBounds] = await Promise.all([
+                videoPanel.boundingBox(),
+                claudePanel.boundingBox(),
+            ]);
+            expect(videoBounds?.y).toBe(claudeBounds?.y);
+            expect(videoBounds?.height).toBe(claudeBounds?.height);
+            await expect(page.getByRole("main")).toHaveCSS("overscroll-behavior-y", "none");
+            expect(
+                await page
+                    .getByRole("main")
+                    .evaluate((node) => node.scrollHeight - node.clientHeight),
+            ).toBe(0);
+        }
+
         const prepareRequest = page.getByRole("button", { name: PREPARE_REQUEST_LABEL });
         await expect(prepareRequest).toBeDisabled();
 
@@ -183,7 +201,11 @@ for (const format of EDITABLE_FORMATS) {
             await page.setViewportSize({ width: 320, height: 780 });
             await verifyFilePickerFocus(page);
             await verifyVideoDeletion(page);
-            await page.getByLabel("Ajuste para o lote (opcional)").fill("Use legendas amarelas.");
+            await page
+                .getByLabel("Ajuste para o formato (opcional)")
+                .fill("Use legendas amarelas.");
+            await page.getByRole("button", { name: "Salvar ajuste" }).click();
+            await expect(page.getByText("Use legendas amarelas.")).toBeVisible();
         }
 
         await expectNoAccessibilityViolations(page);
@@ -194,9 +216,20 @@ for (const format of EDITABLE_FORMATS) {
 
         if (format === "Dinâmico gamificado") {
             await expect(page.getByRole("heading", { name: "Continue no Claude" })).toBeFocused();
+            await page.getByLabel("Anexar arquivo").setInputFiles(UPLOAD_FIXTURE);
+            await expect(page.getByText("contrast-example.mp4", { exact: true })).toBeVisible();
             await expect(page.getByText("Use legendas amarelas.")).toBeVisible();
             await page.reload({ waitUntil: "networkidle" });
             await expect(page.getByText("Use legendas amarelas.")).toBeVisible();
+            const workspaceUrl = page.url();
+            await page.getByRole("button", { name: "Adicionar novo lote" }).click();
+            await expect(page.getByRole("heading", { name: "Editar com Claude" })).toBeVisible();
+            await expect(page).toHaveURL(workspaceUrl);
+            await expect(page.getByText("Use legendas amarelas.")).toBeVisible();
+            await expect(page.getByText("contrast-example.mp4", { exact: true })).toBeVisible();
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await expect(page.getByRole("link", { name: format, exact: true })).toHaveCount(1);
             await expectNoAccessibilityViolations(page);
         }
     });

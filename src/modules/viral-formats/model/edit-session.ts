@@ -1,4 +1,8 @@
 import { z } from "zod";
+import type {
+    EditFormatAsset,
+    QueuedEditAsset,
+} from "#/modules/viral-formats/model/edit-format-asset";
 import { EDIT_FORMATS } from "#/modules/viral-formats/model/edit-status";
 import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
 import type { EditView } from "#/modules/viral-formats/model/edit-view";
@@ -49,6 +53,10 @@ export function toEditSessionTitle(format: EditFormat, number: number): string {
 }
 
 export const editSessionIdInputSchema = z.object({ sessionId: z.uuid() });
+export const editWorkspaceSearchSchema = z.object({ batch: z.uuid().optional().catch(undefined) });
+export const editWorkspaceInputSchema = editSessionIdInputSchema.extend({
+    batchId: z.uuid().optional(),
+});
 
 export const createEditSessionInputSchema = z.object({ format: z.enum(EDIT_FORMATS) });
 
@@ -91,6 +99,15 @@ export interface SessionVideo {
     hasFailed: boolean;
 }
 
+export type EditWorkspaceSummary = Pick<EditSessionSummary, "id" | "title" | "format">;
+
+export interface EditWorkspace extends EditSessionView {
+    workspaceId: string;
+    previousBatches: Array<EditSessionSummary>;
+    formatNotes: Array<SessionNote>;
+    assets: Array<EditFormatAsset>;
+}
+
 export interface SessionNote {
     id: string;
     body: string;
@@ -112,6 +129,7 @@ export interface QueuedEditSession {
     title: string;
     format: EditFormat;
     adjustments: Array<string>;
+    assets: Array<QueuedEditAsset>;
     videos: Array<{
         videoId: string;
         title: string;

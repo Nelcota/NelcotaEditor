@@ -21,7 +21,7 @@ export interface PendingUpload {
 }
 
 const FALLBACK_ERROR_MESSAGE = "Não foi possível enviar este vídeo. Tente de novo.";
-const NO_ROOM_MESSAGE = `Cada edição leva até ${MAX_SESSION_VIDEOS} vídeos. Crie outra para este.`;
+const NO_ROOM_MESSAGE = `Cada edição leva até ${MAX_SESSION_VIDEOS} vídeos. Adicione os próximos vídeos em outro lote do mesmo formato.`;
 
 function mergeWhenKey(
     item: PendingUpload,

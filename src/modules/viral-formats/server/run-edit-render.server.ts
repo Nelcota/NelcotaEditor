@@ -23,6 +23,7 @@ import {
     renderEditJobSchema,
 } from "#/modules/viral-formats/server/edit-render-queue.server";
 import { renderContrast } from "#/modules/viral-formats/server/render-contrast.server";
+import { renderEditVisuals } from "#/modules/viral-formats/server/render-edit-visuals.server";
 import { renderGamified } from "#/modules/viral-formats/server/render-gamified.server";
 import { renderHacking } from "#/modules/viral-formats/server/render-hacking.server";
 import { renderRanking } from "#/modules/viral-formats/server/render-ranking.server";
@@ -152,9 +153,10 @@ async function renderAndStore(
     signal: AbortSignal,
 ): Promise<void> {
     const outputPath = await renderEdit(edit, workDirectory, signal);
+    const finalPath = await renderEditVisuals(edit, { outputPath, workDirectory, signal });
     // Inside the raw video's folder, so deleting the video takes its edits' files with it.
     const outputKey = `videos/${edit.videoId}/edits/${edit.id}.mp4`;
-    const outputBytes = await getFileStorage().storeLocalFile(outputKey, outputPath, { signal });
+    const outputBytes = await getFileStorage().storeLocalFile(outputKey, finalPath, { signal });
     await db
         .update(edits)
         .set({ status: "done", outputPath: outputKey, outputBytes })
