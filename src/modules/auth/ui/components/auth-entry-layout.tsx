@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { BrandLogo } from "#/shared/ui/brand-logo";
 import { textLinkClass } from "#/shared/ui/button";
@@ -26,17 +27,48 @@ export function AuthEntryLayout({
     accountLink,
     children,
 }: AuthEntryLayoutProps): ReactNode {
+    const layout = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        const entry = layout.current;
+        const viewport = window.visualViewport ?? null;
+
+        if (entry === null || viewport === null) {
+            return undefined;
+        }
+
+        const updateKeyboardInset = (): void => {
+            if (viewport.scale !== 1) {
+                entry.style.removeProperty("--auth-keyboard-inset");
+                return;
+            }
+
+            const inset = Math.max(0, window.innerHeight - viewport.height);
+            entry.style.setProperty("--auth-keyboard-inset", `${inset}px`);
+        };
+
+        updateKeyboardInset();
+        viewport.addEventListener("resize", updateKeyboardInset);
+        return () => viewport.removeEventListener("resize", updateKeyboardInset);
+    }, []);
+
     return (
-        <main className="grid min-h-dvh place-items-center bg-frame px-6 py-10 text-foreground">
-            <div className="grid w-full max-w-md justify-items-center gap-10">
+        <main
+            ref={layout}
+            className="auth-entry grid min-h-dvh items-start justify-items-center bg-frame px-6 py-6 text-foreground sm:items-center sm:py-10"
+        >
+            <div className="grid w-full max-w-md justify-items-center gap-6 sm:gap-10">
                 <header className="min-w-0">
-                    <BrandLogo className="gap-3 text-3xl whitespace-normal [&>svg]:h-9" />
+                    <BrandLogo className="gap-3 whitespace-normal sm:text-3xl sm:[&>svg]:h-9" />
                 </header>
-                <section aria-labelledby="auth-entry-title" className="grid w-full min-w-0 gap-8">
+                <section
+                    aria-labelledby="auth-entry-title"
+                    className="grid w-full min-w-0 gap-6 sm:gap-8"
+                >
                     <div className="grid gap-3 text-center">
                         <h1
                             id="auth-entry-title"
-                            className="text-center text-display font-extrabold tracking-display text-balance"
+                            className="text-center text-title font-extrabold tracking-display text-balance sm:text-display"
                         >
                             {title}
                         </h1>
