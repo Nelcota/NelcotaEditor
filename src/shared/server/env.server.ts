@@ -32,6 +32,10 @@ function toUndefinedWhenEmpty(value: string | undefined): string | undefined {
 /** `.env` files leave unused keys as "", which means "not configured". */
 const optionalTextSchema = z.string().trim().optional().transform(toUndefinedWhenEmpty);
 
+const editorTrialEmailsSchema = optionalTextSchema
+    .transform((emails) => emails?.split(","))
+    .pipe(z.array(z.string().trim().toLowerCase().pipe(z.email())).min(1).optional());
+
 const baseEnvironmentSchema = z.object({
     NODE_ENV: z.string().optional(),
     DATABASE_URL: z.string().min(1),
@@ -74,6 +78,10 @@ const baseEnvironmentSchema = z.object({
     ASAAS_WEBHOOK_TOKEN: optionalTextSchema.pipe(z.string().min(32).max(255).optional()),
     HUBLA_WEBHOOK_TOKEN: optionalTextSchema.pipe(z.string().max(512).optional()),
     HUBLA_PRODUCT_ID: optionalTextSchema.pipe(z.string().max(255).optional()),
+    EDITOR_TRIAL_EMAILS: editorTrialEmailsSchema,
+    EDITOR_TRIAL_EXPIRES_AT: optionalTextSchema.pipe(
+        z.iso.datetime({ offset: true }).transform(Date.parse).pipe(z.number()).optional(),
+    ),
     // Unset: auth emails fail and stay queued for retries, so sign-up cannot finish. Only the
     // worker sends email; the web server queues it.
     RESEND_API_KEY: optionalTextSchema,
@@ -174,6 +182,17 @@ const environmentSchema = baseEnvironmentSchema.superRefine((environment, contex
             code: "custom",
             path: ["HUBLA_PRODUCT_ID"],
             message: "Set both HUBLA_PRODUCT_ID and HUBLA_WEBHOOK_TOKEN or neither",
+        });
+    }
+
+    if (
+        (environment.EDITOR_TRIAL_EMAILS === undefined) !==
+        (environment.EDITOR_TRIAL_EXPIRES_AT === undefined)
+    ) {
+        context.addIssue({
+            code: "custom",
+            path: ["EDITOR_TRIAL_EMAILS"],
+            message: "Set both EDITOR_TRIAL_EMAILS and EDITOR_TRIAL_EXPIRES_AT or neither",
         });
     }
 });

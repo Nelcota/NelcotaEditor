@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { db } from "#/db/database.server";
 import { user } from "#/modules/auth/auth.schema";
@@ -10,6 +10,7 @@ import { disconnectClaude } from "#/modules/auth/server/claude-connection.server
 import { handleMcpRequest } from "#/modules/mcp/server/handle-mcp-request.server";
 import { transcripts } from "#/modules/transcription/transcription.schema";
 import { videos } from "#/modules/video-records/video-records.schema";
+import * as environmentModule from "#/shared/server/env.server";
 
 // Runs against the test database from .env.test: bun run test:integration
 
@@ -17,6 +18,8 @@ const CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
 const APP_ORIGIN = new URL(MCP_RESOURCE).origin;
 const HTTP_FOUND = 302;
 const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+const TRIAL_WINDOW_MILLISECONDS = 60_000;
 const SSE_DATA_PREFIX = "data: ";
 // randomInt excludes its upper bound, so 255 is never drawn.
 const LAST_HOST_OCTET = 255;
@@ -32,6 +35,7 @@ function uniqueClientIp(): string {
 
 interface SignedInPerson {
     userId: string;
+    email: string;
     cookies: Headers;
 }
 
@@ -111,7 +115,7 @@ async function signIn(): Promise<SignedInPerson> {
         returnHeaders: true,
     });
 
-    return { userId: signedUp.user.id, cookies: toCookieHeaders(signedIn.headers) };
+    return { userId: signedUp.user.id, email, cookies: toCookieHeaders(signedIn.headers) };
 }
 
 async function registerClaude(): Promise<string> {
@@ -263,6 +267,10 @@ afterAll(async () => {
     await db.$client.end();
 });
 
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
 describe("connecting Claude", () => {
     it("asks the signed-in person for consent before Claude gets a code", async () => {
         const person = await signIn();
@@ -294,6 +302,31 @@ describe("handleMcpRequest", () => {
 
         expect(text).toContain("Podcast da Ana");
         expect(text).not.toContain("Vídeo de outra pessoa");
+    });
+
+    it("lets the same connected account use the editor after receiving trial access", async () => {
+        const person = await signIn();
+        await createVideo(person.userId, "Vídeo de teste");
+        const accessToken = await connectClaude(person);
+        const hublaEnvironment = {
+            ...environmentModule.getEnvironment(),
+            HUBLA_PRODUCT_ID: "test-editor-product",
+            HUBLA_WEBHOOK_TOKEN: "test-hubla-webhook-token",
+        };
+        const environment = vi.spyOn(environmentModule, "getEnvironment");
+        environment.mockReturnValue(hublaEnvironment);
+
+        const denied = await callTool(accessToken, "list_my_videos", {});
+        expect(denied.status).toBe(HTTP_FORBIDDEN);
+
+        environment.mockReturnValue({
+            ...hublaEnvironment,
+            EDITOR_TRIAL_EMAILS: [person.email],
+            EDITOR_TRIAL_EXPIRES_AT: Date.now() + TRIAL_WINDOW_MILLISECONDS,
+        });
+        const answer = await readToolText(await callTool(accessToken, "list_my_videos", {}));
+        expect(answer.isError).toBe(false);
+        expect(answer.text).toContain("Vídeo de teste");
     });
 
     it("refuses another person's transcript as if the video did not exist", async () => {
