@@ -21,6 +21,8 @@ export const EXTERNAL_SERVICES_OFF = {
     YOUTUBE_COOKIES_BASE64: "",
     HUBLA_PRODUCT_ID: "",
     HUBLA_WEBHOOK_TOKEN: "",
+    EDITOR_TRIAL_EMAILS: "",
+    EDITOR_TRIAL_EXPIRES_AT: "",
 } as const satisfies Record<string, string>;
 
 /** .env.test alone, never merged with .env, with every outside service off. */

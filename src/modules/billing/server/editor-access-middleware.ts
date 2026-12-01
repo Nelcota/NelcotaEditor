@@ -8,7 +8,7 @@ export const editorAccessMiddleware = createMiddleware({ type: "function" })
     .server(async ({ context, next }) => {
         if ((await hasEditorAccess(context.user.id)) === false) {
             throw new UserFacingError(
-                "Seu acesso ao Editor Oculto está inativo. Entre com o e-mail da compra ou fale com o suporte.",
+                "Seu acesso ao Editor Oculto está inativo. Entre com o e-mail verificado da compra ou do teste.",
             );
         }
 

@@ -61,7 +61,8 @@ export const handleMcpRequest = requireMcpAuth(
                     jsonrpc: "2.0",
                     error: {
                         code: -32003,
-                        message: "An active Editor Oculto purchase is required.",
+                        message:
+                            "Sign in to Editor Oculto with the verified purchase or trial email.",
                     },
                     id: null,
                 },

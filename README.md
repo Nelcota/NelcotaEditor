@@ -221,6 +221,17 @@ account with the email used at checkout. A full refund revokes access from its o
 valid purchases and existing paid Asaas access still count. Each invoice is recorded once, so a
 late approval cannot restore a refunded purchase.
 
+### Editor Oculto trial access
+
+With the Hubla access requirement enabled, set `EDITOR_TRIAL_EMAILS` in the web service to a
+comma-separated list of the cohort's addresses and `EDITOR_TRIAL_EXPIRES_AT` to the cutoff in ISO
+8601 with a timezone, such as
+`2027-01-15T18:00:00-03:00`. Set both values together. Each participant signs in with their
+listed, verified email. Until the cutoff, they can use the editor and its Claude connector
+without a purchase. Removing an address and redeploying the web service ends
+that account's trial early. Confirm ownership of any legacy account created while email
+verification was bypassed before adding it to the trial.
+
 ## Limits
 
 - Uploads up to 5 GB; videos up to 3 hours.
