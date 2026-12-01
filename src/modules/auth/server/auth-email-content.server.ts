@@ -60,7 +60,7 @@ const AUTH_EMAIL_COPY: Record<AuthEmailKind, (name: string | null) => AuthEmailC
         subject: "Confirme seu email no Editor Oculto",
         paragraphs: [
             NEUTRAL_GREETING,
-            `Para ativar sua conta, confirme seu email. ${LINK_LIFETIME_NOTE}`,
+            `Confirme que este email pertence a você. ${LINK_LIFETIME_NOTE}`,
         ],
         buttonLabel: "Confirmar email",
         closing: "Se você não criou uma conta no Editor Oculto, ignore este email.",

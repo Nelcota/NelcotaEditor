@@ -16,6 +16,7 @@ function toSessionUser(authSession: AuthSession): SessionUser | null {
         id: sessionUser.id,
         name: sessionUser.name,
         email: sessionUser.email,
+        isEmailVerified: sessionUser.emailVerified,
         image: sessionUser.image ?? null,
         isAdmin: sessionUser.role === ADMIN_ROLE,
         isImpersonated: impersonatedBy !== null && impersonatedBy !== undefined,

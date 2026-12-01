@@ -317,16 +317,6 @@
         -webkit-user-drag: none;
     }
 
-    /* Chrome paints its own autofill background; delay it forever so the field keeps the theme. */
-    input:-webkit-autofill,
-    input:-webkit-autofill:hover,
-    input:-webkit-autofill:focus {
-        -webkit-text-fill-color: var(--foreground);
-        transition:
-            background-color 600000s 0s,
-            color 600000s 0s;
-    }
-
     input[type="search"]::-webkit-search-cancel-button,
     input[type="search"]::-webkit-search-decoration {
         appearance: none;
@@ -444,6 +434,26 @@
 
     [aria-busy="true"] {
         cursor: progress;
+    }
+}
+
+/* The iOS keyboard can shrink only the visual viewport. Keep the last controls scrollable. */
+.auth-entry {
+    grid-template-rows: 1fr var(--auth-keyboard-inset, 0px);
+}
+
+@media (forced-colors: none) {
+    /* The opaque inset covers the browser's autofill paint without losing the filled-state cue. */
+    input[data-slot="input"]:is(:autofill, :-webkit-autofill) {
+        box-shadow:
+            inset 0 0 0 2px var(--input),
+            inset 0 0 0 100vmax var(--card);
+        -webkit-text-fill-color: var(--foreground);
+        caret-color: var(--foreground);
+    }
+
+    input[data-slot="input"]:is(:autofill, :-webkit-autofill):focus-visible {
+        outline: 4px solid var(--ring);
     }
 }
 

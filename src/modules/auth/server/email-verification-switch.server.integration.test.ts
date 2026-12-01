@@ -1,6 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.hoisted(() => {
+    process.env.HUBLA_PRODUCT_ID = "editor-verification-test";
+    process.env.HUBLA_WEBHOOK_TOKEN = "test-hubla-webhook-token";
+});
 import { db } from "#/db/database.server";
 import { appSwitches } from "#/modules/app-switches/app-switches.schema";
 import { saveAppSwitch } from "#/modules/app-switches/server/app-switches.server";
@@ -68,7 +73,7 @@ describe("email-verification switch", () => {
         await db.$client.end();
     });
 
-    it("lets a new account sign in right away while the switch is off", async () => {
+    it("lets a new account sign in with Hubla enabled and keeps its email unverified", async () => {
         const credentials = createCredentials();
         await saveAppSwitch({ key: "email-verification", isEnabled: false, adminId: randomUUID() });
         await postToAuth("/sign-up/email", { name: "Ana Teste", ...credentials });
@@ -76,7 +81,7 @@ describe("email-verification switch", () => {
         const response = await postToAuth("/sign-in/email", credentials);
 
         expect(response.status).toBe(HTTP_OK);
-        expect(await readEmailVerified(credentials.email)).toBe(true);
+        expect(await readEmailVerified(credentials.email)).toBe(false);
     });
 
     it("keeps a new account closed until confirmed while the switch is on", async () => {
@@ -87,6 +92,20 @@ describe("email-verification switch", () => {
 
         expect(response.status).toBe(HTTP_FORBIDDEN);
         expect(await readEmailVerified(credentials.email)).toBe(false);
+    });
+
+    it("unblocks an existing account when the switch is turned off", async () => {
+        const credentials = createCredentials();
+        const adminId = randomUUID();
+        await postToAuth("/sign-up/email", { name: "Ana Teste", ...credentials });
+        await saveAppSwitch({ key: "email-verification", isEnabled: false, adminId });
+
+        const response = await postToAuth("/sign-in/email", credentials);
+        expect(response.status).toBe(HTTP_OK);
+        expect(await readEmailVerified(credentials.email)).toBe(false);
+
+        await saveAppSwitch({ key: "email-verification", isEnabled: true, adminId });
+        expect((await postToAuth("/sign-in/email", credentials)).status).toBe(HTTP_FORBIDDEN);
     });
 
     it("answers a taken email the same way while the switch is off", async () => {

@@ -28,6 +28,11 @@ breadcrumb and for screen readers only. Light stays available through the toggle
   captures of the Studio and the Formatos Virais gallery from a local demo account. The Studio uses
   the credited generic-format photo and demo captions. On phones the form and account states take
   the full width.
+- On narrow screens, the entry forms start at the top with tighter spacing and remain scrollable
+  above the on-screen keyboard. Autofilled fields use the themed card fill, a thicker inner border
+  and a separate outer focus outline.
+- When email verification is optional, an unverified account can request a link in Conta to claim
+  purchases or invitations tied to that address.
 
 ## Format previews
 
