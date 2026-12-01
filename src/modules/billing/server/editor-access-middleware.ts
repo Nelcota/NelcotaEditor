@@ -7,6 +7,12 @@ export const editorAccessMiddleware = createMiddleware({ type: "function" })
     .middleware([authMiddleware])
     .server(async ({ context, next }) => {
         if ((await hasEditorAccess(context.user.id)) === false) {
+            if (context.user.isEmailVerified === false) {
+                throw new UserFacingError(
+                    "Se você já comprou ou recebeu um convite, confirme seu email em Conta.",
+                );
+            }
+
             throw new UserFacingError(
                 "Seu acesso ao Editor Oculto está inativo. Entre com o e-mail verificado da compra ou do teste.",
             );

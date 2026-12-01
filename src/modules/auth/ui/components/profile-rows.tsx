@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { AvatarDialog } from "#/modules/auth/ui/components/avatar-dialog";
 import { ChangePasswordDialog } from "#/modules/auth/ui/components/change-password-dialog";
 import { EditProfileDialog } from "#/modules/auth/ui/components/edit-profile-dialog";
+import { VerifyEmailRow } from "#/modules/auth/ui/components/verify-email-row";
 import { toAvatar } from "#/modules/auth/model/avatar";
 import { UserAvatar } from "#/shared/ui/user-avatar";
 import { useSignOut } from "#/modules/auth/ui/hooks/use-sign-out";
@@ -106,6 +107,9 @@ export function ProfileRows(): ReactNode {
                     Editar perfil
                 </Button>
             </SettingsRow>
+            {user.isEmailVerified === false && user.isImpersonated === false && (
+                <VerifyEmailRow email={user.email} />
+            )}
             <SettingsRow
                 label="Senha"
                 description={<PasswordLine hasChanged={hasChangedPassword} />}

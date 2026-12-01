@@ -168,35 +168,14 @@ async function trimNameWithinLimit(fields: {
     return { data: { name: trimmedName } };
 }
 
-interface NewUserChanges {
-    name?: string;
-    emailVerified?: boolean;
-}
-
-/**
- * The name is checked first, so a caught bot with a bad name gets the same error as a person.
- * With the email-verification switch off, the account starts confirmed: Better Auth keeps
- * requireEmailVerification, so sign-up still answers the same for a taken email.
- */
+/** The name is checked first, so a caught bot with a bad name gets the same error as a person. */
 async function checkNewUser(
     newUser: { name?: unknown },
     context: { path?: string; body?: unknown } | null,
-): Promise<{ data: NewUserChanges } | undefined> {
+): Promise<{ data: { name: string } } | undefined> {
     const result = await trimNameWithinLimit(newUser);
     rejectHoneypotSignUp(context);
-
-    if (context?.path !== SIGN_UP_PATH) {
-        return result;
-    }
-
-    if (
-        environment.HUBLA_PRODUCT_ID !== undefined ||
-        (await isAppSwitchEnabled("email-verification")) === true
-    ) {
-        return result;
-    }
-
-    return { data: { ...result?.data, emailVerified: true } };
+    return result;
 }
 
 async function notifyOwnerOfSignUpAttempt(
@@ -227,6 +206,7 @@ function requirePasswordToDeleteUser(body: unknown): void {
 }
 
 const SIGN_UP_PATH = "/sign-up/email";
+const SIGN_IN_PATH = "/sign-in/email";
 const signUpBodySchema = z.object({ name: z.string() });
 
 const signUpResponseSchema = z.object({
@@ -297,7 +277,26 @@ const runBeforeAuthHooks = createAuthMiddleware(async (ctx) => {
         }
     }
 
-    return undefined;
+    if (ctx.path !== SIGN_UP_PATH && ctx.path !== SIGN_IN_PATH) {
+        return undefined;
+    }
+
+    if ((await isAppSwitchEnabled("email-verification")) === true) {
+        return undefined;
+    }
+
+    // Better Auth merges these options into this request's context. Billing can still require
+    // actual ownership of the address because no account is marked verified here.
+    return {
+        context: {
+            context: {
+                options: {
+                    emailAndPassword: { requireEmailVerification: false },
+                    emailVerification: { sendOnSignUp: false },
+                },
+            },
+        },
+    };
 });
 
 const adminPlugin = admin({
@@ -350,9 +349,9 @@ export const auth = betterAuth({
     emailAndPassword: {
         enabled: true,
         minPasswordLength: MIN_PASSWORD_LENGTH,
-        // No session until the address is confirmed: a public SaaS cannot have accounts on
-        // emails their owners never saw. Also makes sign-up answer the same for a taken email.
         requireEmailVerification: true,
+        // Keep the generic duplicate response even when the verification switch is off.
+        autoSignIn: false,
         sendResetPassword: queueResetPasswordEmail,
         revokeSessionsOnPasswordReset: true,
         onExistingUserSignUp: notifyOwnerOfSignUpAttempt,
