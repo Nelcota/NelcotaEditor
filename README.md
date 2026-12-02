@@ -56,7 +56,7 @@ The first transcription downloads the Whisper model (about 500 MB), so it takes 
 | ------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `WHISPER_MODEL`    | `Systran/faster-whisper-small` | `Systran/faster-whisper-base` is ~35% faster but makes many more mistakes in Portuguese; `Systran/faster-whisper-medium` is more accurate and slower |
 | `WHISPER_LANGUAGE` | `pt`                           | Spoken language; empty means auto-detect                                                                                                             |
-| `DEEPSEEK_MODEL`   | `deepseek-chat`                |                                                                                                                                                      |
+| `DEEPSEEK_MODEL`   | `deepseek-flash`               |                                                                                                                                                      |
 | `STORAGE_DIR`      | `./storage`                    | Uploaded videos and rendered clips                                                                                                                   |
 | `WORK_DIR`         | system temp folder             | The worker's scratch folder (downloads, audio, renders before they are stored); wiped when the worker starts                                         |
 | `STORAGE_DRIVER`   | `disk`                         | `disk` keeps files in `STORAGE_DIR`; `r2` keeps them in the Cloudflare R2 bucket below (see "Stored files")                                          |
@@ -191,6 +191,16 @@ Set these in the service's environment: `POSTGRES_PASSWORD`, `APP_DATABASE_PASSW
 `TURNSTILE_SECRET_KEY` (the web server refuses to start in production without them). Optional:
 `WHISPER_MODEL`, `WHISPER_LANGUAGE`, `WORKER_CONCURRENCY` (default 1)
 and `STORAGE_QUOTA_GIGABYTES`. Generate passwords and the secret with `openssl rand -hex 32`.
+To enable Asaas checkout, set `ASAAS_API_KEY` and `ASAAS_WEBHOOK_TOKEN`. Production defaults to
+`https://api.asaas.com`. Set `ASAAS_API_URL` to use the sandbox with its keys. Configure Asaas to send
+checkout, subscription, and payment events to `/api/webhooks/asaas`.
+
+For deployments from `main`, configure the Dokploy Compose service with GitHub or custom Git as
+its source, disable Dokploy's automatic trigger, and remove the old GitHub push webhook. Set the
+GitHub Actions variables `DOKPLOY_URL` and `DOKPLOY_COMPOSE_ID`, and the secret `DOKPLOY_API_KEY`
+with access to read and update the service, start deployments, and read their status. After the
+checks, the deploy job pins the service to a protected `deploy/production/<commit>` tag and verifies
+the deployed commit.
 
 The app reads the client address from `CF-Connecting-IP`, so web traffic reaches the server only
 through a Cloudflare Tunnel: a `cloudflared` container on `dokploy-network` forwards the app's

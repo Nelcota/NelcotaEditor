@@ -355,6 +355,16 @@ describe("handleMcpRequest", () => {
         expect(answer).toEqual({ text: "Video not found.", isError: true });
     });
 
+    it("rejects a valid token after the account is banned", async () => {
+        const person = await signIn();
+        const accessToken = await connectClaude(person);
+        await db.update(user).set({ banned: true }).where(eq(user.id, person.userId));
+
+        const response = await callTool(accessToken, "list_my_videos", {});
+
+        expect(response.status).toBe(HTTP_UNAUTHORIZED);
+    });
+
     it("stops answering a disconnected Claude at once", async () => {
         const person = await signIn();
         const accessToken = await connectClaude(person);

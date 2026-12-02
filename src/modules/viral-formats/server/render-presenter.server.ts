@@ -10,7 +10,9 @@ export const PRESENTER_FILE_NAME = "presenter.mp4";
 const OUTPUT_FILE_NAME = "output.mp4";
 const OVERLAY_FILE_NAME = "presenter.ass";
 const TIME_DECIMALS = 3;
-const VOICE_LOUDNESS = "loudnorm=I=-14:TP=-1.5:LRA=11";
+// Loudness normalization can produce non-finite samples when a kept take is completely silent.
+const VOICE_LOUDNESS =
+    "loudnorm=I=-14:TP=-1.5:LRA=11,aeval='if(isnan(val(ch))+isinf(val(ch)),0,val(ch))':channel_layout=same";
 export const VIDEO_ENCODING = [
     "-c:v",
     "libx264",

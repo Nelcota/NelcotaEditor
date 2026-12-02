@@ -22,8 +22,7 @@ import { logger } from "#/shared/server/logger.server";
 // Used when the model leaves the score out: the middle of the 1–100 scale ranks it neutrally.
 const DEFAULT_SCORE = 50;
 
-// About 100k tokens of Portuguese, inside deepseek-chat's 128k context with room for the prompt
-// and the answer. A 3-hour video (the longest accepted) is about 200k characters.
+// Bound the transcript sent to DeepSeek. A 3-hour video (the longest accepted) is about 200k characters.
 const MAX_TRANSCRIPT_CHARACTERS = 300_000;
 const TRANSCRIPT_TOO_LONG_MESSAGE =
     "A fala deste vídeo é longa demais para a IA escolher os cortes de uma vez. Tente um vídeo mais curto.";

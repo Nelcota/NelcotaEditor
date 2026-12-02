@@ -6,6 +6,7 @@ import type {
 import { EDIT_FORMATS } from "#/modules/viral-formats/model/edit-status";
 import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
 import type { EditView } from "#/modules/viral-formats/model/edit-view";
+import type { EditSessionStage } from "#/modules/viral-formats/model/edit-session-stage";
 import type { VideoStatus } from "#/modules/video-records/model/video-status";
 
 /**
@@ -17,11 +18,6 @@ export const EDIT_SESSION_STATUSES = ["collecting", "queued"] as const;
 export type EditSessionStatus = (typeof EDIT_SESSION_STATUSES)[number];
 
 export const EDIT_SESSION_REQUEST_LABEL = "Preparar pedido para o Claude";
-
-export const EDIT_SESSION_STATUS_LABELS: Readonly<Record<EditSessionStatus, string>> = {
-    collecting: "Aguardando vídeos brutos",
-    queued: "Na fila do Claude",
-};
 
 /** One batch is one sitting for Claude; more videos go in another edit. */
 export const MAX_SESSION_VIDEOS = 20;
@@ -83,6 +79,7 @@ export interface EditSessionSummary {
     title: string;
     format: EditFormat;
     status: EditSessionStatus;
+    stage: EditSessionStage;
     videoCount: number;
     createdAt: string;
 }
@@ -101,7 +98,7 @@ export interface SessionVideo {
     hasFailed: boolean;
 }
 
-export type EditWorkspaceSummary = Pick<EditSessionSummary, "id" | "title" | "format">;
+export type EditWorkspaceSummary = Pick<EditSessionSummary, "id" | "title" | "format" | "stage">;
 
 export interface EditWorkspace extends EditSessionView {
     workspaceId: string;

@@ -1,6 +1,9 @@
 import { db } from "#/db/database.server";
 import { asaasWebhookEvents } from "#/modules/billing/billing.schema";
-import { BillingNotConfiguredError } from "#/modules/billing/model/billing-errors";
+import {
+    BillingNotConfiguredError,
+    UnmatchedAsaasEventError,
+} from "#/modules/billing/model/billing-errors";
 import {
     applyAsaasEvent,
     asaasEventSchema,
@@ -60,18 +63,29 @@ export async function handleAsaasWebhook(request: Request): Promise<Response> {
     }
 
     const event = result.data;
-    await db.transaction(async (transaction) => {
-        const recorded = await transaction
-            .insert(asaasWebhookEvents)
-            .values({ id: event.id, event: event.event })
-            .onConflictDoNothing()
-            .returning({ id: asaasWebhookEvents.id });
+    try {
+        await db.transaction(async (transaction) => {
+            const recorded = await transaction
+                .insert(asaasWebhookEvents)
+                .values({ id: event.id, event: event.event })
+                .onConflictDoNothing()
+                .returning({ id: asaasWebhookEvents.id });
 
-        if (recorded.length === 0) {
-            return;
+            if (recorded.length > 0) {
+                await applyAsaasEvent(transaction, event, new Date());
+            }
+        });
+        return new Response(null, { status: HTTP_OK });
+    } catch (error) {
+        if (error instanceof UnmatchedAsaasEventError) {
+            // The transaction rolls back the event receipt, so Asaas can deliver it again.
+            logger.warn(
+                { eventId: event.id, event: event.event },
+                "Asaas event awaits a subscription",
+            );
+            return new Response(null, { status: HTTP_SERVICE_UNAVAILABLE });
         }
 
-        await applyAsaasEvent(transaction, event, new Date());
-    });
-    return new Response(null, { status: HTTP_OK });
+        throw error;
+    }
 }

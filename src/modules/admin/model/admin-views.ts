@@ -1,4 +1,15 @@
 import type { VideoSource, VideoStatus } from "#/modules/video-records/model/video-status";
+import type { EditTimings } from "#/modules/auth/model/editor-milestone";
+
+export interface EditorActivationOverview {
+    cohortDays: number;
+    signups: number;
+    connected: number;
+    uploaded: number;
+    ready: number;
+    downloaded: number;
+    medianTimings: EditTimings;
+}
 
 /** Dates cross the server function boundary as ISO strings. */
 export interface AdminOverview {
@@ -19,6 +30,7 @@ export interface AdminOverview {
     recentDays: number;
     recentFailures: Array<AdminVideoRow>;
     topStorageUsers: Array<AdminUserRow>;
+    editorActivation: EditorActivationOverview;
 }
 
 export interface AdminUserRow {

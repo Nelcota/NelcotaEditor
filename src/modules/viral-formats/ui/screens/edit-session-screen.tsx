@@ -6,6 +6,7 @@ import { SessionBatchHistory } from "#/modules/viral-formats/ui/components/sessi
 import type { ReactNode } from "react";
 import type { EditWorkspace } from "#/modules/viral-formats/model/edit-session";
 import { editSessionQueryOptions } from "#/modules/viral-formats/model/edit-session-queries";
+import { EditSessionStatusBadge } from "#/modules/viral-formats/ui/components/edit-session-status-badge";
 import { SessionActions } from "#/modules/viral-formats/ui/components/session-actions";
 import { SessionVideos } from "#/modules/viral-formats/ui/components/session-videos";
 import { useBatchUpload } from "#/modules/viral-formats/ui/hooks/use-batch-upload";
@@ -23,8 +24,6 @@ interface EditSessionScreenProps {
 }
 
 function SessionHeader({ session }: { session: EditWorkspace }): ReactNode {
-    const isQueued = session.status === "queued";
-
     return (
         <header className="grid min-w-0 justify-items-start gap-3">
             <Button
@@ -39,10 +38,9 @@ function SessionHeader({ session }: { session: EditWorkspace }): ReactNode {
             </Button>
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
                 <h1 className="text-title font-extrabold tracking-tight">{session.title}</h1>
-                <span className="rounded-lg bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground">
-                    {isQueued && "Na fila do Claude"}
-                    {isQueued === false && "Rascunho"}
-                </span>
+                <div role="status">
+                    <EditSessionStatusBadge stage={session.stage} />
+                </div>
             </div>
         </header>
     );

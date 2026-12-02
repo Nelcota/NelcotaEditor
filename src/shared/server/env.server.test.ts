@@ -38,6 +38,24 @@ describe("parseEnvironment", () => {
         expect(environment.TURNSTILE_SITE_KEY).toBeUndefined();
     });
 
+    it.each([undefined, "deepseek-chat", "deepseek-flash"])(
+        "uses DeepSeek Flash when the model is %s",
+        (model) => {
+            const environment = parseEnvironment({ ...BASE_VARIABLES, DEEPSEEK_MODEL: model });
+
+            expect(environment.DEEPSEEK_MODEL).toBe("deepseek-flash");
+        },
+    );
+
+    it("keeps an explicit DeepSeek model override", () => {
+        const environment = parseEnvironment({
+            ...BASE_VARIABLES,
+            DEEPSEEK_MODEL: "deepseek-v4-pro",
+        });
+
+        expect(environment.DEEPSEEK_MODEL).toBe("deepseek-v4-pro");
+    });
+
     it("keeps the source frame rate by default and accepts the 30 fps cap", () => {
         expect(parseEnvironment(BASE_VARIABLES).CLIP_RENDER_MAX_FPS).toBeUndefined();
         expect(

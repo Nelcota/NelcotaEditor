@@ -4,6 +4,7 @@ import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { ChooseFormatButton } from "#/modules/viral-formats/ui/components/choose-format-button";
 import { FormatPreview } from "#/modules/viral-formats/ui/components/format-preview";
 import { Button } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import {
     Dialog,
     DialogClose,
@@ -29,8 +30,7 @@ function BackButton(): ReactNode {
 }
 
 /**
- * A format up close: its layout on one side, what it does and the way on beside it. Editing
- * happens in the person's Claude; choosing a format opens a batch for the raw videos.
+ * Shows the preview, format details, and the next action. Choosing a format opens a batch.
  */
 export function FormatDialog({ format, isClaudeConnected, onClose }: FormatDialogProps): ReactNode {
     function closeOnDismiss(isOpen: boolean): void {
@@ -43,7 +43,14 @@ export function FormatDialog({ format, isClaudeConnected, onClose }: FormatDialo
 
     return (
         <Dialog open onOpenChange={closeOnDismiss}>
-            <DialogContent className="gap-0 p-0 [--dialog-padding:--spacing(5)] sm:max-w-3xl sm:grid-cols-2">
+            <DialogContent
+                className={cn(
+                    "gap-0 p-0 [--dialog-padding:--spacing(5)]",
+                    format.example?.frame === "horizontal" &&
+                        "sm:max-w-2xl [&>[data-slot=dialog-close]]:bg-popover [&>[data-slot=dialog-close]:hover]:bg-accent",
+                    format.example?.frame !== "horizontal" && "sm:max-w-3xl sm:grid-cols-2",
+                )}
+            >
                 <FormatPreview format={format} />
                 <div className="grid grid-rows-[1fr_auto] gap-8 p-6 sm:p-8">
                     <div className="grid content-start gap-4">

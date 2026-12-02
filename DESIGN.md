@@ -46,7 +46,8 @@ from the owner's examples in a grid of two, three or six columns, according to t
 Legenda Dinâmica uses a full-height portrait adapted from its sample video, with large white text
 that illustrates the word-by-word caption style.
 Yap is the last card and uses the owner's direct-to-camera video.
-The dialogs play the full vertical videos on demand and offer Portuguese captions. The dialogs
+The dialogs play the examples on demand and offer Portuguese captions. Dinâmico gamificado
+uses a 16:9 cover and player above the details, with the full source frame visible. The dialogs
 show whether each format is available for editing before prompting anyone to connect Claude. The
 stock photos in gallery captures use the
 [Pexels license](https://www.pexels.com/license/).
@@ -72,6 +73,15 @@ conversation.
 The video and Claude panels share their top and bottom edges when they are beside each other and
 stack in narrow containers. On desktop, the workspace scrolls within the main pane only when its
 content exceeds the available height. The main pane does not pass overscroll to the browser.
+
+The batch badge
+distinguishes a request still to be sent, receipt by Claude, rendering, a complete batch and videos
+that need attention. Each result offers a download in its own video card. A failed render can be
+retried from that card using the original plan and source.
+
+Admin's overview groups first-edit activation separately from Cortes. It counts the Editor Oculto
+milestones observed in the first 24 hours of tracked registrations and reports median waits for the
+Claude handoff, the render queue and the render itself through storage.
 
 Use the unmodified Claude Spark in Clay from the [Anthropic press kit](https://www.anthropic.com/press-kit)
 to identify Claude in the integration, connection prompts and batch handoff. The same mark stays

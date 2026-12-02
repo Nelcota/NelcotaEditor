@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { getSessionUser } from "#/modules/auth/server/get-session-user.server";
+import { recordEditorMilestone } from "#/modules/auth/server/record-editor-milestone.server";
 import { findUserEditFile } from "#/modules/viral-formats/server/edit-queries.server";
 import { OWNER_LINK_LIFETIME_SECONDS } from "#/shared/server/file-storage/file-storage";
 import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
 import { HTTP_NOT_FOUND, HTTP_UNAUTHORIZED } from "#/shared/server/http-response";
+import { logger } from "#/shared/server/logger.server";
 
 const MAX_DOWNLOAD_NAME_LENGTH = 80;
 const FALLBACK_DOWNLOAD_NAME = "edicao";
@@ -57,13 +59,25 @@ export async function serveEditFile(request: Request, editId: string): Promise<R
         "X-Content-Type-Options": "nosniff",
     });
 
-    if (new URL(request.url).searchParams.get("download") === DOWNLOAD_FLAG_VALUE) {
+    const isDownload = new URL(request.url).searchParams.get("download") === DOWNLOAD_FLAG_VALUE;
+
+    if (isDownload) {
         headers.set("Content-Disposition", `attachment; filename="${toDownloadName(file.title)}"`);
     }
 
-    return getFileStorage().respondWithFile(request, {
+    const response = await getFileStorage().respondWithFile(request, {
         key: file.outputPath,
         headers,
         linkLifetimeSeconds: OWNER_LINK_LIFETIME_SECONDS,
     });
+
+    if (isDownload && request.method === "GET" && (response.ok || response.status === 302)) {
+        try {
+            await recordEditorMilestone({ userId: user.id, milestone: "first_download" });
+        } catch (error) {
+            logger.warn({ error, editId }, "Could not measure an edit download");
+        }
+    }
+
+    return response;
 }

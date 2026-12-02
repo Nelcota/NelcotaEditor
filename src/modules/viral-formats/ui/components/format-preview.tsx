@@ -39,8 +39,12 @@ export function FormatPreview({ format, layout = "dialog" }: FormatPreviewProps)
             aria-label={`Exemplo de vídeo no formato ${format.name}`}
             className={cn(
                 "h-auto w-full bg-stage object-contain",
-                layout === "dialog" && "aspect-clip-card sm:aspect-auto sm:h-full sm:min-h-96",
-                layout === "lesson" && "aspect-format-cover rounded-xl",
+                example.frame === "horizontal" && "aspect-video",
+                example.frame !== "horizontal" &&
+                    layout === "dialog" &&
+                    "aspect-clip-card sm:aspect-auto sm:h-full sm:min-h-96",
+                layout === "lesson" && "rounded-xl",
+                example.frame !== "horizontal" && layout === "lesson" && "aspect-format-cover",
             )}
         >
             <track kind="captions" src={example.captionsUrl} srcLang="pt-BR" label="Português" />
