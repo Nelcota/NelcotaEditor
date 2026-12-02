@@ -21,8 +21,8 @@ const MODULE_LAYOUT_HINT =
 
 const ALLOWED_MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>> = {
     "app-switches": [],
-    billing: ["auth"],
-    "viral-formats": ["auth", "billing", "video-records", "transcription"],
+    billing: ["auth", "video-records"],
+    "viral-formats": ["auth", "billing", "video-records", "transcription", "processing"],
     mcp: ["auth", "billing", "video-records", "transcription", "videos", "viral-formats"],
     auth: ["app-switches"],
     "video-records": ["auth"],
@@ -54,7 +54,7 @@ const ALLOWED_MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>
         "videos",
         "viral-formats",
     ],
-    admin: ["app-switches", "support", "auth", "video-records", "clips", "videos"],
+    admin: ["app-switches", "support", "auth", "billing", "video-records", "clips", "videos"],
 };
 
 interface AllowedException {
@@ -65,6 +65,21 @@ interface AllowedException {
 
 // File-level imports against the map, each with the reason it cannot be inverted cheaply.
 const ALLOWED_EXCEPTIONS: ReadonlyArray<AllowedException> = [
+    {
+        from: "src/modules/auth/server/auth.server.ts",
+        to: "src/modules/billing/server/delete-account-with-subscription.server",
+        reason: "The Better Auth deletion hook must stop renewal before it removes the account",
+    },
+    {
+        from: "src/modules/videos/server/storage-quota.server.integration.test.ts",
+        to: "src/modules/viral-formats/viral-formats.schema",
+        reason: "The storage quota regression needs a persisted edit as a fixture",
+    },
+    {
+        from: "src/modules/videos/server/usage-summary.server.ts",
+        to: "src/modules/viral-formats/viral-formats.schema",
+        reason: "The shared media quota reads edit output sizes alongside videos and clips",
+    },
     {
         from: "src/modules/auth/server/auth.server.ts",
         to: "src/modules/video-records/server/delete-user-videos.server",

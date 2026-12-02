@@ -9,10 +9,15 @@ import { UserFacingError } from "#/shared/server/user-facing-error";
 
 const REQUEST_TIMEOUT_MILLISECONDS = 15_000;
 const USER_AGENT = "EditorOculto/1.0";
-const CHECKOUT_HOSTS = new Set(["asaas.com", "www.asaas.com", "sandbox.asaas.com"]);
+const SANDBOX_API_HOST = "api-sandbox.asaas.com";
+const HTTP_NOT_FOUND = 404;
+const CHECKOUT_PATH = "/checkoutSession/show";
 const UNAVAILABLE_MESSAGE = "A assinatura não está disponível agora. Tente de novo mais tarde.";
 
-const checkoutResponseSchema = z.object({ id: z.string().min(1), link: z.url() });
+const checkoutResponseSchema = z.object({ id: z.string().trim().min(1) });
+const checkoutPaymentsSchema = z.object({
+    data: z.array(z.object({ subscription: z.string().trim().min(1).nullish() })),
+});
 
 export interface AsaasCheckoutRequest {
     /** Ours, so the subscription and its charges can be traced back to the person. */
@@ -61,13 +66,18 @@ async function callAsaas(operation: string, path: string, init: RequestInit): Pr
     return response;
 }
 
-/** The page is opened in the person's browser, so it must be Asaas's own https page. */
-function assertCheckoutLink(link: string): void {
-    const url = new URL(link);
+/** Asaas returns a checkout identifier; only the configured environment selects the payment host. */
+export function buildAsaasCheckoutLink(checkoutId: string): string {
+    const apiHost = new URL(getEnvironment().ASAAS_API_URL).hostname;
+    let checkoutOrigin = "https://asaas.com";
 
-    if (url.protocol !== "https:" || CHECKOUT_HOSTS.has(url.hostname) === false) {
-        throw new Error(`Asaas returned an unexpected checkout link host: ${url.hostname}`);
+    if (apiHost === SANDBOX_API_HOST) {
+        checkoutOrigin = "https://sandbox.asaas.com";
     }
+
+    const url = new URL(CHECKOUT_PATH, checkoutOrigin);
+    url.searchParams.set("id", checkoutId);
+    return url.toString();
 }
 
 /** Opens Asaas's hosted page that takes the card and starts the monthly subscription. */
@@ -79,23 +89,55 @@ export async function createAsaasCheckout(request: AsaasCheckoutRequest): Promis
             chargeTypes: ["RECURRENT"],
             minutesToExpire: request.minutesToExpire,
             externalReference: request.externalReference,
-            callback: { successUrl: request.successUrl, cancelUrl: request.cancelUrl },
+            callback: {
+                successUrl: request.successUrl,
+                cancelUrl: request.cancelUrl,
+                expiredUrl: request.cancelUrl,
+            },
             items: [{ name: request.itemName, quantity: 1, value: request.valueInReais }],
             subscription: { cycle: "MONTHLY", nextDueDate: request.firstDueDate },
         }),
     });
     const checkout = checkoutResponseSchema.parse(await response.json());
-    assertCheckoutLink(checkout.link);
-    return checkout;
+    return { id: checkout.id, link: buildAsaasCheckoutLink(checkout.id) };
+}
+
+async function stopAsaasRenewal(operation: string, path: string, method: string): Promise<void> {
+    try {
+        await callAsaas(operation, path, { method });
+    } catch (error) {
+        if (error instanceof AsaasRequestError && error.status === HTTP_NOT_FOUND) {
+            return;
+        }
+
+        throw error;
+    }
 }
 
 /** Stops future charges; charges already paid stay paid. */
 export async function deleteAsaasSubscription(subscriptionId: string): Promise<void> {
-    await callAsaas(
+    await stopAsaasRenewal(
         "delete subscription",
         `/v3/subscriptions/${encodeURIComponent(subscriptionId)}`,
-        {
-            method: "DELETE",
-        },
+        "DELETE",
+    );
+}
+
+export async function findAsaasCheckoutSubscription(checkoutId: string): Promise<string | null> {
+    const query = new URLSearchParams({ checkoutSession: checkoutId });
+    const response = await callAsaas("list checkout payments", `/v3/payments?${query}`, {
+        method: "GET",
+    });
+    const payments = checkoutPaymentsSchema.parse(await response.json()).data;
+    return (
+        payments.find((payment) => typeof payment.subscription === "string")?.subscription ?? null
+    );
+}
+
+export async function cancelAsaasCheckout(checkoutId: string): Promise<void> {
+    await stopAsaasRenewal(
+        "cancel checkout",
+        `/v3/checkouts/${encodeURIComponent(checkoutId)}/cancel`,
+        "POST",
     );
 }

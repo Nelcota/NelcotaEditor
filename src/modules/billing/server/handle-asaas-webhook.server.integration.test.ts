@@ -70,6 +70,24 @@ describe("handleAsaasWebhook", () => {
         expect((await readSubscription(userId))?.status).toBe("pending");
     });
 
+    it("allows a payment webhook to retry after its checkout is linked", async () => {
+        const { userId } = await createSubscriber();
+        const checkoutId = `chk_${randomUUID()}`;
+        const event = {
+            id: `evt_${randomUUID()}`,
+            event: "CHECKOUT_PAID",
+            checkout: { id: checkoutId },
+        };
+
+        const earlyDelivery = await postEvent(event);
+        expect(earlyDelivery.status).toBe(503);
+
+        await db.update(subscriptions).set({ checkoutId }).where(eq(subscriptions.userId, userId));
+        const retry = await postEvent(event);
+        expect(retry.status).toBe(200);
+        expect((await readSubscription(userId))?.status).toBe("active");
+    });
+
     it("gives a month of access once the checkout is paid", async () => {
         const { userId, checkoutId } = await createSubscriber();
 

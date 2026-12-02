@@ -4,6 +4,7 @@ import { clips } from "#/modules/clips/clips.schema";
 import type { StorageUsage, UsageSummary } from "#/modules/videos/model/video-views";
 import { summarizePendingUploads } from "#/modules/videos/server/pending-uploads.server";
 import { videos } from "#/modules/video-records/video-records.schema";
+import { edits } from "#/modules/viral-formats/viral-formats.schema";
 import { BYTES_PER_GIBIBYTE, getEnvironment } from "#/shared/server/env.server";
 import { startOfBusinessMonth } from "#/shared/server/business-time-zone";
 
@@ -127,6 +128,15 @@ async function sumClipBytes(userId: string, executor: QueryExecutor): Promise<nu
     return toSumNumber(totals?.bytes);
 }
 
+async function sumEditBytes(userId: string, executor: QueryExecutor): Promise<number> {
+    const [totals] = await executor
+        .select({ bytes: sum(edits.outputBytes) })
+        .from(edits)
+        .where(eq(edits.userId, userId));
+
+    return toSumNumber(totals?.bytes);
+}
+
 /**
  * An incomplete size makes the total unknown. A video that has not stored any file need not
  * wait for the backfill.
@@ -135,15 +145,15 @@ export async function measureUserStorage(
     userId: string,
     executor: QueryExecutor,
 ): Promise<Omit<StorageUsage, "reservedBytes">> {
-    const [sourceBytes, clipBytes] = await Promise.all([
-        sumSourceBytes(userId, executor),
-        sumClipBytes(userId, executor),
-    ]);
+    // Quota checks pass the same PostgreSQL transaction to all three queries.
+    const sourceBytes = await sumSourceBytes(userId, executor);
+    const clipBytes = await sumClipBytes(userId, executor);
+    const editBytes = await sumEditBytes(userId, executor);
 
     let totalBytes: number | null = null;
 
     if (sourceBytes !== null && clipBytes !== null) {
-        totalBytes = sourceBytes + clipBytes;
+        totalBytes = sourceBytes + clipBytes + editBytes;
     }
 
     return { totalBytes, clipBytes, sourceBytes };
