@@ -51,7 +51,11 @@ const EXAMPLES: ReadonlyArray<{ format: string; file: string; poster?: string }>
     { format: "Ranking", file: "hacking-example", poster: "ranking-example" },
     { format: "Contraste", file: "contrast-example" },
     { format: "Dinâmico gamificado", file: "dynamic-gamified-example" },
-    { format: "Legenda Dinâmica", file: "dynamic-captions-example" },
+    {
+        format: "Legenda Dinâmica",
+        file: "dynamic-captions-example",
+        poster: "dynamic-captions-gallery",
+    },
     { format: "Yap", file: "yap-example" },
 ];
 

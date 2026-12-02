@@ -7,6 +7,7 @@ import { expectNoAccessibilityViolations } from "./support/accessibility";
 import { createTestAccount, openPage, signUp, useOwnClientAddress } from "./support/accounts";
 
 const CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
+const CLAUDE_CALLBACK_HEADING = "Claude callback received";
 const registeredClientSchema = z.object({ client_id: z.string() });
 
 /** What claude.ai does on "Add custom connector": register itself, then send the person here. */
@@ -50,11 +51,16 @@ async function catchClaudeCallbacks(page: Page): Promise<Array<string>> {
         await route.fulfill({
             status: 200,
             contentType: "text/html",
-            body: "<title>Claude</title>",
+            body: `<title>Claude</title><h1>${CLAUDE_CALLBACK_HEADING}</h1>`,
         });
     });
 
     return callbacks;
+}
+
+async function approveClaudeConnection(page: Page): Promise<void> {
+    await page.getByRole("button", { name: "Permitir acesso" }).click();
+    await expect(page.getByRole("heading", { name: CLAUDE_CALLBACK_HEADING })).toBeVisible();
 }
 
 test("connects Claude after consent and disconnects it from Integrations", async ({
@@ -71,8 +77,7 @@ test("connects Claude after consent and disconnects it from Integrations", async
     });
     await expect(page.getByRole("heading", { name: "Conectar o Claude" })).toBeVisible();
     await expectNoAccessibilityViolations(page);
-    await page.getByRole("button", { name: "Permitir acesso" }).click();
-    await expect.poll(() => callbacks.length).toBeGreaterThan(0);
+    await approveClaudeConnection(page);
     expect(callbacks[0]).toContain("code=");
 
     await openPage(page, "/account");
@@ -163,15 +168,20 @@ async function verifyVideoDeletion(page: Page): Promise<void> {
 
 async function chooseEditFormat(page: Page, format: string): Promise<void> {
     if (FORMATS_TESTED_FROM_LESSONS.has(format) === true) {
-        await openPage(page, "/lessons");
-        const lesson = page.getByRole("article", { name: format, exact: true });
-        await lesson.getByRole("button", { name: "Usar formato" }).click();
+        await openLessonWorkspace(page, format);
         return;
     }
 
     await openPage(page, "/formats");
     await page.getByRole("button", { name: format, exact: true }).click();
     await page.getByRole("button", { name: "Escolher formato" }).click();
+}
+
+async function openLessonWorkspace(page: Page, format: string): Promise<void> {
+    await openPage(page, "/lessons");
+    await page.getByRole("radio", { name: format, exact: true }).check();
+    const lesson = page.getByRole("article", { name: format, exact: true });
+    await lesson.getByRole("button", { name: "Usar formato" }).click();
 }
 
 for (const format of EDITABLE_FORMATS) {
@@ -182,12 +192,11 @@ for (const format of EDITABLE_FORMATS) {
         const clientAddress = await useOwnClientAddress(page);
         await signUp(page, createTestAccount());
         const origin = new URL(page.url()).origin;
-        const callbacks = await catchClaudeCallbacks(page);
+        await catchClaudeCallbacks(page);
         await page.goto(await startClaudeAuthorization(request, origin, clientAddress), {
             waitUntil: "networkidle",
         });
-        await page.getByRole("button", { name: "Permitir acesso" }).click();
-        await expect.poll(() => callbacks.length).toBeGreaterThan(0);
+        await approveClaudeConnection(page);
 
         await chooseEditFormat(page, format);
 
@@ -195,9 +204,7 @@ for (const format of EDITABLE_FORMATS) {
         await expect(page.getByRole("heading", { name: format, exact: true })).toBeVisible();
         if (format === "Ranking") {
             const workspaceUrl = page.url();
-            await openPage(page, "/lessons");
-            const lesson = page.getByRole("article", { name: format, exact: true });
-            await lesson.getByRole("button", { name: "Usar formato" }).click();
+            await openLessonWorkspace(page, format);
             await expect(page).toHaveURL(workspaceUrl);
         }
 
