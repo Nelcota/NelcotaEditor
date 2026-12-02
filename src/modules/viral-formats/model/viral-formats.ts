@@ -113,7 +113,7 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
         ],
         example: {
             videoUrl: "/viral-formats/dynamic-captions-example.mp4",
-            posterUrl: "/viral-formats/dynamic-captions-example-poster.webp",
+            posterUrl: "/viral-formats/dynamic-captions-gallery-poster.webp",
             captionsUrl: "/viral-formats/dynamic-captions-example.vtt",
         },
     },

@@ -18,15 +18,19 @@ test("offers one recording lesson for each format on desktop and mobile", async 
     await page.getByRole("link", { name: "Aulas", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Aulas", level: 1 })).toBeVisible();
 
-    const lessons = page.getByRole("main").getByRole("article");
-    await expect(lessons).toHaveCount(FORMAT_NAMES.length);
+    const main = page.getByRole("main");
+    const picker = main.getByRole("group", { name: "Formato da aula" });
+    await expect(picker.getByRole("radio")).toHaveCount(FORMAT_NAMES.length);
+    await expect(picker.getByRole("radio", { name: "Tela dividida" })).toBeChecked();
     for (const name of FORMAT_NAMES) {
-        const lesson = page.getByRole("article", { name, exact: true });
+        await picker.getByRole("radio", { name, exact: true }).check();
+        await expect(main.getByRole("article")).toHaveCount(1);
+        const lesson = main.getByRole("article", { name, exact: true });
         await expect(lesson.getByRole("listitem")).toHaveCount(3);
-    }
-
-    for (const name of ["Ranking", "Yap", "Legenda Dinâmica"]) {
-        const lesson = page.getByRole("article", { name, exact: true });
+        await expect(lesson.getByLabel(`Exemplo de vídeo no formato ${name}`)).toHaveAttribute(
+            "preload",
+            "none",
+        );
         await expect(lesson.getByRole("link", { name: "Conectar o Claude" })).toHaveAttribute(
             "href",
             "/claude",
@@ -37,9 +41,23 @@ test("offers one recording lesson for each format on desktop and mobile", async 
 
     await page.setViewportSize({ width: 320, height: 780 });
     await openPage(page, "/formats");
-    await page.getByRole("main").getByRole("link", { name: "Aulas", exact: true }).click();
+    await main.getByRole("link", { name: "Aulas", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Aulas", level: 1 })).toBeVisible();
+    const firstFormat = picker.getByRole("radio", { name: "Tela dividida" });
+    await firstFormat.press("ArrowRight");
+    await expect(picker.getByRole("radio", { name: "Ranking" })).toBeChecked();
+    const mobileLesson = main.getByRole("article", { name: "Ranking" });
+    await expect(mobileLesson).toBeVisible();
+    const video = mobileLesson.getByLabel("Exemplo de vídeo no formato Ranking");
+    const action = mobileLesson.getByRole("link", { name: "Conectar o Claude" });
+    const [videoBounds, actionBounds] = await Promise.all([
+        video.boundingBox(),
+        action.boundingBox(),
+    ]);
+    expect(videoBounds?.width ?? 0).toBeGreaterThan(160);
+    expect(videoBounds?.width).toBe(actionBounds?.width);
+    expect(videoBounds?.x).toBe(actionBounds?.x);
     await expect
-        .poll(async () => await page.getByRole("main").evaluate((node) => node.scrollWidth))
+        .poll(async () => await main.evaluate((node) => node.scrollWidth))
         .toBeLessThanOrEqual(320);
 });

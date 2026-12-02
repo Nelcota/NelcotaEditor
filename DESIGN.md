@@ -43,16 +43,19 @@ available through the theme toggle.
 The featured format, gallery cards and format dialogs share the same stills. The gallery appears
 before the subscription and featured sections. Its covers show the full 9:16 frames
 from the owner's examples in a grid of two, three or six columns, according to the content width.
+Legenda Dinâmica uses a full-height portrait adapted from its sample video, with large white text
+that illustrates the word-by-word caption style.
 Yap is the last card and uses the owner's direct-to-camera video.
 The dialogs play the full vertical videos on demand and offer Portuguese captions. The dialogs
 show whether each format is available for editing before prompting anyone to connect Claude. The
 stock photos in gallery captures use the
 [Pexels license](https://www.pexels.com/license/).
 
-Aulas sits in the Editor group of the sidebar and has one recording lesson for each gallery
-format. The action under each lesson opens the same workspace in Minhas edições as the
-gallery. It shows the Claude connection step when a format requires it, and unavailable formats
-show the reason beside their disabled action.
+Aulas sits in the Editor group of the sidebar. A format picker sits beside the active
+lesson when the content pane is wide and above it when space is limited. The active lesson shows
+three recording steps and a portrait example with captions. The text and action come first when
+the example stacks below them. The action opens the same workspace in Minhas edições as the gallery
+or prompts the person to connect Claude.
 
 The subscription offer gives the monthly price its own space beside the benefit and uses the solid
 lime button for checkout. The price and payment terms stack below the benefit in narrow containers,
@@ -278,6 +281,10 @@ Based on the 8-point grid (Material, IBM Carbon), WCAG 2.5.8 target size and lin
       edge and spans both inset edges when stacked. The empty drop area stays centred, and the
       Claude mark leads the title row. The delete confirmation title and description start on the
       inner leading edge at every width.
+    - Aulas (2026-12-02, set by Codex at the owner's request): the picker legend starts on the
+      radio column's leading edge, 12px inside the picker. When the example sits beside the text,
+      the primary action ends on the same bottom line as the video if the recording steps fit.
+      When stacked, the text, action and video share the lesson's leading and trailing edges.
     - Inspector: cards 24px in; rows 16px in on both sides with a 20px icon and the label 12px after
       it (56px rows); field labels and group titles 4px in from the cards, as in the reference.
     - Clip list: rows 16px in on both sides; the number badge is the icon column, the open row's

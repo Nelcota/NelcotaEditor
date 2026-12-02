@@ -5,19 +5,24 @@ import {
 } from "#/modules/viral-formats/model/viral-formats";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { FormatCover } from "#/modules/viral-formats/ui/components/format-cover";
+import { cn } from "#/shared/ui/cn";
 
-/**
- * The dialog's left half: a real edit in the format when there is one, played on demand (the file
- * loads only on play), otherwise the format's still cover.
- */
-export function FormatPreview({ format }: { format: ViralFormat }): ReactNode {
+interface FormatPreviewProps {
+    format: ViralFormat;
+    layout?: "dialog" | "lesson";
+}
+
+export function FormatPreview({ format, layout = "dialog" }: FormatPreviewProps): ReactNode {
     const example = format.example;
 
     if (example === undefined) {
         return (
             <FormatCover
                 format={format}
-                className="rounded-none max-sm:hidden sm:aspect-auto sm:h-full sm:min-h-96"
+                className={cn(
+                    layout === "dialog" &&
+                        "rounded-none max-sm:hidden sm:aspect-auto sm:h-full sm:min-h-96",
+                )}
             />
         );
     }
@@ -32,7 +37,11 @@ export function FormatPreview({ format }: { format: ViralFormat }): ReactNode {
             playsInline
             preload="none"
             aria-label={`Exemplo de vídeo no formato ${format.name}`}
-            className="aspect-clip-card h-auto w-full bg-stage object-contain sm:aspect-auto sm:h-full sm:min-h-96"
+            className={cn(
+                "h-auto w-full bg-stage object-contain",
+                layout === "dialog" && "aspect-clip-card sm:aspect-auto sm:h-full sm:min-h-96",
+                layout === "lesson" && "aspect-format-cover rounded-xl",
+            )}
         >
             <track kind="captions" src={example.captionsUrl} srcLang="pt-BR" label="Português" />
         </video>

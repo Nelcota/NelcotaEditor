@@ -163,15 +163,20 @@ async function verifyVideoDeletion(page: Page): Promise<void> {
 
 async function chooseEditFormat(page: Page, format: string): Promise<void> {
     if (FORMATS_TESTED_FROM_LESSONS.has(format) === true) {
-        await openPage(page, "/lessons");
-        const lesson = page.getByRole("article", { name: format, exact: true });
-        await lesson.getByRole("button", { name: "Usar formato" }).click();
+        await openLessonWorkspace(page, format);
         return;
     }
 
     await openPage(page, "/formats");
     await page.getByRole("button", { name: format, exact: true }).click();
     await page.getByRole("button", { name: "Escolher formato" }).click();
+}
+
+async function openLessonWorkspace(page: Page, format: string): Promise<void> {
+    await openPage(page, "/lessons");
+    await page.getByRole("radio", { name: format, exact: true }).check();
+    const lesson = page.getByRole("article", { name: format, exact: true });
+    await lesson.getByRole("button", { name: "Usar formato" }).click();
 }
 
 for (const format of EDITABLE_FORMATS) {
@@ -195,9 +200,7 @@ for (const format of EDITABLE_FORMATS) {
         await expect(page.getByRole("heading", { name: format, exact: true })).toBeVisible();
         if (format === "Ranking") {
             const workspaceUrl = page.url();
-            await openPage(page, "/lessons");
-            const lesson = page.getByRole("article", { name: format, exact: true });
-            await lesson.getByRole("button", { name: "Usar formato" }).click();
+            await openLessonWorkspace(page, format);
             await expect(page).toHaveURL(workspaceUrl);
         }
 
