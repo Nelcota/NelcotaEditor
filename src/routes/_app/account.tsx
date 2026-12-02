@@ -7,6 +7,7 @@ import { UsageRows } from "#/modules/videos/ui/components/usage-rows";
 import { preferencesQueryOptions } from "#/modules/preferences/model/preferences-queries";
 import { AccountScreen } from "#/modules/shell/ui/screens/account-screen";
 import { usageQueryOptions } from "#/modules/videos/model/library-queries";
+import { ClaudeIntegrationRow } from "#/modules/viral-formats/ui/components/claude-integration-row";
 
 export const Route = createFileRoute("/_app/account")({
     head: () => ({ meta: [{ title: "Conta · Editor Oculto" }] }),
@@ -25,6 +26,7 @@ function AccountRoute(): ReactNode {
     return (
         <AccountScreen
             profileRows={<ProfileRows />}
+            integrationRows={<ClaudeIntegrationRow />}
             preferencesSection={<PreferencesSection />}
             usageRows={<UsageRows />}
             deleteAccountRow={<DeleteAccountRow />}

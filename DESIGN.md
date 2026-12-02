@@ -5,20 +5,24 @@ videos in a format with the person's Claude, and Cortes, which turn long videos 
 clips with captions. Since 2026-11-23 the app follows the owner's second reference (a creators
 platform): a dark window by default, with greys that carry no hue (the owner asked for nothing
 bluish) and lime as the one action colour (since 2026-11-25). The frame holds the sidebar: the Editor
-Oculto logo, the bell (videos being cut) and the collapse button; three labelled groups, Editor Oculto
-(Comece por aqui with the checklist count, Etapa 1 · Conectar Claude, Formatos Virais, Aulas, Minhas
-edições), Cortes (Comece por aqui, Meus cortes, Painel) and Geral (Conta, Suporte, and the Admin
-folder for admins); the person with a menu. Storage lives in Conta. One rounded panel holds the
-breadcrumb bar (theme toggle trailing) and the page. The Editor Oculto pages and both "Comece por
-aqui" show a visible eyebrow and title, as in the prototype; the older pages keep the title in the
-breadcrumb and for screen readers only. Light stays available through the toggle.
+Oculto logo, the bell for videos being cut, the collapse button and a stable set of destinations.
+Início comes first, followed by Editor (Formatos Virais, Minhas edições, Aulas) and Cortes (Meus
+cortes). Suporte and the account menu sit at the bottom. The account menu links to Admin for
+administrators. The phone bar has Início, Formatos, Edições, Cortes and Mais. Mais opens Aulas,
+Suporte and Conta, plus Admin for administrators. Each detail route keeps its owning section
+active, including an open edit. One rounded panel holds the breadcrumb bar and page. Light stays
+available through the theme toggle.
 
-- **Comece por aqui** is where people land ("/" redirects there): each area has its own.
+- **Início** is where people land ("/" redirects there). It links to both workflows and shows the
+  next unfinished setup step in the checklist.
 - **Meus cortes** opens with the box to paste a YouTube link (it starts the video with the saved
   preferences, shown as pills; the plus opens the full form) and the last videos, over the clips.
 - **Vídeos** is a table (status pill, source, clips, progress with the stage, date), columns by a
   container query so a narrow panel falls back to compact rows.
-- **Painel** opens with the results card: totals, the clips ranked by score with bars, clips per day.
+- **Resultados** opens from Meus cortes and shows totals, clips ranked by score and clips per day.
+- **Minhas edições** owns active batches and history. Individual batches do not appear in the sidebar.
+- **Conta** holds storage and integrations. Claude also prompts for connection when someone chooses
+  a format to edit.
 - **Clips** are cards with the primary download button; a finished video's page opens with the summary
   bubble and its settings as tags.
 - **Entrar:** a single centered column up to 32rem wide holds the brand, form, and account and
@@ -37,7 +41,7 @@ breadcrumb and for screen readers only. Light stays available through the toggle
 ## Format previews
 
 The featured format, gallery cards and format dialogs share the same stills. The gallery appears
-before the connection, subscription and featured sections. Its covers show the full 9:16 frames
+before the subscription and featured sections. Its covers show the full 9:16 frames
 from the owner's examples in a grid of two, three or six columns, according to the content width.
 Yap is the last card and uses the owner's direct-to-camera video.
 The dialogs play the full vertical videos on demand and offer Portuguese captions. The dialogs
@@ -45,8 +49,8 @@ show whether each format is available for editing before prompting anyone to con
 stock photos in gallery captures use the
 [Pexels license](https://www.pexels.com/license/).
 
-Aulas sits directly below Formatos Virais in the sidebar and has one recording lesson for each
-gallery format. The action under each lesson opens the same workspace in Minhas edições as the
+Aulas sits in the Editor group of the sidebar and has one recording lesson for each gallery
+format. The action under each lesson opens the same workspace in Minhas edições as the
 gallery. It shows the Claude connection step when a format requires it, and unavailable formats
 show the reason beside their disabled action.
 
@@ -245,8 +249,8 @@ Based on the 8-point grid (Material, IBM Carbon), WCAG 2.5.8 target size and lin
 - **Shell:** top bar 56px; sidebar 288px on the frame; the panel fills the rest with 8px of frame on
   its trailing and bottom sides, 14px corners. Plain pages pad 32px inside the panel (16px on phones);
   the video page pads its column 32px and its inspector 24px.
-- **Desktop sidebar:** spans the window from top to bottom. Editor Oculto and Cortes stay near the
-  top, and Geral sits by the account menu at the bottom. On short windows the links scroll within
+- **Desktop sidebar:** spans the window from top to bottom. Início, Editor and Cortes stay near the
+  top, and Suporte sits by the account menu at the bottom. On short windows the links scroll within
   the sidebar, with the brand controls and the expanded account menu outside the scrolling area.
 - **Reading width:** paragraphs (page descriptions, clip reasons, empty states) stop at about 65
   characters (`max-w-prose`).

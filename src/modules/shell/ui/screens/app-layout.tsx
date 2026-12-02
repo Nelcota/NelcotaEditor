@@ -73,12 +73,14 @@ interface AppLayoutProps {
      * as someone else, and the watcher that keeps processing videos current on every page.
      */
     accountMenu: ReactNode;
+    compactAccountMenu: ReactNode;
     impersonationBanner: ReactNode;
     videoProgressWatcher: ReactNode;
 }
 
 export function AppLayout({
     accountMenu,
+    compactAccountMenu,
     impersonationBanner,
     videoProgressWatcher,
 }: AppLayoutProps): ReactNode {
@@ -121,7 +123,7 @@ export function AppLayout({
             >
                 {isSidebarHidden === true && (
                     <aside aria-label="Barra lateral recolhida" className="hidden min-h-0 md:block">
-                        <SectionRail onExpand={sidebar.toggle} />
+                        <SectionRail onExpand={sidebar.toggle} accountMenu={compactAccountMenu} />
                     </aside>
                 )}
                 {isSidebarHidden === false && (

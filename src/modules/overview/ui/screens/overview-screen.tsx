@@ -100,7 +100,7 @@ export function OverviewScreen({ firstVideoEmptyState }: { firstVideoEmptyState:
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
             <PageHeader
-                title="Painel"
+                title="Resultados"
                 description="Quanto você enviou, quantos cortes saíram e como foi cada etapa."
                 action={
                     <PeriodPicker

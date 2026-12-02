@@ -27,7 +27,7 @@ function ConnectFirst({ children }: { children?: ReactNode }): ReactNode {
         <div className="grid gap-3">
             <p className="flex items-start gap-2.5 text-sm text-muted-foreground">
                 <ClaudeLogo className="mt-0.5 size-4 shrink-0" />
-                <span>Para editar neste formato, conecte o seu Claude na Etapa 1.</span>
+                <span>Para editar neste formato, conecte o Claude.</span>
             </p>
             <div className="flex flex-wrap gap-2">
                 <Button asChild size="lg" className="font-bold">

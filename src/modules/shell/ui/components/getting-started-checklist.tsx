@@ -1,12 +1,9 @@
-import ArrowRightIcon from "~icons/lucide/arrow-right";
 import CheckIcon from "~icons/lucide/check";
 import ExternalLinkIcon from "~icons/lucide/external-link";
-import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import type { ReactNode } from "react";
 import { CLAUDE_LINKS } from "#/modules/shell/model/getting-started";
 import type { ChecklistEntry } from "#/modules/shell/ui/hooks/use-getting-started-checklist";
-import { Button } from "#/shared/ui/button";
 import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { cn } from "#/shared/ui/cn";
 import { Progress } from "#/shared/ui/progress";
@@ -89,13 +86,13 @@ interface GettingStartedChecklistProps {
     totalCount: number;
 }
 
-/** The steps before the first video, the Claude links they need and the way on. */
 export function GettingStartedChecklist({
     entries,
     doneCount,
     totalCount,
 }: GettingStartedChecklistProps): ReactNode {
     const headingId = useId();
+    const nextStep = entries.find((entry) => entry.isDone === false);
 
     return (
         <section
@@ -116,6 +113,11 @@ export function GettingStartedChecklist({
                     aria-label="Progresso do checklist"
                     className="h-1.5"
                 />
+                {nextStep !== undefined && (
+                    <p className="text-meta text-muted-foreground">
+                        Próximo passo <span className="text-foreground">· {nextStep.title}</span>
+                    </p>
+                )}
             </div>
             <ul className="grid gap-2.5">
                 {entries.map((entry) => (
@@ -123,12 +125,6 @@ export function GettingStartedChecklist({
                 ))}
             </ul>
             <ClaudeLinks />
-            <Button asChild size="lg" className="mt-1 font-bold">
-                <Link to="/videos" search={{ newVideo: true }} preload="intent">
-                    Enviar meu primeiro vídeo
-                    <ArrowRightIcon aria-hidden="true" className="size-4" />
-                </Link>
-            </Button>
         </section>
     );
 }

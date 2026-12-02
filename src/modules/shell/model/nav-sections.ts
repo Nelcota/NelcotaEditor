@@ -1,25 +1,22 @@
 import BookOpenIcon from "~icons/lucide/book-open";
-import ChartNoAxesColumnIcon from "~icons/lucide/chart-no-axes-column";
 import CircleHelpIcon from "~icons/lucide/circle-help";
 import ClapperboardIcon from "~icons/lucide/clapperboard";
+import EllipsisIcon from "~icons/lucide/ellipsis";
+import HouseIcon from "~icons/lucide/house";
 import LayersIcon from "~icons/lucide/layers";
-import PlayIcon from "~icons/lucide/play";
 import ScissorsIcon from "~icons/lucide/scissors";
 import ShieldIcon from "~icons/lucide/shield";
 import UserRoundIcon from "~icons/lucide/user-round";
 import type { ActiveOptions } from "@tanstack/react-router";
-import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import type { IconComponent } from "#/shared/ui/icon-component";
 
 export type SectionPath =
     | "/getting-started"
-    | "/claude"
     | "/formats"
     | "/lessons"
     | "/edits"
-    | "/clips-getting-started"
     | "/clips"
-    | "/overview"
+    | "/more"
     | "/account"
     | "/support"
     | "/admin";
@@ -37,18 +34,6 @@ export interface NavSection {
 export interface NavGroup {
     label: string;
     sections: ReadonlyArray<NavSection>;
-}
-
-export type AdminSubPath =
-    | "/admin"
-    | "/admin/users"
-    | "/admin/videos"
-    | "/admin/support"
-    | "/admin/features";
-
-export interface AdminSubSection {
-    path: AdminSubPath;
-    label: string;
 }
 
 /**
@@ -73,15 +58,8 @@ const ADMIN_PATH = "/admin";
 
 export const GETTING_STARTED_SECTION: NavSection = {
     path: START_PATH,
-    label: "Comece por aqui",
-    shortLabel: "Comece",
-    icon: PlayIcon,
-};
-
-export const CLAUDE_SECTION: NavSection = {
-    path: "/claude",
-    label: "Etapa 1 · Conectar Claude",
-    icon: ClaudeLogo,
+    label: "Início",
+    icon: HouseIcon,
 };
 
 export const FORMATS_SECTION: NavSection = {
@@ -100,13 +78,8 @@ const LESSONS_SECTION: NavSection = {
 export const EDITS_SECTION: NavSection = {
     path: "/edits",
     label: "Minhas edições",
+    shortLabel: "Edições",
     icon: LayersIcon,
-};
-
-export const CLIPS_GETTING_STARTED_SECTION: NavSection = {
-    path: "/clips-getting-started",
-    label: "Comece por aqui",
-    icon: PlayIcon,
 };
 
 export const CLIPS_SECTION: NavSection = {
@@ -114,19 +87,14 @@ export const CLIPS_SECTION: NavSection = {
     label: "Meus cortes",
     shortLabel: "Cortes",
     icon: ScissorsIcon,
-    childPaths: ["/videos"],
+    childPaths: ["/videos", "/overview", "/clips-getting-started"],
 };
 
-export const OVERVIEW_SECTION: NavSection = {
-    path: "/overview",
-    label: "Painel",
-    icon: ChartNoAxesColumnIcon,
-};
-
-export const ACCOUNT_SECTION: NavSection = {
+const ACCOUNT_SECTION: NavSection = {
     path: "/account",
     label: "Conta",
     icon: UserRoundIcon,
+    childPaths: ["/claude", "/preferences", "/usage"],
 };
 
 export const SUPPORT_SECTION: NavSection = {
@@ -136,53 +104,65 @@ export const SUPPORT_SECTION: NavSection = {
 };
 
 /** Shown to admins only; the admin routes and server functions check the role on their own. */
-export const ADMIN_SECTION: NavSection = {
+const ADMIN_SECTION: NavSection = {
     path: ADMIN_PATH,
     label: "Admin",
     icon: ShieldIcon,
 };
 
-/** The sidebar, as in the Editor Oculto guide: each area starts with its own "Comece por aqui". */
 export const WORK_NAV_GROUPS: ReadonlyArray<NavGroup> = [
-    {
-        label: "Editor Oculto",
-        sections: [
-            GETTING_STARTED_SECTION,
-            CLAUDE_SECTION,
-            FORMATS_SECTION,
-            LESSONS_SECTION,
-            EDITS_SECTION,
-        ],
-    },
-    { label: "Cortes", sections: [CLIPS_GETTING_STARTED_SECTION, CLIPS_SECTION, OVERVIEW_SECTION] },
+    { label: "Editor", sections: [FORMATS_SECTION, EDITS_SECTION, LESSONS_SECTION] },
+    { label: "Cortes", sections: [CLIPS_SECTION] },
 ];
 
-export const GENERAL_NAV_GROUP: NavGroup = {
-    label: "Geral",
-    sections: [ACCOUNT_SECTION, SUPPORT_SECTION],
+export const WORK_NAV_SECTIONS: ReadonlyArray<NavSection> = [
+    GETTING_STARTED_SECTION,
+    ...WORK_NAV_GROUPS.flatMap((group) => group.sections),
+];
+
+export const MORE_NAV_SECTIONS: ReadonlyArray<NavSection> = [
+    LESSONS_SECTION,
+    SUPPORT_SECTION,
+    ACCOUNT_SECTION,
+];
+export const ADMIN_MORE_NAV_SECTIONS = [...MORE_NAV_SECTIONS, ADMIN_SECTION];
+
+const MORE_SECTION: NavSection = {
+    path: "/more",
+    label: "Mais",
+    icon: EllipsisIcon,
+    childPaths: ADMIN_MORE_NAV_SECTIONS.flatMap((section) => [
+        section.path,
+        ...(section.childPaths ?? []),
+    ]),
 };
 
-export const WORK_NAV_SECTIONS: ReadonlyArray<NavSection> = WORK_NAV_GROUPS.flatMap(
-    (group) => group.sections,
-);
-
-/** The admin pages, listed under Admin when it is open in the sidebar. */
-export const ADMIN_SUB_SECTIONS: ReadonlyArray<AdminSubSection> = [
-    { path: "/admin", label: "Visão geral" },
-    { path: "/admin/users", label: "Usuários" },
-    { path: "/admin/videos", label: "Vídeos" },
-    { path: "/admin/support", label: "Suporte" },
-    { path: "/admin/features", label: "Recursos" },
-];
-
-/** Five fit the phone tab bar: where each area starts and where the work happens. */
 export const PHONE_SECTIONS: ReadonlyArray<NavSection> = [
     GETTING_STARTED_SECTION,
     FORMATS_SECTION,
+    EDITS_SECTION,
     CLIPS_SECTION,
-    OVERVIEW_SECTION,
-    ACCOUNT_SECTION,
+    MORE_SECTION,
 ];
+
+export function getSectionAriaCurrent(state: NavSectionState): "page" | "location" | undefined {
+    if (state === "current") {
+        return "page";
+    }
+
+    if (state === "parent") {
+        return "location";
+    }
+
+    return undefined;
+}
+
+export function isAccountNavigationActive(pathname: string): boolean {
+    return (
+        getSectionState(ACCOUNT_SECTION, pathname) !== "none" ||
+        getSectionState(ADMIN_SECTION, pathname) !== "none"
+    );
+}
 
 /** A path and every page under it ("/videos" holds "/videos/abc"). */
 function isUnder(pathname: string, path: string): boolean {
@@ -206,14 +186,4 @@ export function getSectionState(section: NavSection, pathname: string): NavSecti
     }
 
     return "none";
-}
-
-export function isAdminSubSectionCurrent(subSection: AdminSubSection, pathname: string): boolean {
-    const path = subSection.path;
-
-    if (path === ADMIN_PATH) {
-        return pathname === ADMIN_PATH || pathname === `${ADMIN_PATH}/`;
-    }
-
-    return pathname === path || isUnder(pathname, path) === true;
 }

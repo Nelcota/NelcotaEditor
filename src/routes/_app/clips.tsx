@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { ClipsSectionNav } from "#/modules/shell/ui/components/clips-section-nav";
 import { DEFAULT_CLIP_ORDER } from "#/modules/videos/model/clip-order";
 import { clipsSearchSchema } from "#/modules/videos/model/clips-search";
 import type { ClipsSearch } from "#/modules/videos/model/clips-search";
@@ -29,5 +30,10 @@ function ClipsRoute(): ReactNode {
         await navigate({ to: "/clips", search: next, replace: true });
     };
 
-    return <ClipsScreen search={search} onSearchChange={changeSearch} />;
+    return (
+        <div className="grid min-w-0 gap-6">
+            <ClipsSectionNav />
+            <ClipsScreen search={search} onSearchChange={changeSearch} />
+        </div>
+    );
 }
