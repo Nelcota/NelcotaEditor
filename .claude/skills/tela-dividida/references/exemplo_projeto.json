@@ -1,0 +1,59 @@
+{
+    "bruto": "bruto_1080.mp4",
+    "fps": 30,
+    "trechos": [
+        [18.77, 21.31, false],
+        [60.4, 68.1, true],
+        [73.2, 76.73, true],
+        [159.65, 164.55, false],
+        [173.44, 174.52, false],
+        [283.09, 288.25, false]
+    ],
+    "sem_corte": [3],
+    "junta": [],
+    "fontes": {
+        "F1": { "arquivo": "exemplos/formato_1.mp4" },
+        "F2": { "arquivo": "exemplos/formato_2.mp4" },
+        "F3": { "arquivo": "exemplos/formato_3.mp4" },
+        "F4": { "arquivo": "exemplos/formato_4.mp4" },
+        "F5": { "arquivo": "exemplos/formato_5.mp4" },
+        "F6": { "arquivo": "exemplos/formato_6.mp4" },
+        "N_caixinha": {
+            "arquivo": "net/caixinha.mp4",
+            "topo": 0.14,
+            "sem_desfoque": true,
+            "borrar": [190, 455, 1040, 952]
+        },
+        "H1": { "arquivo": "exemplos/tutorial_horizontal.mp4", "tipo": "horizontal" }
+    },
+    "grade": ["F1", "F2", "F3", "F4", "F5", "F6"],
+    "broll": [
+        [[null, "F5", 2]],
+        [
+            [null, "F3", 3],
+            ["você", "F4", 6]
+        ],
+        [[null, "N_caixinha", 6.5]],
+        [[null, "GRADE", 5]],
+        [[null, "CHEIO", 0]],
+        [[null, "CHEIO", 0]]
+    ],
+    "setas": [[3, "estão"]],
+    "legenda_baixa": [5],
+    "sfx": [
+        [0, "vender", "sons/Cash Register.mp3", 0.45, 1.6, 0],
+        [3, "estão", "sons/Whoosh 1.mp3", 0.45, 0.9, -0.05],
+        [3, "print", "sons/Shutter Click.mp3", 0.8, 0.9, 0.25],
+        [4, null, "sons/Whoosh 3.mp3", 0.25, 0.8, -0.1],
+        [5, "like", "sons/Pop 2.mp3", 0.45, 0.9, 0]
+    ],
+    "musica": { "arquivo": "sons/musica_instrumental.mp3", "inicio": 0, "volume": 0.22 },
+    "identidade": {
+        "fonte": "Inter",
+        "peso": 600,
+        "corpo": 57,
+        "cor_caixa": "#fff",
+        "cor_texto": "#000",
+        "cor_seta": "#ff0000"
+    }
+}

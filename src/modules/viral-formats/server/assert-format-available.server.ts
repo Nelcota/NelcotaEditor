@@ -8,6 +8,11 @@ export async function assertFormatAvailable(
     userId: string,
     formatId: ViralFormatId,
 ): Promise<void> {
+    // Older Hacking batches can still be rendered after its gallery listing was retired.
+    if (formatId === "hacking") {
+        return;
+    }
+
     const format = VIRAL_FORMATS.find((candidate) => candidate.id === formatId);
 
     if (format === undefined) {

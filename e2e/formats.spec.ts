@@ -6,6 +6,10 @@ test("offers Claude connection before editing in Ranking or Tela dividida", asyn
     await useOwnClientAddress(page);
     await signUp(page, createTestAccount());
     await openPage(page, "/formats");
+
+    const gallery = page.getByRole("region", { name: /^Todos os formatos/ });
+    await expect(gallery.getByRole("button").last()).toHaveAccessibleName("Yap");
+    await expect(gallery.getByRole("button", { name: "Hacking" })).toHaveCount(0);
     await page.getByRole("button", { name: "Ranking" }).click();
 
     const ranking = page.getByRole("dialog", { name: "Ranking" });
@@ -24,7 +28,7 @@ const EXAMPLES: ReadonlyArray<{ format: string; file: string; poster?: string }>
     { format: "Ranking", file: "hacking-example", poster: "ranking-example" },
     { format: "Contraste", file: "contrast-example" },
     { format: "Dinâmico gamificado", file: "dynamic-gamified-example" },
-    { format: "Hacking", file: "hacking-example" },
+    { format: "Yap", file: "yap-example" },
 ];
 
 for (const { format, file, poster } of EXAMPLES) {
