@@ -27,6 +27,7 @@ import {
     findUserEditWorkspace,
     listUserEditWorkspaces,
 } from "#/modules/viral-formats/server/edit-session-queries.server";
+import { recoverInterruptedEdits } from "#/modules/viral-formats/server/recover-interrupted-edits.server";
 import { edits } from "#/modules/viral-formats/viral-formats.schema";
 
 // Runs against the test database from .env.test: bun run test:integration
@@ -85,6 +86,44 @@ afterAll(async () => {
 });
 
 describe("edit sessions", () => {
+    it("requeues an interrupted edit once and leaves live jobs in place", async () => {
+        const userId = await createPerson();
+        const videoId = await createVideo(userId, "format");
+        const sessionId = await createEditSession(userId, "split-screen");
+        const plan = planFor(videoId, sessionId);
+        const interruptedId = randomUUID();
+        const exhaustedId = randomUUID();
+        const interrupted = {
+            userId,
+            videoId,
+            sessionId,
+            status: "rendering",
+            format: "split-screen",
+            title: plan.title,
+            plan,
+            updatedAt: new Date(0),
+        } as const;
+        await db.insert(edits).values([
+            { ...interrupted, id: interruptedId },
+            { ...interrupted, id: exhaustedId, renderAttempt: 2 },
+        ]);
+        const liveEditId = await createSplitScreenEdit(
+            userId,
+            splitScreenPlanSchema.parse({
+                ...plan,
+                sessionId: undefined,
+            }),
+        );
+
+        await recoverInterruptedEdits();
+        await recoverInterruptedEdits();
+        const [live] = await db.select().from(edits).where(eq(edits.id, liveEditId));
+        const [retried] = await db.select().from(edits).where(eq(edits.id, interruptedId));
+        const [failed] = await db.select().from(edits).where(eq(edits.id, exhaustedId));
+        expect(live).toMatchObject({ status: "queued", renderAttempt: 1 });
+        expect(retried).toMatchObject({ status: "queued", renderAttempt: 2, plan });
+        expect(failed).toMatchObject({ status: "failed", renderAttempt: 2 });
+    });
     it("opens one workspace per format and keeps previous batches and adjustments", async () => {
         const userId = await createPerson();
 

@@ -60,6 +60,9 @@ services:
             DATABASE_URL: postgresql://nelcota_app:${APP_DATABASE_PASSWORD:?}@postgres:5432/nelcota
             BETTER_AUTH_URL: ${BETTER_AUTH_URL:?}
             BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+            ASAAS_API_URL: ${ASAAS_API_URL:-https://api.asaas.com}
+            ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+            ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
             HUBLA_PRODUCT_ID: ${HUBLA_PRODUCT_ID:-}
             HUBLA_WEBHOOK_TOKEN: ${HUBLA_WEBHOOK_TOKEN:-}
             EDITOR_TRIAL_EMAILS: ${EDITOR_TRIAL_EMAILS:-}

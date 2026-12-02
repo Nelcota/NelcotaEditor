@@ -1,0 +1,2 @@
+ALTER TABLE "edits" ADD COLUMN "render_attempt" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE "edits" ADD CONSTRAINT "edits_render_attempt_positive" CHECK ("edits"."render_attempt" >= 1);

@@ -198,6 +198,23 @@ hostname to Traefik over HTTP (the Dokploy domain has HTTPS off; Cloudflare serv
 certificate). Docker publishes Traefik on 80/443 past ufw, so the `block-direct-web` systemd unit
 drops new connections to those ports in the `DOCKER-USER` chain. Only SSH is open.
 
+### Deploying an exact commit
+
+Configure the Dokploy Compose service with GitHub as its source. Disable automatic deployments
+and remove the old GitHub push webhook to keep deployments behind the CI checks. Set the GitHub
+Actions variables `DOKPLOY_URL` and `DOKPLOY_COMPOSE_ID`, and the secret `DOKPLOY_API_KEY` with
+access to update the service and read its deployments. The deploy job creates a
+`deploy/production/<commit>` tag, pins the service to it, and verifies the deployed SHA. Protect
+the release tag namespace from updates and deletions. Automatic deployment waits for this
+configuration.
+
+### Asaas subscriptions
+
+To enable Asaas in the web service, set `ASAAS_API_KEY` and `ASAAS_WEBHOOK_TOKEN`. Send checkout,
+subscription, and payment events to `POST <BETTER_AUTH_URL>/api/webhooks/asaas`. The production
+API URL defaults to `https://api.asaas.com`. Set `ASAAS_API_URL` when using sandbox credentials.
+The web service can also run with only Hubla configured.
+
 ### Hubla external membership
 
 In the web service, set `HUBLA_PRODUCT_ID` to the Editor Oculto product ID and

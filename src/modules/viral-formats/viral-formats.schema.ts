@@ -148,6 +148,7 @@ export const edits = pgTable(
             .notNull(),
         outputPath: text("output_path"),
         outputBytes: bigint("output_bytes", { mode: "number" }),
+        renderAttempt: integer("render_attempt").default(1).notNull(),
         errorMessage: text("error_message"),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -157,6 +158,7 @@ export const edits = pgTable(
     },
     (table) => [
         check("edits_status_known", sql`${table.status} in (${sql.raw(EDIT_STATUS_LIST)})`),
+        check("edits_render_attempt_positive", sql`${table.renderAttempt} >= 1`),
         check("edits_format_known", sql`${table.format} in (${sql.raw(EDIT_FORMAT_LIST)})`),
         check(
             "edits_title_length",
