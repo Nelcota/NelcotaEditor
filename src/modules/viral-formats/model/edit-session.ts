@@ -37,6 +37,8 @@ const FORMAT_NAMES: Readonly<Record<EditFormat, string>> = {
     generic: "Dinâmico gamificado",
     hacking: "Hacking",
     ranking: "Ranking",
+    "dynamic-captions": "Legenda Dinâmica",
+    yap: "Yap",
 };
 
 export function toFormatName(format: EditFormat): string {

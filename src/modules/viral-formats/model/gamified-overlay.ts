@@ -1,7 +1,10 @@
 import type { TranscriptWord } from "#/modules/transcription/model/transcript-word";
 import { FRAME_WIDTH, buildAssOverlay, toAssTime } from "#/modules/viral-formats/model/ass-overlay";
 import type { GamifiedHighlight, GamifiedPlan } from "#/modules/viral-formats/model/gamified-plan";
-import { toPresenterCaptions } from "#/modules/viral-formats/model/presenter-captions";
+import {
+    captionKeywordKey,
+    toPresenterCaptions,
+} from "#/modules/viral-formats/model/presenter-captions";
 
 const CENTRE_X = FRAME_WIDTH / 2;
 const BADGE_Y = 360;
@@ -21,15 +24,8 @@ const STYLES = [
     "Style: Emphasis,Inter,51,&H00171717,&H00171717,&H00FFFFFF,&H00FFFFFF,-1,0,0,0,100,100,0,0,3,17,0,5,86,86,0,1",
 ];
 
-function keywordKey(text: string): string {
-    return text
-        .normalize("NFC")
-        .toLocaleLowerCase("pt-BR")
-        .replace(/[^\p{L}\p{M}\p{N}]/gu, "");
-}
-
 function emphasiseKeyword(word: string, keywords: ReadonlySet<string>): string {
-    if (keywords.has(keywordKey(word)) === true) {
+    if (keywords.has(captionKeywordKey(word)) === true) {
         return `${CAPTION_ACCENT}${word}${CAPTION_WHITE}`;
     }
 
@@ -37,11 +33,11 @@ function emphasiseKeyword(word: string, keywords: ReadonlySet<string>): string {
 }
 
 function buildCaptions(plan: GamifiedPlan, words: ReadonlyArray<TranscriptWord>): Array<string> {
-    const keywords = new Set(plan.keywords.map(keywordKey));
+    const keywords = new Set(plan.keywords.map(captionKeywordKey));
     const cues = toPresenterCaptions(plan, words);
 
     return cues.map((cue) => {
-        const text = cue.words.map((word) => emphasiseKeyword(word, keywords)).join(" ");
+        const text = cue.words.map((word) => emphasiseKeyword(word.text, keywords)).join(" ");
         return `Dialogue: 0,${toAssTime(cue.start)},${toAssTime(cue.end)},Caption,,0,0,0,,{\\q0\\pos(${CENTRE_X},${CAPTION_Y})}${text}`;
     });
 }

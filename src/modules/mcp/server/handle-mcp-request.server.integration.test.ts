@@ -88,6 +88,19 @@ const EDIT_TOOL_CASES = [
             ],
         },
     },
+    {
+        format: "yap",
+        tool: "create_yap_edit",
+        fields: {
+            keywords: ["Bom"],
+            highlights: [{ start: 1, end: 3, label: "Primeira dica", kind: "tip" }],
+        },
+    },
+    {
+        format: "dynamic-captions",
+        tool: "create_dynamic_captions_edit",
+        fields: { keywords: ["Bom"] },
+    },
 ] as const;
 
 function toCookieHeaders(setCookieHeaders: Headers): Headers {

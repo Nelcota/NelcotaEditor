@@ -109,7 +109,8 @@ export function buildRankingOverlay(
             y = OUTRO_CAPTION_Y;
         }
 
-        return `Dialogue: 2,${toAssTime(cue.start)},${toAssTime(cue.end)},Caption,,0,0,0,,{\\q0\\pos(${FRAME_WIDTH / 2},${y})}${cue.words.join(" ")}`;
+        const text = cue.words.map((word) => word.text).join(" ");
+        return `Dialogue: 2,${toAssTime(cue.start)},${toAssTime(cue.end)},Caption,,0,0,0,,{\\q0\\pos(${FRAME_WIDTH / 2},${y})}${text}`;
     });
 
     return buildAssOverlay(STYLES, [...rows, heading, ...captions]);

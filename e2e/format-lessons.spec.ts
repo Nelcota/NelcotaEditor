@@ -25,13 +25,14 @@ test("offers one recording lesson for each format on desktop and mobile", async 
         await expect(lesson.getByRole("listitem")).toHaveCount(3);
     }
 
-    const ranking = page.getByRole("article", { name: "Ranking" });
-    await expect(ranking.getByRole("link", { name: "Conectar o Claude" })).toHaveAttribute(
-        "href",
-        "/claude",
-    );
-    const dynamicCaptions = page.getByRole("article", { name: "Legenda Dinâmica" });
-    await expect(dynamicCaptions.getByRole("button", { name: "Usar formato" })).toBeDisabled();
+    for (const name of ["Ranking", "Yap", "Legenda Dinâmica"]) {
+        const lesson = page.getByRole("article", { name, exact: true });
+        await expect(lesson.getByRole("link", { name: "Conectar o Claude" })).toHaveAttribute(
+            "href",
+            "/claude",
+        );
+    }
+
     await expectNoAccessibilityViolations(page);
 
     await page.setViewportSize({ width: 320, height: 780 });

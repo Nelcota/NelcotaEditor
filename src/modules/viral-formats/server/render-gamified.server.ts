@@ -8,7 +8,10 @@ import {
     renderPresenterOverlay,
     toRenderSeconds,
 } from "#/modules/viral-formats/server/render-presenter.server";
-import type { PresenterRenderInput } from "#/modules/viral-formats/server/render-presenter.server";
+import type {
+    PresenterEffects,
+    PresenterRenderInput,
+} from "#/modules/viral-formats/server/render-presenter.server";
 
 const PUNCH_IN_RATIO = 0.16;
 const PUNCH_SECONDS = 0.8;
@@ -51,10 +54,18 @@ function buildSoundSource(plan: GamifiedPlan): string {
     return `aevalsrc=exprs='${tones.join("+")}':s=${CHIME_SAMPLE_RATE}:d=${duration}`;
 }
 
-export async function renderGamified(input: GamifiedRenderInput): Promise<string> {
-    const { plan, words } = input;
-    return await renderPresenterOverlay(input, buildGamifiedOverlay(plan, words), {
+export function toPresenterEmphasisEffects(plan: GamifiedPlan): PresenterEffects {
+    return {
         videoFilter: buildPunchFilter(plan.highlights),
         soundSource: buildSoundSource(plan),
-    });
+    };
+}
+
+export async function renderGamified(input: GamifiedRenderInput): Promise<string> {
+    const { plan, words } = input;
+    return await renderPresenterOverlay(
+        input,
+        buildGamifiedOverlay(plan, words),
+        toPresenterEmphasisEffects(plan),
+    );
 }

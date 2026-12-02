@@ -15,6 +15,8 @@ export const EDIT_FORMATS = [
     "generic",
     "hacking",
     "ranking",
+    "dynamic-captions",
+    "yap",
 ] as const;
 
 export type EditFormat = (typeof EDIT_FORMATS)[number];

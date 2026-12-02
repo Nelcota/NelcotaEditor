@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import type { TranscriptWord } from "#/modules/transcription/model/transcript-word";
 import { contrastPlanSchema } from "#/modules/viral-formats/model/contrast-plan";
+import { dynamicCaptionsPlanSchema } from "#/modules/viral-formats/model/dynamic-captions-plan";
 import {
     InvalidEditJobError,
     MissingEditSourceError,
@@ -23,11 +24,13 @@ import {
     renderEditJobSchema,
 } from "#/modules/viral-formats/server/edit-render-queue.server";
 import { renderContrast } from "#/modules/viral-formats/server/render-contrast.server";
+import { renderDynamicCaptions } from "#/modules/viral-formats/server/render-dynamic-captions.server";
 import { renderEditVisuals } from "#/modules/viral-formats/server/render-edit-visuals.server";
 import { renderGamified } from "#/modules/viral-formats/server/render-gamified.server";
 import { renderHacking } from "#/modules/viral-formats/server/render-hacking.server";
 import { renderRanking } from "#/modules/viral-formats/server/render-ranking.server";
 import { renderSplitScreen } from "#/modules/viral-formats/server/render-split-screen.server";
+import { renderYap } from "#/modules/viral-formats/server/render-yap.server";
 import type { Edit } from "#/modules/viral-formats/viral-formats.schema";
 import { edits } from "#/modules/viral-formats/viral-formats.schema";
 import { getEnvironment } from "#/shared/server/env.server";
@@ -102,29 +105,41 @@ async function renderEdit(edit: Edit, workDirectory: string, signal: AbortSignal
     const localPaths = await prepareLocalVideos(userId, [videoId], workDirectory);
     const rawVideoPath = requireLocalVideo(localPaths, videoId);
 
+    if (format === "this-or-that") {
+        const plan = contrastPlanSchema.parse(edit.plan);
+
+        return await renderContrast({ plan, rawVideoPath, workDirectory, signal });
+    }
+
+    const words = await requireTranscript(videoId);
+    const input = { words, rawVideoPath, workDirectory, signal };
+
     if (format === "generic") {
         const plan = gamifiedPlanSchema.parse(edit.plan);
-        const words = await requireTranscript(videoId);
 
-        return await renderGamified({ plan, words, rawVideoPath, workDirectory, signal });
+        return await renderGamified({ ...input, plan });
+    }
+
+    if (format === "yap") {
+        const plan = gamifiedPlanSchema.parse(edit.plan);
+
+        return await renderYap({ ...input, plan });
     }
 
     if (format === "hacking") {
         const plan = hackingPlanSchema.parse(edit.plan);
-        const words = await requireTranscript(videoId);
 
-        return await renderHacking({ plan, words, rawVideoPath, workDirectory, signal });
+        return await renderHacking({ ...input, plan });
     }
 
     if (format === "ranking") {
         const plan = rankingPlanSchema.parse(edit.plan);
-        const words = await requireTranscript(videoId);
 
-        return await renderRanking({ plan, words, rawVideoPath, workDirectory, signal });
+        return await renderRanking({ ...input, plan });
     }
 
-    const plan = contrastPlanSchema.parse(edit.plan);
-    return await renderContrast({ plan, rawVideoPath, workDirectory, signal });
+    const plan = dynamicCaptionsPlanSchema.parse(edit.plan);
+    return await renderDynamicCaptions({ ...input, plan });
 }
 
 async function requireTranscript(videoId: string): Promise<ReadonlyArray<TranscriptWord>> {
