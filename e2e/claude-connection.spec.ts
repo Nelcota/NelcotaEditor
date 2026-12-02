@@ -57,6 +57,13 @@ async function catchClaudeCallbacks(page: Page): Promise<Array<string>> {
     return callbacks;
 }
 
+async function approveClaudeConnection(page: Page): Promise<void> {
+    await page.getByRole("button", { name: "Permitir acesso" }).click();
+    await page.waitForURL((url) => `${url.origin}${url.pathname}` === CLAUDE_CALLBACK, {
+        waitUntil: "load",
+    });
+}
+
 test("connects Claude after consent and disconnects it from Integrations", async ({
     page,
     request,
@@ -71,10 +78,7 @@ test("connects Claude after consent and disconnects it from Integrations", async
     });
     await expect(page.getByRole("heading", { name: "Conectar o Claude" })).toBeVisible();
     await expectNoAccessibilityViolations(page);
-    await page.getByRole("button", { name: "Permitir acesso" }).click();
-    await page.waitForURL((url) => `${url.origin}${url.pathname}` === CLAUDE_CALLBACK, {
-        waitUntil: "load",
-    });
+    await approveClaudeConnection(page);
     expect(callbacks[0]).toContain("code=");
 
     await openPage(page, "/account");
@@ -189,12 +193,11 @@ for (const format of EDITABLE_FORMATS) {
         const clientAddress = await useOwnClientAddress(page);
         await signUp(page, createTestAccount());
         const origin = new URL(page.url()).origin;
-        const callbacks = await catchClaudeCallbacks(page);
+        await catchClaudeCallbacks(page);
         await page.goto(await startClaudeAuthorization(request, origin, clientAddress), {
             waitUntil: "networkidle",
         });
-        await page.getByRole("button", { name: "Permitir acesso" }).click();
-        await expect.poll(() => callbacks.length).toBeGreaterThan(0);
+        await approveClaudeConnection(page);
 
         await chooseEditFormat(page, format);
 
