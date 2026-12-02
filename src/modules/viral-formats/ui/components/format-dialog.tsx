@@ -1,13 +1,9 @@
-import ArrowRightIcon from "~icons/lucide/arrow-right";
 import CircleCheckIcon from "~icons/lucide/circle-check";
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { isEditFormat } from "#/modules/viral-formats/model/edit-status";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { ChooseFormatButton } from "#/modules/viral-formats/ui/components/choose-format-button";
 import { FormatPreview } from "#/modules/viral-formats/ui/components/format-preview";
 import { Button } from "#/shared/ui/button";
-import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import {
     Dialog,
     DialogClose,
@@ -32,34 +28,11 @@ function BackButton(): ReactNode {
     );
 }
 
-/** Without Claude there is nothing to edit with yet, so the way on is Etapa 1. */
-function ConnectFirst(): ReactNode {
-    return (
-        <div className="grid gap-3">
-            <p className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                <ClaudeLogo className="mt-0.5 size-4 shrink-0" />
-                <span>Para editar neste formato, conecte o seu Claude na Etapa 1.</span>
-            </p>
-            <div className="flex flex-wrap gap-2">
-                <Button asChild size="lg" className="font-bold">
-                    <Link to="/claude">
-                        Conectar o Claude
-                        <ArrowRightIcon aria-hidden="true" className="size-4" />
-                    </Link>
-                </Button>
-                <BackButton />
-            </div>
-        </div>
-    );
-}
-
 /**
  * A format up close: its layout on one side, what it does and the way on beside it. Editing
  * happens in the person's Claude; choosing a format opens a batch for the raw videos.
  */
 export function FormatDialog({ format, isClaudeConnected, onClose }: FormatDialogProps): ReactNode {
-    const shouldConnectClaude = isClaudeConnected === false && isEditFormat(format.id) === true;
-
     function closeOnDismiss(isOpen: boolean): void {
         if (isOpen === true) {
             return;
@@ -93,12 +66,9 @@ export function FormatDialog({ format, isClaudeConnected, onClose }: FormatDialo
                             ))}
                         </ul>
                     </div>
-                    {shouldConnectClaude === true && <ConnectFirst />}
-                    {shouldConnectClaude === false && (
-                        <ChooseFormatButton format={format}>
-                            <BackButton />
-                        </ChooseFormatButton>
-                    )}
+                    <ChooseFormatButton format={format} isClaudeConnected={isClaudeConnected}>
+                        <BackButton />
+                    </ChooseFormatButton>
                 </div>
             </DialogContent>
         </Dialog>

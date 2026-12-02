@@ -41,6 +41,7 @@ const FIXED_CRUMBS: Readonly<Record<string, ReadonlyArray<Crumb>>> = {
     "/getting-started": [EDITOR_CRUMB, { label: "Comece por aqui" }],
     "/claude": [EDITOR_CRUMB, { label: "Etapa 1 · Conectar Claude" }],
     "/formats": [EDITOR_CRUMB, { label: "Formatos Virais" }],
+    "/lessons": [EDITOR_CRUMB, { label: "Aulas" }],
     "/edits": [EDITOR_CRUMB, { label: "Minhas edições" }],
     "/clips-getting-started": [CLIPS_AREA_CRUMB, { label: "Comece por aqui" }],
     "/clips": [CLIPS_AREA_CRUMB, { label: "Meus cortes" }],

@@ -175,7 +175,16 @@ for (const format of EDITABLE_FORMATS) {
         await page.getByRole("button", { name: format, exact: true }).click();
         await page.getByRole("button", { name: "Escolher formato" }).click();
 
+        await expect(page).toHaveURL(/\/edits\/[^/?#]+\/?$/);
         await expect(page.getByRole("heading", { name: format, exact: true })).toBeVisible();
+        if (format === "Ranking") {
+            const workspaceUrl = page.url();
+            await openPage(page, "/lessons");
+            const lesson = page.getByRole("article", { name: format, exact: true });
+            await lesson.getByRole("button", { name: "Usar formato" }).click();
+            await expect(page).toHaveURL(workspaceUrl);
+        }
+
         if (format === "Contraste") {
             await page.setViewportSize({ width: 1440, height: 900 });
             const videoPanel = page.getByRole("region", { name: "Vídeos do lote" });

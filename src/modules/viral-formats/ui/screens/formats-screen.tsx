@@ -106,6 +106,9 @@ export function FormatsScreen({ subscriptionPanel }: { subscriptionPanel: ReactN
                     Suba um ou vários vídeos brutos e o Editor Oculto edita todos no formato
                     escolhido.
                 </p>
+                <Button asChild variant="outline" className="justify-self-start md:hidden">
+                    <Link to="/lessons">Aulas</Link>
+                </Button>
             </header>
             {isClaudeMissing === true && <ConnectClaudeNotice />}
             {subscriptionPanel}

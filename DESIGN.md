@@ -6,7 +6,7 @@ clips with captions. Since 2026-11-23 the app follows the owner's second referen
 platform): a dark window by default, with greys that carry no hue (the owner asked for nothing
 bluish) and lime as the one action colour (since 2026-11-25). The frame holds the sidebar: the Editor
 Oculto logo, the bell (videos being cut) and the collapse button; three labelled groups, Editor Oculto
-(Comece por aqui with the checklist count, Etapa 1 · Conectar Claude, Formatos Virais, Minhas
+(Comece por aqui with the checklist count, Etapa 1 · Conectar Claude, Formatos Virais, Aulas, Minhas
 edições), Cortes (Comece por aqui, Meus cortes, Painel) and Geral (Conta, Suporte, and the Admin
 folder for admins); the person with a menu. Storage lives in Conta. One rounded panel holds the
 breadcrumb bar (theme toggle trailing) and the page. The Editor Oculto pages and both "Comece por
@@ -42,6 +42,11 @@ The dialogs play the full vertical videos on demand and offer Portuguese caption
 show whether each format is available for editing before prompting anyone to connect Claude. The
 stock photos in gallery captures use the
 [Pexels license](https://www.pexels.com/license/).
+
+Aulas sits directly below Formatos Virais in the sidebar and has one recording lesson for each
+gallery format. The action under each lesson opens the same workspace in Minhas edições as the
+gallery. It shows the Claude connection step when a format requires it, and unavailable formats
+show the reason beside their disabled action.
 
 The subscription offer gives the monthly price its own space beside the benefit and uses the solid
 lime button for checkout. The price and payment terms stack below the benefit in narrow containers,

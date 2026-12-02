@@ -1,13 +1,10 @@
 import { hasSubscriberAccess } from "#/modules/billing/server/subscription-queries.server";
 import { InvalidEditPlanError } from "#/modules/viral-formats/model/edit-errors";
+import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
 import { VIRAL_FORMATS } from "#/modules/viral-formats/model/viral-formats";
-import type { ViralFormatId } from "#/modules/viral-formats/model/viral-formats";
 
 /** Subscriber formats edit only for someone whose paid days have not run out. */
-export async function assertFormatAvailable(
-    userId: string,
-    formatId: ViralFormatId,
-): Promise<void> {
+export async function assertFormatAvailable(userId: string, formatId: EditFormat): Promise<void> {
     // Older Hacking batches can still be rendered after its gallery listing was retired.
     if (formatId === "hacking") {
         return;
