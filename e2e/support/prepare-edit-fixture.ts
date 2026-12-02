@@ -42,12 +42,30 @@ async function renderWithMissingSource(editId: string): Promise<void> {
 
     await db.update(videos).set({ sourcePath: null }).where(eq(videos.id, source.videoId));
     try {
-        await runEditRender({ editId });
+        await runRenderAttempt(editId, 1, "failed");
     } finally {
         await db
             .update(videos)
             .set({ sourcePath: source.sourcePath })
             .where(eq(videos.id, source.videoId));
+    }
+}
+
+async function runRenderAttempt(
+    editId: string,
+    attempt: number,
+    expectedStatus: "failed" | "done",
+): Promise<void> {
+    await runEditRender({ editId, attempt });
+    const [edit] = await db
+        .select({ status: edits.status, errorMessage: edits.errorMessage })
+        .from(edits)
+        .where(eq(edits.id, editId));
+
+    if (edit?.status !== expectedStatus) {
+        throw new Error(
+            `Edit attempt ${attempt} expected ${expectedStatus}; got ${edit?.status ?? "missing"}: ${edit?.errorMessage ?? ""}`,
+        );
     }
 }
 
@@ -90,7 +108,7 @@ async function verifyMilestones(editId: string): Promise<void> {
 const tasks = {
     "finish-transcription": finishTranscription,
     "fail-render": renderWithMissingSource,
-    "retry-render": async (editId: string): Promise<void> => runEditRender({ editId, attempt: 2 }),
+    "retry-render": async (editId: string): Promise<void> => runRenderAttempt(editId, 2, "done"),
     "verify-milestones": verifyMilestones,
 };
 
