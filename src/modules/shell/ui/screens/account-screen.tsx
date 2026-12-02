@@ -10,6 +10,7 @@ import { SettingsGroup } from "#/shared/ui/settings-group";
 interface AccountScreenProps {
     /** Each section belongs to the module that owns its data; the route hands them in. */
     profileRows: ReactNode;
+    integrationRows: ReactNode;
     preferencesSection: ReactNode;
     usageRows: ReactNode;
     deleteAccountRow: ReactNode;
@@ -17,14 +18,19 @@ interface AccountScreenProps {
 
 export function AccountScreen({
     profileRows,
+    integrationRows,
     preferencesSection,
     usageRows,
     deleteAccountRow,
 }: AccountScreenProps): ReactNode {
     return (
         <div className="mx-auto grid w-full max-w-4xl grid-cols-[minmax(0,1fr)] gap-8">
-            <PageHeader title="Conta" description="Perfil, preferências dos cortes e uso." />
+            <PageHeader
+                title="Conta"
+                description="Perfil, integrações, preferências dos cortes e uso."
+            />
             <SettingsGroup title="Perfil">{profileRows}</SettingsGroup>
+            <SettingsGroup title="Integrações">{integrationRows}</SettingsGroup>
             <SettingsGroup title="Aparência">
                 <MascotAnimationSetting />
             </SettingsGroup>

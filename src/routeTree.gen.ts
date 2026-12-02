@@ -28,6 +28,7 @@ import { Route as AppClipsGettingStartedRouteImport } from './routes/_app/clips-
 import { Route as AppFormatsRouteImport } from './routes/_app/formats'
 import { Route as AppGettingStartedRouteImport } from './routes/_app/getting-started'
 import { Route as AppLessonsRouteImport } from './routes/_app/lessons'
+import { Route as AppMoreRouteImport } from './routes/_app/more'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppPreferencesRouteImport } from './routes/_app/preferences'
 import { Route as AppUsageRouteImport } from './routes/_app/usage'
@@ -156,6 +157,11 @@ const AppGettingStartedRoute = AppGettingStartedRouteImport.update({
 const AppLessonsRoute = AppLessonsRouteImport.update({
   id: '/lessons',
   path: '/lessons',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoreRoute = AppMoreRouteImport.update({
+  id: '/more',
+  path: '/more',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOverviewRoute = AppOverviewRouteImport.update({
@@ -357,6 +363,7 @@ export interface FileRoutesByFullPath {
   '/formats': typeof AppFormatsRoute
   '/getting-started': typeof AppGettingStartedRoute
   '/lessons': typeof AppLessonsRoute
+  '/more': typeof AppMoreRoute
   '/overview': typeof AppOverviewRoute
   '/preferences': typeof AppPreferencesRoute
   '/usage': typeof AppUsageRoute
@@ -410,6 +417,7 @@ export interface FileRoutesByTo {
   '/formats': typeof AppFormatsRoute
   '/getting-started': typeof AppGettingStartedRoute
   '/lessons': typeof AppLessonsRoute
+  '/more': typeof AppMoreRoute
   '/overview': typeof AppOverviewRoute
   '/preferences': typeof AppPreferencesRoute
   '/usage': typeof AppUsageRoute
@@ -466,6 +474,7 @@ export interface FileRoutesById {
   '/_app/formats': typeof AppFormatsRoute
   '/_app/getting-started': typeof AppGettingStartedRoute
   '/_app/lessons': typeof AppLessonsRoute
+  '/_app/more': typeof AppMoreRoute
   '/_app/overview': typeof AppOverviewRoute
   '/_app/preferences': typeof AppPreferencesRoute
   '/_app/usage': typeof AppUsageRoute
@@ -524,6 +533,7 @@ export interface FileRouteTypes {
     | '/formats'
     | '/getting-started'
     | '/lessons'
+    | '/more'
     | '/overview'
     | '/preferences'
     | '/usage'
@@ -577,6 +587,7 @@ export interface FileRouteTypes {
     | '/formats'
     | '/getting-started'
     | '/lessons'
+    | '/more'
     | '/overview'
     | '/preferences'
     | '/usage'
@@ -632,6 +643,7 @@ export interface FileRouteTypes {
     | '/_app/formats'
     | '/_app/getting-started'
     | '/_app/lessons'
+    | '/_app/more'
     | '/_app/overview'
     | '/_app/preferences'
     | '/_app/usage'
@@ -832,6 +844,13 @@ declare module '@tanstack/react-router' {
       path: '/lessons'
       fullPath: '/lessons'
       preLoaderRoute: typeof AppLessonsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/more': {
+      id: '/_app/more'
+      path: '/more'
+      fullPath: '/more'
+      preLoaderRoute: typeof AppMoreRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/overview': {
@@ -1128,6 +1147,7 @@ interface AppRouteChildren {
   AppFormatsRoute: typeof AppFormatsRoute
   AppGettingStartedRoute: typeof AppGettingStartedRoute
   AppLessonsRoute: typeof AppLessonsRoute
+  AppMoreRoute: typeof AppMoreRoute
   AppOverviewRoute: typeof AppOverviewRoute
   AppPreferencesRoute: typeof AppPreferencesRoute
   AppUsageRoute: typeof AppUsageRoute
@@ -1151,6 +1171,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFormatsRoute: AppFormatsRoute,
   AppGettingStartedRoute: AppGettingStartedRoute,
   AppLessonsRoute: AppLessonsRoute,
+  AppMoreRoute: AppMoreRoute,
   AppOverviewRoute: AppOverviewRoute,
   AppPreferencesRoute: AppPreferencesRoute,
   AppUsageRoute: AppUsageRoute,

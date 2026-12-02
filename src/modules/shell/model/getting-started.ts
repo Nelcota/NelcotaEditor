@@ -10,22 +10,22 @@ export interface ChecklistStep {
 export const CHECKLIST_STEPS: ReadonlyArray<ChecklistStep> = [
     {
         id: "lesson",
-        title: "Assisti à aula de boas-vindas",
+        title: "Assistir à aula de boas-vindas",
         description: "O passo a passo completo está no vídeo ao lado.",
     },
     {
         id: "account",
-        title: "Criei minha conta no Claude",
+        title: "Criar conta no Claude",
         description: "Se ainda não tem, crie em claude.ai com seu e-mail.",
     },
     {
         id: "install",
-        title: "Instalei o Claude no computador",
+        title: "Instalar o Claude no computador",
         description: "Baixe o app para Mac ou Windows.",
     },
     {
         id: "pro",
-        title: "Ativei o plano Pro",
+        title: "Ativar o plano Pro",
         description: "O Editor Oculto precisa do Claude Pro para funcionar.",
     },
 ];

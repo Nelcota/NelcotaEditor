@@ -26,12 +26,12 @@ export function ClaudeConnectSteps({ mcpUrl }: { mcpUrl: string }): ReactNode {
             <ol className="grid list-inside list-decimal gap-2.5 text-muted-foreground marker:font-bold marker:text-primary-ink">
                 <li>
                     Confira se você tem o <span className={STRONG_CLASS}>Claude Pro</span> ativo. A
-                    aula do{" "}
+                    aula no{" "}
                     <Link
                         to="/getting-started"
                         className="rounded-sm underline decoration-primary-ink/40 underline-offset-4 outline-none hover:decoration-primary-ink focus-visible:ring-4 focus-visible:ring-ring"
                     >
-                        Comece por aqui
+                        Início
                     </Link>{" "}
                     mostra como.
                 </li>

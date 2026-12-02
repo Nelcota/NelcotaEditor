@@ -17,7 +17,7 @@ interface GettingStartedChecklist {
     markDone: (stepId: ChecklistStepId) => void;
 }
 
-/** The "Comece por aqui" checklist, remembered in this browser for the signed-in person. */
+/** The home checklist, remembered in this browser for the signed-in person. */
 export function useGettingStartedChecklist(): GettingStartedChecklist {
     const routeContext = appRoute.useRouteContext();
     const userId = routeContext.user.id;

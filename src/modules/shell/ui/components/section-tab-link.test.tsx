@@ -50,11 +50,11 @@ describe("SectionTabLink", () => {
         expect(link.getAttribute("aria-current")).toBe("page");
     });
 
-    it("does not mark the section as the current page on a page under it", async () => {
+    it("marks the parent section as the current location on a page under it", async () => {
         await renderAt("/videos/abc");
 
         const link = await screen.findByRole("link", { name: "Meus cortes" });
 
-        expect(link.getAttribute("aria-current")).toBeNull();
+        expect(link.getAttribute("aria-current")).toBe("location");
     });
 });

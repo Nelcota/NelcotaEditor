@@ -1,17 +1,22 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { SECTION_LINK_ACTIVE_OPTIONS } from "#/modules/shell/model/nav-sections";
+import {
+    SECTION_LINK_ACTIVE_OPTIONS,
+    getSectionAriaCurrent,
+} from "#/modules/shell/model/nav-sections";
 import type { NavSection, NavSectionState } from "#/modules/shell/model/nav-sections";
 import { SectionIcon } from "#/modules/shell/ui/components/section-icon";
 import { cn } from "#/shared/ui/cn";
-import { toAriaCurrent } from "#/shared/ui/to-aria-current";
 
 const TAB_CLASS =
-    "relative grid h-16 content-center justify-items-center gap-1 text-xs font-medium text-muted-foreground outline-none transition-[color,scale] focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring motion-safe:active:scale-[0.99] [&>svg]:size-6";
+    "relative grid h-16 min-w-0 content-center justify-items-center gap-1 text-xs font-medium text-muted-foreground outline-none transition-[color,background-color,scale] hover:bg-foreground/5 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring motion-safe:active:scale-[0.99] [&>svg]:size-6";
+
+const ACTIVE_TAB_CLASS =
+    "text-primary-ink before:absolute before:inset-x-0 before:top-0 before:mx-auto before:w-6 before:border-t-2 before:border-current";
 
 const STATE_CLASSES: Record<NavSectionState, string> = {
-    current: "text-primary-ink",
-    parent: "text-primary-ink",
+    current: ACTIVE_TAB_CLASS,
+    parent: ACTIVE_TAB_CLASS,
     none: "",
 };
 
@@ -22,7 +27,7 @@ interface SectionTabLinkProps {
     className?: string;
 }
 
-/** A section as an icon with its name under it, for the phone tab bar and the desktop rail. */
+/** A section as an icon with its name underneath in the phone tab bar. */
 export function SectionTabLink({
     section,
     state,
@@ -42,7 +47,7 @@ export function SectionTabLink({
         <Link
             to={section.path}
             activeOptions={SECTION_LINK_ACTIVE_OPTIONS}
-            aria-current={toAriaCurrent(state === "current")}
+            aria-current={getSectionAriaCurrent(state)}
             aria-label={accessibleName}
             className={cn(TAB_CLASS, STATE_CLASSES[state], className)}
         >

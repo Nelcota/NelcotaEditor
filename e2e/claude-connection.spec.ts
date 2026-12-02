@@ -57,7 +57,10 @@ async function catchClaudeCallbacks(page: Page): Promise<Array<string>> {
     return callbacks;
 }
 
-test("connects Claude after consent and disconnects it from Etapa 1", async ({ page, request }) => {
+test("connects Claude after consent and disconnects it from Integrations", async ({
+    page,
+    request,
+}) => {
     const clientAddress = await useOwnClientAddress(page);
     await signUp(page, createTestAccount());
     const origin = new URL(page.url()).origin;
@@ -72,7 +75,8 @@ test("connects Claude after consent and disconnects it from Etapa 1", async ({ p
     await expect.poll(() => callbacks.length).toBeGreaterThan(0);
     expect(callbacks[0]).toContain("code=");
 
-    await openPage(page, "/claude");
+    await openPage(page, "/account");
+    await page.getByRole("link", { name: "Gerenciar integração com Claude" }).click();
     await expect(page.getByText("Claude conectado")).toBeVisible();
     await expectNoAccessibilityViolations(page);
     await page.getByRole("button", { name: "Desconectar" }).click();
@@ -250,7 +254,12 @@ for (const format of EDITABLE_FORMATS) {
             await expect(page.getByText("contrast-example.mp4", { exact: true })).toBeVisible();
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
             await page.setViewportSize({ width: 1440, height: 900 });
-            await expect(page.getByRole("link", { name: format, exact: true })).toHaveCount(1);
+            const sidebar = page.getByRole("complementary", { name: "Barra lateral", exact: true });
+            await expect(sidebar.getByRole("link", { name: format, exact: true })).toHaveCount(0);
+            await expect(sidebar.getByRole("link", { name: "Minhas edições" })).toHaveAttribute(
+                "aria-current",
+                "location",
+            );
             await expectNoAccessibilityViolations(page);
         }
     });
