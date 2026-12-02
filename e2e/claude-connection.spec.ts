@@ -72,7 +72,9 @@ test("connects Claude after consent and disconnects it from Integrations", async
     await expect(page.getByRole("heading", { name: "Conectar o Claude" })).toBeVisible();
     await expectNoAccessibilityViolations(page);
     await page.getByRole("button", { name: "Permitir acesso" }).click();
-    await expect.poll(() => callbacks.length).toBeGreaterThan(0);
+    await page.waitForURL((url) => `${url.origin}${url.pathname}` === CLAUDE_CALLBACK, {
+        waitUntil: "load",
+    });
     expect(callbacks[0]).toContain("code=");
 
     await openPage(page, "/account");
