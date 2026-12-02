@@ -9,6 +9,7 @@ import { DEFAULT_VIDEO_SORT } from "#/modules/videos/model/video-sort";
 import { listUserVideosPage } from "#/modules/videos/server/video-queries.server";
 import { MCP_RESOURCE } from "#/modules/auth/server/auth.server";
 import { contrastPlanSchema } from "#/modules/viral-formats/model/contrast-plan";
+import { dynamicCaptionsPlanSchema } from "#/modules/viral-formats/model/dynamic-captions-plan";
 import { InvalidEditPlanError } from "#/modules/viral-formats/model/edit-errors";
 import { isEditFormat } from "#/modules/viral-formats/model/edit-status";
 import { gamifiedPlanSchema } from "#/modules/viral-formats/model/gamified-plan";
@@ -57,7 +58,7 @@ const EDIT_QUEUE_GUIDE = [
     "Each batch has a format, the person's recent adjustments in chronological order and its raw videos. When adjustments conflict, use the most recent one.",
     "Audio guidance is provided as a transcript. For visual references call get_edit_asset_preview (a video returns its first frame). Use visualAssets in the edit plan to insert the image or silent video when the instructions call for it.",
     "Edit each video that is transcribed and has no edit yet: read its transcript with get_video_transcript, then call the format's edit tool with the batch's sessionId.",
-    "Use create_split_screen_edit for split-screen (Tela dividida), create_contrast_edit for this-or-that (Contraste), create_gamified_edit for generic (Dinâmico gamificado), create_hacking_edit for hacking (Hacking), and create_ranking_edit for ranking (Ranking).",
+    "Use create_split_screen_edit for split-screen (Tela dividida), create_contrast_edit for this-or-that (Contraste), create_gamified_edit for generic (Dinâmico gamificado), create_hacking_edit for hacking (Hacking), create_ranking_edit for ranking (Ranking), create_yap_edit for yap (Yap), and create_dynamic_captions_edit for dynamic-captions (Legenda Dinâmica).",
     "A video that is not transcribed yet is still being prepared; edit it on a later call.",
 ].join(" ");
 
@@ -76,6 +77,21 @@ const GAMIFIED_GUIDE = [
     "Choose individual spoken keywords for the captions. Add a few short highlights grounded in the transcript. Use step for instructions, tip for useful advice, and emphasis for a turning point or result. Avoid repeating a caption verbatim in a highlight.",
     "Highlights use edited seconds, after subtracting the cuts. Keep them in order, without overlap, and use the speaker's language for labels.",
     "When the person sent a batch, follow its adjustments and pass its sessionId from list_edit_queue. Check the background render with get_edit.",
+].join(" ");
+
+const YAP_GUIDE = [
+    "Edits a direct-to-camera video as Yap: quick cuts, white captions with lime accents at the top, and animated callouts with a brief punch-in and cue sound.",
+    "Read get_video_transcript first. Retain the last clean take of each sentence in playback order. Cut restarts and long pauses while keeping complete words, the opening hook, and the call to action.",
+    "Pick individual spoken keywords for the captions. Add a few short callouts in the speaker's language. Use step for instructions, tip for advice and emphasis for a hook or result. Highlights use edited seconds and must not overlap.",
+    "Use visualAssets for images or short silent videos from the batch when the person's instructions call for an insert. Asset times also use edited seconds.",
+    "Follow batch adjustments and pass its sessionId from list_edit_queue. Check the background render with get_edit.",
+].join(" ");
+
+const DYNAMIC_CAPTIONS_GUIDE = [
+    "Edits a talking-head video as Legenda Dinâmica: a centred horizontal strip in a portrait frame, jump cuts with changes in framing, and white, progressively revealed words with bold accents.",
+    "Read get_video_transcript first. Keep the last clean take of each sentence, in source order without overlap. Use raw-video seconds for takes, remove retakes and dead air, and leave each word intact. The renderer handles framing and short audio tails across cuts.",
+    "Select a few individual spoken keywords to set in bold at key moments. Let the timed transcript supply the actual captions. Keep the opening hook, story and final call to action. Use no visual inserts.",
+    "Follow batch adjustments and pass its sessionId from list_edit_queue. Check the background render with get_edit.",
 ].join(" ");
 
 const HACKING_GUIDE = [
@@ -251,6 +267,26 @@ function registerEditTools(server: McpServer, userId: string): void {
             inputSchema: rankingPlanSchema,
         },
         async (plan) => await queueEditResult(userId, { format: "ranking", plan }),
+    );
+
+    server.registerTool(
+        "create_yap_edit",
+        {
+            title: "Editar em Yap",
+            description: YAP_GUIDE,
+            inputSchema: gamifiedPlanSchema,
+        },
+        async (plan) => await queueEditResult(userId, { format: "yap", plan }),
+    );
+
+    server.registerTool(
+        "create_dynamic_captions_edit",
+        {
+            title: "Editar em Legenda Dinâmica",
+            description: DYNAMIC_CAPTIONS_GUIDE,
+            inputSchema: dynamicCaptionsPlanSchema,
+        },
+        async (plan) => await queueEditResult(userId, { format: "dynamic-captions", plan }),
     );
 
     server.registerTool(

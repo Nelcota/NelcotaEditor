@@ -14,7 +14,14 @@ const SENTENCE_END = /[.!?…][”"')\]]*$/u;
 interface CaptionCue {
     start: number;
     end: number;
-    words: Array<string>;
+    words: Array<CutWord>;
+}
+
+export function captionKeywordKey(text: string): string {
+    return text
+        .normalize("NFC")
+        .toLocaleLowerCase("pt-BR")
+        .replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 }
 
 function cleanCaptionWord(text: string): string {
@@ -24,19 +31,20 @@ function cleanCaptionWord(text: string): string {
         .trim();
 }
 
-function canJoinCue(cue: CaptionCue, word: CutWord, text: string): boolean {
-    const lastWord = cue.words.at(-1) ?? "";
+function canJoinCue(cue: CaptionCue, word: CutWord, maxWords: number): boolean {
+    const lastWord = cue.words.at(-1)?.text ?? "";
+    const line = cue.words.map((entry) => entry.text).join(" ");
 
     return (
         SENTENCE_END.test(lastWord) === false &&
-        cue.words.length < MAX_CAPTION_WORDS &&
-        cue.words.join(" ").length + 1 + text.length <= MAX_CAPTION_LENGTH &&
+        cue.words.length < maxWords &&
+        line.length + 1 + word.text.length <= MAX_CAPTION_LENGTH &&
         word.start - cue.end <= MAX_JOIN_GAP_SECONDS &&
         word.end - cue.start <= MAX_CAPTION_SECONDS
     );
 }
 
-function groupCaptions(words: ReadonlyArray<CutWord>): Array<CaptionCue> {
+function groupCaptions(words: ReadonlyArray<CutWord>, maxWords: number): Array<CaptionCue> {
     const cues: Array<CaptionCue> = [];
 
     for (const word of words) {
@@ -47,14 +55,15 @@ function groupCaptions(words: ReadonlyArray<CutWord>): Array<CaptionCue> {
         }
 
         const cue = cues.at(-1);
+        const cleanedWord = { ...word, text };
 
-        if (cue !== undefined && canJoinCue(cue, word, text) === true) {
-            cue.words.push(text);
+        if (cue !== undefined && canJoinCue(cue, cleanedWord, maxWords) === true) {
+            cue.words.push(cleanedWord);
             cue.end = Math.max(cue.end, word.end);
             continue;
         }
 
-        cues.push({ start: word.start, end: word.end, words: [text] });
+        cues.push({ start: word.start, end: word.end, words: [cleanedWord] });
     }
 
     return cues;
@@ -63,8 +72,9 @@ function groupCaptions(words: ReadonlyArray<CutWord>): Array<CaptionCue> {
 export function toPresenterCaptions(
     plan: PresenterPlan,
     words: ReadonlyArray<TranscriptWord>,
+    maxWords = MAX_CAPTION_WORDS,
 ): Array<CaptionCue> {
-    const cues = groupCaptions(toPresenterWords(plan.takes, words));
+    const cues = groupCaptions(toPresenterWords(plan.takes, words), maxWords);
     const duration = measureCutSeconds(plan.takes);
 
     return cues.map((cue, index) => {

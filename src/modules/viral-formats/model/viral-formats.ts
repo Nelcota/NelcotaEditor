@@ -1,6 +1,6 @@
 import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
 
-export type ViralFormatId = Exclude<EditFormat, "hacking"> | "dynamic-captions" | "yap";
+export type ViralFormatId = Exclude<EditFormat, "hacking">;
 
 export const FORMAT_EXAMPLE_WIDTH = 720;
 export const FORMAT_EXAMPLE_HEIGHT = 1280;

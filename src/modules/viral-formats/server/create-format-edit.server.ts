@@ -5,6 +5,7 @@ import { db } from "#/db/database.server";
 import { findTranscriptWords } from "#/modules/transcription/server/find-transcript-words.server";
 import { videos } from "#/modules/video-records/video-records.schema";
 import type { ContrastPlan } from "#/modules/viral-formats/model/contrast-plan";
+import type { DynamicCaptionsPlan } from "#/modules/viral-formats/model/dynamic-captions-plan";
 import { InvalidEditPlanError } from "#/modules/viral-formats/model/edit-errors";
 import { EDIT_SESSION_REQUEST_LABEL } from "#/modules/viral-formats/model/edit-session";
 import type { GamifiedPlan } from "#/modules/viral-formats/model/gamified-plan";
@@ -31,9 +32,10 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type FormatEditRequest =
     | { format: "split-screen"; plan: SplitScreenPlan }
     | { format: "this-or-that"; plan: ContrastPlan }
-    | { format: "generic"; plan: GamifiedPlan }
+    | { format: "generic" | "yap"; plan: GamifiedPlan }
     | { format: "hacking"; plan: HackingPlan }
-    | { format: "ranking"; plan: RankingPlan };
+    | { format: "ranking"; plan: RankingPlan }
+    | { format: "dynamic-captions"; plan: DynamicCaptionsPlan };
 
 interface PlanVideo {
     id: string;
@@ -169,6 +171,10 @@ async function findQueuedSessionEdit(
 }
 
 async function assertVisualAssets(userId: string, request: FormatEditRequest): Promise<void> {
+    if (request.format === "dynamic-captions") {
+        return;
+    }
+
     const { format, plan } = request;
     const visualAssets = plan.visualAssets ?? [];
 

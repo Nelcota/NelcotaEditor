@@ -108,7 +108,8 @@ test("signs a signed-out person in before asking for consent", async ({
     await signedOut.close();
 });
 
-const EDITABLE_FORMATS = ["Contraste", "Dinâmico gamificado", "Ranking"] as const;
+const EDITABLE_FORMATS = ["Contraste", "Dinâmico gamificado", "Ranking", "Yap", "Legenda Dinâmica"];
+const FORMATS_TESTED_FROM_LESSONS = new Set(["Yap", "Legenda Dinâmica"]);
 const PREPARE_REQUEST_LABEL = "Preparar pedido para o Claude";
 const UPLOAD_FIXTURE = "public/viral-formats/contrast-example.mp4";
 
@@ -156,6 +157,19 @@ async function verifyVideoDeletion(page: Page): Promise<void> {
     await expect(uploads.getByRole("heading", { name: "Vídeos do lote" })).toBeFocused();
 }
 
+async function chooseEditFormat(page: Page, format: string): Promise<void> {
+    if (FORMATS_TESTED_FROM_LESSONS.has(format) === true) {
+        await openPage(page, "/lessons");
+        const lesson = page.getByRole("article", { name: format, exact: true });
+        await lesson.getByRole("button", { name: "Usar formato" }).click();
+        return;
+    }
+
+    await openPage(page, "/formats");
+    await page.getByRole("button", { name: format, exact: true }).click();
+    await page.getByRole("button", { name: "Escolher formato" }).click();
+}
+
 for (const format of EDITABLE_FORMATS) {
     test(`opens a ${format} batch and sends its uploaded video to Claude`, async ({
         page,
@@ -171,9 +185,7 @@ for (const format of EDITABLE_FORMATS) {
         await page.getByRole("button", { name: "Permitir acesso" }).click();
         await expect.poll(() => callbacks.length).toBeGreaterThan(0);
 
-        await openPage(page, "/formats");
-        await page.getByRole("button", { name: format, exact: true }).click();
-        await page.getByRole("button", { name: "Escolher formato" }).click();
+        await chooseEditFormat(page, format);
 
         await expect(page).toHaveURL(/\/edits\/[^/?#]+\/?$/);
         await expect(page.getByRole("heading", { name: format, exact: true })).toBeVisible();

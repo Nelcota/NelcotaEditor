@@ -84,6 +84,14 @@ Ranking renders a vertical list of up to ten positions. The positions are
 visible before their labels, which are uncovered in the order the presenter speaks. The current
 row uses lime and a marker at its trailing edge. Captions sit above the list while it is visible.
 
+Yap keeps the presenter in a vertical frame, puts short white captions with lime words near the
+top, and pairs animated callouts with a punch-in and a short chime. Captions move below a visual
+insert while it is on screen.
+
+Legenda Dinâmica places the presenter in a centred horizontal strip within the vertical frame.
+It reframes at each cut, carries short voice tails across cuts, and builds white captions one
+word at a time with occasional bold emphasis.
+
 | Preview      | Photo credits                                                                                                                                                                                  |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Split screen | [Pavel Danilyuk](https://www.pexels.com/photo/a-female-coffee-barista-making-coffee-6612646/), [Esra Afşar](https://www.pexels.com/photo/barista-preparing-espresso-in-cafe-setting-32078567/) |
