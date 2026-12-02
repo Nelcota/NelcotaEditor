@@ -2,6 +2,18 @@ import { existsSync, readFileSync } from "node:fs";
 import { parse } from "dotenv";
 
 export const TEST_ENV_FILE = ".env.test";
+const TEST_DATABASE_SUFFIX = "/nelcota_test";
+
+/** Tests must stop before a missing test environment can fall back to the development database. */
+export function assertTestDatabase(): void {
+    const databaseUrl = process.env.DATABASE_URL ?? "";
+
+    if (databaseUrl.endsWith(TEST_DATABASE_SUFFIX) === false) {
+        throw new Error(
+            `Tests only run against the ${TEST_DATABASE_SUFFIX.slice(1)} database. Run \`bun run setup\` to create .env.test.`,
+        );
+    }
+}
 
 /**
  * Bun, Vite and dotenv also read .env, and a key missing from .env.test would come from there:
@@ -15,6 +27,8 @@ export const EXTERNAL_SERVICES_OFF = {
     R2_SECRET_ACCESS_KEY: "",
     R2_BUCKET: "",
     RESEND_API_KEY: "",
+    ASAAS_API_KEY: "",
+    ASAAS_WEBHOOK_TOKEN: "",
     DEEPSEEK_API_KEY: "",
     TURNSTILE_SITE_KEY: "",
     TURNSTILE_SECRET_KEY: "",

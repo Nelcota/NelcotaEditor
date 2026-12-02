@@ -4,9 +4,9 @@ import type { SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { db } from "#/db/database.server";
 import { subscriptions } from "#/modules/billing/billing.schema";
+import { UnmatchedAsaasEventError } from "#/modules/billing/model/billing-errors";
 import { ACCESS_GRACE_DAYS } from "#/modules/billing/model/subscription-plan";
 import type { SubscriptionStatus } from "#/modules/billing/model/subscription-plan";
-import { logger } from "#/shared/server/logger.server";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -25,6 +25,7 @@ export const asaasEventSchema = z.object({
     payment: z
         .object({
             subscription: z.string().nullish(),
+            checkoutSession: z.string().nullish(),
             externalReference: z.string().nullish(),
             dueDate: z.iso.date(),
         })
@@ -52,7 +53,7 @@ async function findRowId(transaction: Transaction, link: SubscriptionLink): Prom
     }
 
     // Our user id only claims a row that is not tied to another Asaas subscription yet.
-    if (link.userId !== null) {
+    if (link.userId !== null && link.checkoutId === null) {
         conditions.push(
             sql`${subscriptions.userId} = ${link.userId} and ${subscriptions.asaasSubscriptionId} is null`,
         );
@@ -62,7 +63,8 @@ async function findRowId(transaction: Transaction, link: SubscriptionLink): Prom
         const [row] = await transaction
             .select({ id: subscriptions.id })
             .from(subscriptions)
-            .where(condition);
+            .where(condition)
+            .for("update");
 
         if (row !== undefined) {
             return row.id;
@@ -83,26 +85,36 @@ function oneMonthFrom(start: Date): Date {
 
 interface RowUpdate {
     asaasSubscriptionId?: string;
-    status?: SubscriptionStatus;
+    status?: SubscriptionStatus | SQL;
     paidUntil?: Date | SQL;
 }
 
 async function updateRow(
     transaction: Transaction,
-    event: AsaasEvent,
-    lookup: { link: SubscriptionLink; update: RowUpdate },
+    lookup: {
+        link: SubscriptionLink;
+        update: RowUpdate;
+        pendingOnly?: boolean;
+        isTerminal?: boolean;
+    },
 ): Promise<void> {
     const rowId = await findRowId(transaction, lookup.link);
 
     if (rowId === null) {
-        logger.warn(
-            { eventId: event.id, event: event.event },
-            "asaas event matches no subscription",
-        );
-        return;
+        if (lookup.isTerminal === true) {
+            return;
+        }
+
+        throw new UnmatchedAsaasEventError();
     }
 
-    await transaction.update(subscriptions).set(lookup.update).where(eq(subscriptions.id, rowId));
+    let condition = eq(subscriptions.id, rowId);
+
+    if (lookup.pendingOnly === true) {
+        condition = sql`${condition} and ${subscriptions.status} = 'pending' and ${subscriptions.asaasSubscriptionId} is null`;
+    }
+
+    await transaction.update(subscriptions).set(lookup.update).where(condition);
 }
 
 function applyCheckoutPaid(transaction: Transaction, event: AsaasEvent, now: Date): Promise<void> {
@@ -112,9 +124,27 @@ function applyCheckoutPaid(transaction: Transaction, event: AsaasEvent, now: Dat
         return Promise.resolve();
     }
 
-    return updateRow(transaction, event, {
+    return updateRow(transaction, {
         link: { subscriptionId: null, checkoutId: checkout.id, userId: null },
-        update: { status: "active", paidUntil: extendAccess(oneMonthFrom(now)) },
+        update: {
+            status: sql`case when ${subscriptions.status} = 'canceled' and ${subscriptions.asaasSubscriptionId} is not null then 'canceled' else 'active' end`,
+            paidUntil: extendAccess(oneMonthFrom(now)),
+        },
+    });
+}
+
+function applyCheckoutClosed(transaction: Transaction, event: AsaasEvent): Promise<void> {
+    const checkout = event.checkout;
+
+    if (checkout === undefined) {
+        return Promise.resolve();
+    }
+
+    return updateRow(transaction, {
+        link: { subscriptionId: null, checkoutId: checkout.id, userId: null },
+        update: { status: "canceled" },
+        pendingOnly: true,
+        isTerminal: true,
     });
 }
 
@@ -125,7 +155,7 @@ function applySubscriptionCreated(transaction: Transaction, event: AsaasEvent): 
         return Promise.resolve();
     }
 
-    return updateRow(transaction, event, {
+    return updateRow(transaction, {
         link: {
             subscriptionId: subscription.id,
             checkoutId: subscription.checkoutSession ?? null,
@@ -142,9 +172,10 @@ function applySubscriptionEnded(transaction: Transaction, event: AsaasEvent): Pr
         return Promise.resolve();
     }
 
-    return updateRow(transaction, event, {
+    return updateRow(transaction, {
         link: { subscriptionId: subscription.id, checkoutId: null, userId: null },
         update: { status: "canceled" },
+        isTerminal: true,
     });
 }
 
@@ -161,9 +192,13 @@ function toPaymentLink(event: AsaasEvent): SubscriptionLink | null {
 
     return {
         subscriptionId: payment.subscription,
-        checkoutId: null,
+        checkoutId: payment.checkoutSession ?? null,
         userId: payment.externalReference ?? null,
     };
+}
+
+function preserveCanceledStatus(status: SubscriptionStatus): SQL {
+    return sql`case when ${subscriptions.status} = 'canceled' then 'canceled' else ${status} end`;
 }
 
 function applyPaymentPaid(transaction: Transaction, event: AsaasEvent): Promise<void> {
@@ -174,11 +209,11 @@ function applyPaymentPaid(transaction: Transaction, event: AsaasEvent): Promise<
         return Promise.resolve();
     }
 
-    return updateRow(transaction, event, {
+    return updateRow(transaction, {
         link,
         update: {
             asaasSubscriptionId: link.subscriptionId,
-            status: "active",
+            status: preserveCanceledStatus("active"),
             paidUntil: extendAccess(oneMonthFrom(new Date(payment.dueDate))),
         },
     });
@@ -191,7 +226,7 @@ function applyPaymentOverdue(transaction: Transaction, event: AsaasEvent): Promi
         return Promise.resolve();
     }
 
-    return updateRow(transaction, event, { link, update: { status: "overdue" } });
+    return updateRow(transaction, { link, update: { status: preserveCanceledStatus("overdue") } });
 }
 
 function applyPaymentReversed(
@@ -205,13 +240,19 @@ function applyPaymentReversed(
         return Promise.resolve();
     }
 
-    return updateRow(transaction, event, { link, update: { status: "canceled", paidUntil: now } });
+    return updateRow(transaction, {
+        link,
+        update: { status: "canceled", paidUntil: now },
+        isTerminal: true,
+    });
 }
 
 type EventHandler = (transaction: Transaction, event: AsaasEvent, now: Date) => Promise<void>;
 
 const EVENT_HANDLERS: Readonly<Record<string, EventHandler>> = {
     CHECKOUT_PAID: applyCheckoutPaid,
+    CHECKOUT_CANCELED: applyCheckoutClosed,
+    CHECKOUT_EXPIRED: applyCheckoutClosed,
     SUBSCRIPTION_CREATED: applySubscriptionCreated,
     SUBSCRIPTION_DELETED: applySubscriptionEnded,
     SUBSCRIPTION_INACTIVATED: applySubscriptionEnded,
@@ -230,7 +271,7 @@ export async function applyAsaasEvent(
 ): Promise<void> {
     const handler = EVENT_HANDLERS[event.event];
 
-    if (handler === undefined) {
+    if (handler === undefined || Object.hasOwn(EVENT_HANDLERS, event.event) === false) {
         return;
     }
 

@@ -5,8 +5,18 @@ export class BillingNotConfiguredError extends Error {
     }
 }
 
+export class UnmatchedAsaasEventError extends Error {
+    constructor() {
+        super("Asaas event has no matching subscription yet");
+        this.name = "UnmatchedAsaasEventError";
+    }
+}
+
 export class AsaasRequestError extends Error {
-    constructor(operation: string, status: number) {
+    constructor(
+        operation: string,
+        readonly status: number,
+    ) {
         super(`Asaas answered ${operation} with HTTP ${status}`);
         this.name = "AsaasRequestError";
     }

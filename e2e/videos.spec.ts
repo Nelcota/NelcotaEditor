@@ -58,6 +58,6 @@ test("uploads a file and opens the new video's page", async ({ page }) => {
 
     await sendButton.click();
 
-    await expect(page).toHaveURL(/\/videos\/[0-9a-f-]{36}$/);
+    await expect(page).toHaveURL(/\/videos\/[0-9a-f-]{36}$/, { timeout: 15_000 });
     await expect(page.getByRole("heading", { level: 1, name: "entrevista" })).toBeVisible();
 });

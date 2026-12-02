@@ -1,10 +1,11 @@
 import {
     and,
     asc,
-    count,
     desc,
     eq,
     exists,
+    inArray,
+    isNull,
     lte,
     ne,
     notExists,
@@ -36,6 +37,8 @@ import {
     listQueuedFormatAssets,
 } from "#/modules/viral-formats/server/edit-format-assets.server";
 import { listSessionEdits } from "#/modules/viral-formats/server/edit-queries.server";
+import { toEditSessionStage } from "#/modules/viral-formats/model/edit-session-stage";
+import type { EditStatus } from "#/modules/viral-formats/model/edit-status";
 import {
     editSessionNotes,
     editSessionVideos,
@@ -57,7 +60,7 @@ function toThumbnailUrl(videoId: string, thumbnailPath: string | null): string |
 
 type SessionRow = Pick<
     typeof editSessions.$inferSelect,
-    "id" | "format" | "number" | "status" | "createdAt"
+    "id" | "format" | "number" | "status" | "createdAt" | "claudeReceivedAt"
 >;
 
 const SESSION_COLUMNS = {
@@ -66,15 +69,23 @@ const SESSION_COLUMNS = {
     number: editSessions.number,
     status: editSessions.status,
     createdAt: editSessions.createdAt,
+    claudeReceivedAt: editSessions.claudeReceivedAt,
 };
 
-function toSummary(row: SessionRow, videoCount: number): EditSessionSummary {
+type VideoProgress = { hasFailed: boolean; editStatus: EditStatus | null };
+
+function toSummary(row: SessionRow, progress: ReadonlyArray<VideoProgress>): EditSessionSummary {
     return {
         id: row.id,
         title: toEditSessionTitle(row.format, row.number),
         format: row.format,
         status: row.status,
-        videoCount,
+        stage: toEditSessionStage({
+            status: row.status,
+            claudeReceivedAt: row.claudeReceivedAt,
+            videos: progress,
+        }),
+        videoCount: progress.length,
         createdAt: row.createdAt.toISOString(),
     };
 }
@@ -85,9 +96,8 @@ async function listPreviousBatches(
     session: SessionRow,
 ): Promise<Array<EditSessionSummary>> {
     const rows = await db
-        .select({ ...SESSION_COLUMNS, videoCount: count(editSessionVideos.id) })
+        .select(SESSION_COLUMNS)
         .from(editSessions)
-        .leftJoin(editSessionVideos, eq(editSessionVideos.sessionId, editSessions.id))
         .where(
             and(
                 eq(editSessions.userId, userId),
@@ -95,24 +105,79 @@ async function listPreviousBatches(
                 ne(editSessions.id, session.id),
             ),
         )
-        .groupBy(editSessions.id)
         .orderBy(desc(editSessions.createdAt))
         .limit(MAX_LISTED_SESSIONS);
 
-    return rows.map(({ videoCount, ...row }) => toSummary(row, videoCount));
+    if (rows.length === 0) {
+        return [];
+    }
+
+    const progress = await listVideoProgress(rows.map((row) => row.id));
+    return rows.map((row) => toSummary(row, progress.get(row.id) ?? []));
+}
+
+async function listVideoProgress(
+    sessionIds: Array<string>,
+): Promise<Map<string, Array<VideoProgress>>> {
+    const latestEdit = db
+        .select({ status: edits.status })
+        .from(edits)
+        .where(
+            and(
+                eq(edits.sessionId, editSessionVideos.sessionId),
+                eq(edits.videoId, editSessionVideos.videoId),
+            ),
+        )
+        .orderBy(desc(edits.createdAt), desc(edits.id))
+        .limit(1)
+        .as("latest_edit");
+    const rows = await db
+        .select({
+            sessionId: editSessionVideos.sessionId,
+            videoStatus: videos.status,
+            editStatus: latestEdit.status,
+        })
+        .from(editSessionVideos)
+        .innerJoin(videos, eq(videos.id, editSessionVideos.videoId))
+        .leftJoinLateral(latestEdit, sql`true`)
+        .where(inArray(editSessionVideos.sessionId, sessionIds));
+    const progress = new Map<string, Array<VideoProgress>>();
+
+    for (const row of rows) {
+        const sessionProgress = progress.get(row.sessionId) ?? [];
+        sessionProgress.push({
+            hasFailed: row.videoStatus === "failed" || row.videoStatus === "cancelled",
+            editStatus: row.editStatus,
+        });
+        progress.set(row.sessionId, sessionProgress);
+    }
+
+    return progress;
 }
 
 export async function listUserEditWorkspaces(userId: string): Promise<Array<EditWorkspaceSummary>> {
     const rows = await db
         .selectDistinctOn([editSessions.format], {
-            id: editSessions.id,
-            format: editSessions.format,
+            ...SESSION_COLUMNS,
+            workspaceId: sql<string>`first_value(${editSessions.id}) over (
+                partition by ${editSessions.format} order by ${editSessions.number}
+            )`,
         })
         .from(editSessions)
         .where(eq(editSessions.userId, userId))
-        .orderBy(asc(editSessions.format), asc(editSessions.number));
+        .orderBy(asc(editSessions.format), desc(editSessions.number));
 
-    return rows.map((row) => ({ ...row, title: toFormatName(row.format) }));
+    if (rows.length === 0) {
+        return [];
+    }
+
+    const progress = await listVideoProgress(rows.map((row) => row.id));
+    return rows.map((row) => ({
+        id: row.workspaceId,
+        format: row.format,
+        title: toFormatName(row.format),
+        stage: toSummary(row, progress.get(row.id) ?? []).stage,
+    }));
 }
 
 /** Another person's batch and a missing one answer the same: null. */
@@ -186,8 +251,14 @@ export async function findUserEditSession(
         listSessionEdits(userId, sessionId),
     ]);
 
+    const statuses = new Map(sessionEdits.map((edit) => [edit.videoId, edit.status]));
+    const progress = sessionVideos.map((video) => ({
+        hasFailed: video.hasFailed,
+        editStatus: statuses.get(video.id) ?? null,
+    }));
+
     return {
-        ...toSummary(session, sessionVideos.length),
+        ...toSummary(session, progress),
         videos: sessionVideos,
         notes,
         edits: sessionEdits,
@@ -366,4 +437,22 @@ export async function listQueuedEditSessions(userId: string): Promise<Array<Queu
                     })),
             };
         });
+}
+
+/** Marks only batches actually returned by the authenticated Claude tool. */
+export async function markClaudeReceived(userId: string, sessionIds: Array<string>): Promise<void> {
+    if (sessionIds.length === 0) {
+        return;
+    }
+
+    await db
+        .update(editSessions)
+        .set({ claudeReceivedAt: sql`now()` })
+        .where(
+            and(
+                eq(editSessions.userId, userId),
+                inArray(editSessions.id, sessionIds),
+                isNull(editSessions.claudeReceivedAt),
+            ),
+        );
 }

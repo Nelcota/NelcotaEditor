@@ -6,6 +6,7 @@ import type { EditWorkspace, SessionNote } from "#/modules/viral-formats/model/e
 import { SessionFormatAssets } from "#/modules/viral-formats/ui/components/session-format-assets";
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
 import { SessionRequestForm } from "#/modules/viral-formats/ui/components/session-request-form";
+import { Button } from "#/shared/ui/button";
 import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { CopyTextButton } from "#/shared/ui/copy-text-button";
 
@@ -41,6 +42,11 @@ function QueuedForClaude({
                     {request}
                 </p>
                 <CopyTextButton text={request} label="Copiar pedido" className="h-11 w-full" />
+                <Button asChild variant="outline" className="min-h-11">
+                    <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">
+                        Abrir Claude
+                    </a>
+                </Button>
             </div>
             <p className="text-xs text-muted-foreground">
                 Precisa de ajuda?{" "}
@@ -56,6 +62,13 @@ function QueuedForClaude({
     );
 }
 
+function canSendMoreVideos(session: EditWorkspace): boolean {
+    const editedVideoIds = new Set(session.edits.map((edit) => edit.videoId));
+    return session.videos.some(
+        (video) => video.hasFailed === false && editedVideoIds.has(video.id) === false,
+    );
+}
+
 export function SessionActions({
     session,
     uploadsRunning,
@@ -65,6 +78,8 @@ export function SessionActions({
 }): ReactNode {
     const isQueued = session.status === "queued";
     const [isUploadingAsset, setIsUploadingAsset] = useState(false);
+
+    const showHandoff = isQueued && canSendMoreVideos(session);
     const wasQueued = useRef(isQueued);
     const headingRef = useRef<HTMLHeadingElement | null>(null);
     const contextFiles = (
@@ -88,12 +103,24 @@ export function SessionActions({
             aria-labelledby="session-actions"
             className="grid min-w-0 content-start gap-5 rounded-2xl border border-card-border bg-card p-4 sm:p-5"
         >
-            {isQueued && (
+            {showHandoff && (
                 <QueuedForClaude
                     headingRef={headingRef}
                     notes={session.formatNotes}
                     formatName={session.title}
                 />
+            )}
+            {isQueued && showHandoff === false && (
+                <div className="grid gap-3">
+                    <h2 id="session-actions" className="text-lg font-bold">
+                        Acompanhe as edições
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        Conforme ficarem prontas, você pode assistir e baixar cada edição na lista
+                        de vídeos.
+                    </p>
+                    <SessionAdjustments notes={session.formatNotes} />
+                </div>
             )}
             {isQueued && <SessionNewBatchButton workspace={session} />}
             {isQueued === false && (

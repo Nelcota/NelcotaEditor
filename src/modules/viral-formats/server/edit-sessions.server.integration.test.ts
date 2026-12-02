@@ -27,6 +27,8 @@ import {
     findUserEditWorkspace,
     listUserEditWorkspaces,
 } from "#/modules/viral-formats/server/edit-session-queries.server";
+import { recoverInterruptedEdits } from "#/modules/viral-formats/server/recover-interrupted-edits.server";
+import { retrySessionEdit } from "#/modules/viral-formats/server/retry-session-edit.server";
 import { edits } from "#/modules/viral-formats/viral-formats.schema";
 
 // Runs against the test database from .env.test: bun run test:integration
@@ -85,6 +87,50 @@ afterAll(async () => {
 });
 
 describe("edit sessions", () => {
+    it("releases an interrupted render for retry while keeping queued jobs", async () => {
+        const userId = await createPerson();
+        const videoId = await createVideo(userId, "format");
+        const sessionId = await createEditSession(userId, "split-screen");
+        const plan = planFor(videoId, sessionId);
+        await addSessionVideo(userId, { sessionId, videoId });
+        await queueEditSession(userId, sessionId, "");
+        const [interrupted] = await db
+            .insert(edits)
+            .values({
+                userId,
+                videoId,
+                sessionId,
+                status: "rendering",
+                format: "split-screen",
+                title: plan.title,
+                plan,
+                updatedAt: new Date(0),
+            })
+            .returning({ id: edits.id });
+
+        if (interrupted === undefined) {
+            throw new Error("Missing interrupted fixture");
+        }
+
+        const liveEditId = await createSplitScreenEdit(
+            userId,
+            splitScreenPlanSchema.parse({
+                ...plan,
+                sessionId: undefined,
+            }),
+        );
+
+        await recoverInterruptedEdits();
+        const [live] = await db.select().from(edits).where(eq(edits.id, liveEditId));
+        const [failed] = await db.select().from(edits).where(eq(edits.id, interrupted.id));
+        expect(live?.status).toBe("queued");
+        expect(failed?.status).toBe("failed");
+
+        await expect(retrySessionEdit(userId, interrupted.id)).resolves.toBe(true);
+        const [retried] = await db.select().from(edits).where(eq(edits.id, interrupted.id));
+        expect(retried).toMatchObject({ status: "queued", renderAttempt: 2, plan });
+    });
+
     it("opens one workspace per format and keeps previous batches and adjustments", async () => {
         const userId = await createPerson();
 
@@ -102,7 +148,7 @@ describe("edit sessions", () => {
         const second = await createEditSession(userId, "split-screen");
         expect(second).not.toBe(first);
         expect(await listUserEditWorkspaces(userId)).toEqual([
-            { id: first, title: "Tela dividida", format: "split-screen" },
+            { id: first, title: "Tela dividida", format: "split-screen", stage: "draft" },
         ]);
         expect(await findUserEditWorkspace(userId, first)).toMatchObject({
             id: second,

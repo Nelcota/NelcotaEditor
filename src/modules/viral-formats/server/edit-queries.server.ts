@@ -73,11 +73,13 @@ export async function listSessionEdits(
     sessionId: string,
 ): Promise<Array<EditView>> {
     const rows = await db
-        .select(EDIT_VIEW_COLUMNS)
+        .selectDistinctOn([edits.videoId], EDIT_VIEW_COLUMNS)
         .from(edits)
         .where(and(eq(edits.userId, userId), eq(edits.sessionId, sessionId)))
-        .orderBy(edits.createdAt)
+        .orderBy(edits.videoId, desc(edits.createdAt), desc(edits.id))
         .limit(MAX_LISTED_EDITS);
 
-    return rows.map(toEditView);
+    return rows
+        .map(toEditView)
+        .toSorted((left, right) => left.createdAt.localeCompare(right.createdAt));
 }

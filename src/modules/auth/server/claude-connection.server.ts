@@ -1,6 +1,11 @@
-import { and, eq, min } from "drizzle-orm";
+import { and, eq, isNull, lte, min, or } from "drizzle-orm";
 import { db } from "#/db/database.server";
-import { oauthAccessToken, oauthConsent, oauthRefreshToken } from "#/modules/auth/auth.schema";
+import {
+    oauthAccessToken,
+    oauthConsent,
+    oauthRefreshToken,
+    user,
+} from "#/modules/auth/auth.schema";
 
 /**
  * When the person first let a Claude in, or null when none is. Consent is stored the moment the
@@ -16,15 +21,21 @@ export async function findClaudeConnectedAt(userId: string): Promise<Date | null
 }
 
 /**
- * Whether the person still lets this client in. Access tokens are JWTs checked without the
- * database, so /api/mcp asks this on every call: disconnecting then takes effect at once instead
- * of when the token expires.
+ * Whether an active account still lets this client in. The JWT is checked without the database,
+ * so /api/mcp checks account status and consent on every call instead of waiting for token expiry.
  */
 export async function hasClaudeConsent(userId: string, clientId: string): Promise<boolean> {
     const rows = await db
         .select({ id: oauthConsent.id })
         .from(oauthConsent)
-        .where(and(eq(oauthConsent.userId, userId), eq(oauthConsent.clientId, clientId)))
+        .innerJoin(user, eq(user.id, oauthConsent.userId))
+        .where(
+            and(
+                eq(oauthConsent.userId, userId),
+                eq(oauthConsent.clientId, clientId),
+                or(isNull(user.banned), eq(user.banned, false), lte(user.banExpires, new Date())),
+            ),
+        )
         .limit(1);
 
     return rows.length > 0;

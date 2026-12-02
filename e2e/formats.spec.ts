@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoAccessibilityViolations } from "./support/accessibility";
 import { createTestAccount, openPage, signUp, useOwnClientAddress } from "./support/accounts";
 
-test("keeps the six portrait covers in a grid that fits the content pane", async ({ page }) => {
+test("keeps the six format covers in a grid that fits the content pane", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await useOwnClientAddress(page);
     await signUp(page, createTestAccount());
@@ -13,6 +13,9 @@ test("keeps the six portrait covers in a grid that fits the content pane", async
     const covers = gallery.locator("img");
     await expect(covers).toHaveCount(6);
     await expect(grid).toHaveCSS("grid-template-columns", /^\S+(?: \S+){5}$/u);
+    await expect(
+        gallery.locator('img[src$="dynamic-gamified-example-poster.webp"]').locator(".."),
+    ).toHaveCSS("aspect-ratio", "16 / 9");
     await expect(covers.last()).toHaveCSS("object-fit", "contain");
     await expect(covers.last()).toBeInViewport({ ratio: 1 });
 
@@ -46,11 +49,16 @@ test("offers Claude connection before editing in Ranking or Tela dividida", asyn
     await expect(splitScreen.getByRole("link", { name: "Conectar o Claude" })).toBeVisible();
 });
 
-const EXAMPLES: ReadonlyArray<{ format: string; file: string; poster?: string }> = [
+const EXAMPLES: ReadonlyArray<{
+    format: string;
+    file: string;
+    poster?: string;
+    frame?: "horizontal";
+}> = [
     { format: "Tela dividida", file: "split-screen-example" },
     { format: "Ranking", file: "hacking-example", poster: "ranking-example" },
     { format: "Contraste", file: "contrast-example" },
-    { format: "Dinâmico gamificado", file: "dynamic-gamified-example" },
+    { format: "Dinâmico gamificado", file: "dynamic-gamified-example", frame: "horizontal" },
     {
         format: "Legenda Dinâmica",
         file: "dynamic-captions-example",
@@ -59,7 +67,7 @@ const EXAMPLES: ReadonlyArray<{ format: string; file: string; poster?: string }>
     { format: "Yap", file: "yap-example" },
 ];
 
-for (const { format, file, poster } of EXAMPLES) {
+for (const { format, file, poster, frame } of EXAMPLES) {
     test(`plays the ${format} example with a Portuguese caption track`, async ({
         page,
         request,
@@ -74,6 +82,11 @@ for (const { format, file, poster } of EXAMPLES) {
         const examplePath = `/viral-formats/${file}`;
         const posterPath = `/viral-formats/${poster ?? file}-poster.webp`;
         const captionsPath = `${examplePath}.vtt`;
+
+        if (frame === "horizontal") {
+            await expect(video).toHaveCSS("aspect-ratio", "16 / 9");
+            await expect(video).toHaveCSS("object-fit", "contain");
+        }
 
         await expect(video).toHaveAttribute("poster", posterPath);
         const posterResponse = await request.get(posterPath);

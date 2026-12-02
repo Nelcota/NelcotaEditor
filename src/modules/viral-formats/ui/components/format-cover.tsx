@@ -60,6 +60,7 @@ export function FormatCover({ format, className, loading = "eager" }: FormatCove
             aria-hidden="true"
             className={cn(
                 "aspect-format-cover w-full overflow-hidden rounded-xl bg-stage",
+                example?.frame === "horizontal" && "aspect-video",
                 className,
             )}
         >

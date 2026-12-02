@@ -70,6 +70,22 @@ export function myEditSessionsQueryOptions() {
     return queryOptions({
         queryKey: [...EDIT_SESSIONS_QUERY_KEY, "list"],
         queryFn: () => listMyEditSessions(),
+        refetchInterval: (query) => {
+            const sessions = query.state.data ?? [];
+
+            if (sessions.some((session) => session.stage === "editing")) {
+                return BUSY_CHECK_MILLISECONDS;
+            }
+
+            if (
+                sessions.some((session) => session.stage === "send" || session.stage === "received")
+            ) {
+                return WAITING_FOR_CLAUDE_MILLISECONDS;
+            }
+
+            return false;
+        },
+        refetchIntervalInBackground: false,
     });
 }
 

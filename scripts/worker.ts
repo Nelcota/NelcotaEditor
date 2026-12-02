@@ -19,6 +19,7 @@ import { startIdleTicketClosing } from "#/modules/support/server/close-idle-tick
 import { startSupportEmailWorker } from "#/modules/support/server/support-email-queue.server";
 import { findVideoById } from "#/modules/video-records/server/video-progress.server";
 import { startEditAssetWorker } from "#/modules/viral-formats/server/process-edit-asset.server";
+import { startInterruptedEditRecovery } from "#/modules/viral-formats/server/recover-interrupted-edits.server";
 import { startEditRenderWorker } from "#/modules/viral-formats/server/run-edit-render.server";
 import { getEnvironment } from "#/shared/server/env.server";
 import { getClipRenderCapacity } from "#/shared/server/clip-render-capacity.server";
@@ -179,6 +180,7 @@ async function startWorker(): Promise<void> {
     await startAuthEmailWorker();
     await startEditRenderWorker();
     await startEditAssetWorker();
+    await startInterruptedEditRecovery();
     logger.info(
         {
             workerConcurrency,
