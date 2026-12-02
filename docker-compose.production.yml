@@ -60,6 +60,10 @@ services:
             DATABASE_URL: postgresql://nelcota_app:${APP_DATABASE_PASSWORD:?}@postgres:5432/nelcota
             BETTER_AUTH_URL: ${BETTER_AUTH_URL:?}
             BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+            HUBLA_PRODUCT_ID: ${HUBLA_PRODUCT_ID:-}
+            HUBLA_WEBHOOK_TOKEN: ${HUBLA_WEBHOOK_TOKEN:-}
+            EDITOR_TRIAL_EMAILS: ${EDITOR_TRIAL_EMAILS:-}
+            EDITOR_TRIAL_EXPIRES_AT: ${EDITOR_TRIAL_EXPIRES_AT:-}
             # Cloudflare sits in front; without it every visitor would share Traefik's address and
             # one sign-in rate limit.
             TRUSTED_PROXY_IP_HEADER: cf-connecting-ip

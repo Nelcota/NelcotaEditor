@@ -1,0 +1,97 @@
+import { Link } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
+import { BrandLogo } from "#/shared/ui/brand-logo";
+import { textLinkClass } from "#/shared/ui/button";
+
+interface AuthEntryLayoutProps {
+    title: string;
+    /** One line under the title, for screens that need to say what happens next. */
+    description?: string;
+    accountLink?: {
+        text: string;
+        label: string;
+        to: "/sign-in" | "/sign-up" | "/forgot-password";
+    };
+    children: ReactNode;
+}
+
+/**
+ * The frame of every way into the app (sign in, sign up, password reset, email confirmation): one
+ * centred column with
+ * the logo, the title, the form and, below a rule, the way to support.
+ */
+export function AuthEntryLayout({
+    title,
+    description,
+    accountLink,
+    children,
+}: AuthEntryLayoutProps): ReactNode {
+    const layout = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        const entry = layout.current;
+        const viewport = window.visualViewport ?? null;
+
+        if (entry === null || viewport === null) {
+            return undefined;
+        }
+
+        const updateKeyboardInset = (): void => {
+            if (viewport.scale !== 1) {
+                entry.style.removeProperty("--auth-keyboard-inset");
+                return;
+            }
+
+            const inset = Math.max(0, window.innerHeight - viewport.height);
+            entry.style.setProperty("--auth-keyboard-inset", `${inset}px`);
+        };
+
+        updateKeyboardInset();
+        viewport.addEventListener("resize", updateKeyboardInset);
+        return () => viewport.removeEventListener("resize", updateKeyboardInset);
+    }, []);
+
+    return (
+        <main
+            ref={layout}
+            className="auth-entry grid min-h-dvh items-start justify-items-center bg-frame px-6 py-6 text-foreground sm:items-center sm:py-10"
+        >
+            <div className="grid w-full max-w-md justify-items-center gap-6 sm:gap-10">
+                <header className="min-w-0">
+                    <BrandLogo className="gap-3 whitespace-normal sm:text-3xl sm:[&>svg]:h-9" />
+                </header>
+                <section
+                    aria-labelledby="auth-entry-title"
+                    className="grid w-full min-w-0 gap-6 sm:gap-8"
+                >
+                    <div className="grid gap-3 text-center">
+                        <h1
+                            id="auth-entry-title"
+                            className="text-center text-title font-extrabold tracking-display text-balance sm:text-display"
+                        >
+                            {title}
+                        </h1>
+                        {description !== undefined && (
+                            <p className="text-pretty text-muted-foreground">{description}</p>
+                        )}
+                    </div>
+                    {children}
+                    {accountLink !== undefined && (
+                        <p className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-muted-foreground">
+                            {accountLink.text}
+                            <Link to={accountLink.to} className={textLinkClass}>
+                                {accountLink.label}
+                            </Link>
+                        </p>
+                    )}
+                </section>
+                <footer className="w-full border-t border-border pt-5 text-center">
+                    <Link to="/contact" className={textLinkClass}>
+                        Fale com o suporte
+                    </Link>
+                </footer>
+            </div>
+        </main>
+    );
+}

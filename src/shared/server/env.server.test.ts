@@ -62,4 +62,26 @@ describe("parseEnvironment", () => {
         expect(() => parseEnvironment(variables)).toThrow(InvalidEnvironmentError);
         expect(() => parseEnvironment(variables)).toThrow(/TURNSTILE_SECRET_KEY/);
     });
+
+    it("normalizes trial emails and resolves the cutoff to an instant", () => {
+        const environment = parseEnvironment({
+            ...BASE_VARIABLES,
+            EDITOR_TRIAL_EMAILS: " ANA@example.com, joao@example.com ",
+            EDITOR_TRIAL_EXPIRES_AT: "2027-01-15T18:00:00-03:00",
+        });
+
+        expect(environment.EDITOR_TRIAL_EMAILS).toEqual(["ana@example.com", "joao@example.com"]);
+        expect(environment.EDITOR_TRIAL_EXPIRES_AT).toBe(Date.parse("2027-01-15T21:00:00Z"));
+    });
+
+    it.each([
+        { EDITOR_TRIAL_EMAILS: "ana@example.com" },
+        { EDITOR_TRIAL_EXPIRES_AT: "2027-01-15T21:00:00Z" },
+        { EDITOR_TRIAL_EMAILS: "ana@example.com", EDITOR_TRIAL_EXPIRES_AT: "2027-01-15T18:00:00" },
+        { EDITOR_TRIAL_EMAILS: "invalid", EDITOR_TRIAL_EXPIRES_AT: "2027-01-15T21:00:00Z" },
+    ])("rejects an incomplete or malformed trial configuration", (trialVariables) => {
+        expect(() => parseEnvironment({ ...BASE_VARIABLES, ...trialVariables })).toThrow(
+            /EDITOR_TRIAL_/,
+        );
+    });
 });

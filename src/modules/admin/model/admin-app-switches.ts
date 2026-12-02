@@ -61,13 +61,12 @@ export const APP_SWITCH_COPY: Readonly<Record<AppSwitchKey, AppSwitchCopy>> = {
         confirmWhenEnabled: false,
     },
     "email-verification": {
-        label: "Confirmação de email no cadastro",
-        description:
-            "Desligado, contas novas entram sem confirmar o email. Qualquer pessoa pode criar conta com um email que não é dela.",
+        label: "Confirmação de email para entrar",
+        description: "Desligada, a confirmação de email deixa de ser exigida no login.",
         confirmation: {
             title: "Dispensar a confirmação de email?",
             description:
-                "Contas criadas enquanto estiver desligado ficam valendo sem confirmação, mesmo depois que você ligar de novo.",
+                "Ao reativar, contas com email pendente terão de confirmar no próximo login.",
             confirmLabel: "Dispensar confirmação",
         },
         confirmWhenEnabled: false,

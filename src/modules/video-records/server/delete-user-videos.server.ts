@@ -7,7 +7,7 @@ import { isVideoWorking } from "#/modules/video-records/model/video-status";
 import { holdUploadOfDeletedVideo } from "#/modules/videos/server/pending-uploads.server";
 import { videos } from "#/modules/video-records/video-records.schema";
 import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
-import { getVideoDirectory } from "#/shared/server/storage.server";
+import { getEditAssetDirectory, getVideoDirectory } from "#/shared/server/storage.server";
 
 export class AccountHasWorkingVideosError extends Error {
     constructor(userId: string) {
@@ -65,6 +65,7 @@ export async function deleteUserAccountRecords(userId: string): Promise<Array<st
                 title: videos.title,
                 status: videos.status,
                 source: videos.source,
+                purpose: videos.purpose,
                 sourcePath: videos.sourcePath,
                 sourceBytes: videos.sourceBytes,
                 requestedClipCount: videos.requestedClipCount,
@@ -116,6 +117,7 @@ export async function deleteAccountWithFiles(userId: string): Promise<boolean> {
     }
 
     await deleteVideoFiles(videoIds);
+    await getFileStorage().deleteFolder(getEditAssetDirectory(userId));
     await deleteAvatarPhotos(userId);
     return true;
 }

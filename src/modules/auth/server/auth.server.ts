@@ -2,7 +2,8 @@ import { betterAuth } from "better-auth";
 import type { User } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { admin } from "better-auth/plugins";
+import { admin, jwt } from "better-auth/plugins";
+import { mcp } from "@better-auth/mcp";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { z } from "zod";
 import { db } from "#/db/database.server";
@@ -23,6 +24,14 @@ import {
     ADMIN_ROLE,
     USER_ROLE,
     account,
+    jwks,
+    oauthAccessToken,
+    oauthClient,
+    oauthClientAssertion,
+    oauthClientResource,
+    oauthConsent,
+    oauthRefreshToken,
+    oauthResource,
     rateLimit,
     session,
     user,
@@ -33,6 +42,12 @@ import {
     recordImpersonationStop,
 } from "#/modules/admin/server/record-admin-action.server";
 import { buildCaptchaPlugins } from "#/modules/auth/server/auth-captcha.server";
+import {
+    CLAUDE_CONNECT_PATH,
+    CLAUDE_CONSENT_PATH,
+    MCP_SCOPES,
+    toMcpResource,
+} from "#/modules/auth/model/mcp-connection";
 import {
     queueExistingAccountEmail,
     queueResetPasswordEmail,
@@ -65,6 +80,38 @@ function readAuthSecret(): string {
 
     return secret;
 }
+
+function readAuthUrl(): string {
+    const authUrl = environment.BETTER_AUTH_URL;
+
+    if (authUrl === undefined) {
+        throw new InvalidEnvironmentError(["BETTER_AUTH_URL"]);
+    }
+
+    return authUrl;
+}
+
+/**
+ * A person's Claude signs in to Editor Oculto through OAuth and gets a token bound to /api/mcp.
+ * Claude registers itself on first connect (claude.ai's "Register automatically"), so registration
+ * is open; each registered client gets only the scopes below, and the person still approves it on
+ * the consent page. Session JWTs are off: they would share the access tokens' signing key.
+ */
+const jwtPlugin = jwt({ disableSettingJwtHeader: true });
+
+/** The audience every MCP access token carries; /api/mcp checks it on each request. */
+export const MCP_RESOURCE = toMcpResource(readAuthUrl());
+
+const mcpPlugin = mcp({
+    loginPage: CLAUDE_CONNECT_PATH,
+    consentPage: CLAUDE_CONSENT_PATH,
+    resource: MCP_RESOURCE,
+    scopes: [...MCP_SCOPES],
+    allowDynamicClientRegistration: true,
+    allowUnauthenticatedClientRegistration: true,
+    clientRegistrationDefaultScopes: [...MCP_SCOPES],
+    clientRegistrationDefaultApplicationType: "infer",
+});
 
 /**
  * Deletes the account in the same transaction as its videos, so a video started meanwhile cannot
@@ -121,32 +168,14 @@ async function trimNameWithinLimit(fields: {
     return { data: { name: trimmedName } };
 }
 
-interface NewUserChanges {
-    name?: string;
-    emailVerified?: boolean;
-}
-
-/**
- * The name is checked first, so a caught bot with a bad name gets the same error as a person.
- * With the email-verification switch off, the account starts confirmed: Better Auth keeps
- * requireEmailVerification, so sign-up still answers the same for a taken email.
- */
+/** The name is checked first, so a caught bot with a bad name gets the same error as a person. */
 async function checkNewUser(
     newUser: { name?: unknown },
     context: { path?: string; body?: unknown } | null,
-): Promise<{ data: NewUserChanges } | undefined> {
+): Promise<{ data: { name: string } } | undefined> {
     const result = await trimNameWithinLimit(newUser);
     rejectHoneypotSignUp(context);
-
-    if (context?.path !== SIGN_UP_PATH) {
-        return result;
-    }
-
-    if ((await isAppSwitchEnabled("email-verification")) === true) {
-        return result;
-    }
-
-    return { data: { ...result?.data, emailVerified: true } };
+    return result;
 }
 
 async function notifyOwnerOfSignUpAttempt(
@@ -177,6 +206,7 @@ function requirePasswordToDeleteUser(body: unknown): void {
 }
 
 const SIGN_UP_PATH = "/sign-up/email";
+const SIGN_IN_PATH = "/sign-in/email";
 const signUpBodySchema = z.object({ name: z.string() });
 
 const signUpResponseSchema = z.object({
@@ -247,7 +277,26 @@ const runBeforeAuthHooks = createAuthMiddleware(async (ctx) => {
         }
     }
 
-    return undefined;
+    if (ctx.path !== SIGN_UP_PATH && ctx.path !== SIGN_IN_PATH) {
+        return undefined;
+    }
+
+    if ((await isAppSwitchEnabled("email-verification")) === true) {
+        return undefined;
+    }
+
+    // Better Auth merges these options into this request's context. Billing can still require
+    // actual ownership of the address because no account is marked verified here.
+    return {
+        context: {
+            context: {
+                options: {
+                    emailAndPassword: { requireEmailVerification: false },
+                    emailVerification: { sendOnSignUp: false },
+                },
+            },
+        },
+    };
 });
 
 const adminPlugin = admin({
@@ -271,6 +320,8 @@ const PATHS_CLOSED_TO_THE_BROWSER = [
         .map((endpoint) => endpoint.path)
         .filter((path) => ADMIN_PATHS_FOR_THE_BROWSER.includes(path) === false),
     "/verify-password",
+    // The JWT plugin's session token route; MCP clients get tokens from /oauth2/token instead.
+    "/token",
 ];
 
 export const auth = betterAuth({
@@ -279,14 +330,28 @@ export const auth = betterAuth({
     secret: readAuthSecret(),
     database: drizzleAdapter(db, {
         provider: "pg",
-        schema: { user, session, account, verification, rateLimit },
+        schema: {
+            user,
+            session,
+            account,
+            verification,
+            rateLimit,
+            jwks,
+            oauthClient,
+            oauthResource,
+            oauthClientResource,
+            oauthRefreshToken,
+            oauthAccessToken,
+            oauthConsent,
+            oauthClientAssertion,
+        },
     }),
     emailAndPassword: {
         enabled: true,
         minPasswordLength: MIN_PASSWORD_LENGTH,
-        // No session until the address is confirmed: a public SaaS cannot have accounts on
-        // emails their owners never saw. Also makes sign-up answer the same for a taken email.
         requireEmailVerification: true,
+        // Keep the generic duplicate response even when the verification switch is off.
+        autoSignIn: false,
         sendResetPassword: queueResetPasswordEmail,
         revokeSessionsOnPasswordReset: true,
         onExistingUserSignUp: notifyOwnerOfSignUpAttempt,
@@ -335,5 +400,11 @@ export const auth = betterAuth({
     // tanstackStartCookies must stay last: it sets the cookies the other plugins produce.
     // The admin plugin comes first: after the captcha spread, TypeScript would lose the fields it
     // adds to the user and session types.
-    plugins: [adminPlugin, ...buildCaptchaPlugins(environment), tanstackStartCookies()],
+    plugins: [
+        adminPlugin,
+        ...buildCaptchaPlugins(environment),
+        jwtPlugin,
+        mcpPlugin,
+        tanstackStartCookies(),
+    ],
 });

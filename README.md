@@ -198,6 +198,40 @@ hostname to Traefik over HTTP (the Dokploy domain has HTTPS off; Cloudflare serv
 certificate). Docker publishes Traefik on 80/443 past ufw, so the `block-direct-web` systemd unit
 drops new connections to those ports in the `DOCKER-USER` chain. Only SSH is open.
 
+### Hubla external membership
+
+In the web service, set `HUBLA_PRODUCT_ID` to the Editor Oculto product ID and
+`HUBLA_WEBHOOK_TOKEN` to the `x-hubla-token` from **Integrations > Automations > Webhook >
+Authentication**.
+Keep the token in the deployment environment. Neither setting goes to the worker. When both
+settings are present, using the editor and its Claude connector requires an active Hubla purchase
+or paid Asaas access. The gallery, previous edits and downloads remain available to their owners.
+New sign-ups must verify their email. If production used the email-verification bypass in the past,
+confirm the ownership of affected accounts before enabling this integration.
+
+Deploy and apply the migrations before configuring Hubla. Add a webhook rule for
+`POST <BETTER_AUTH_URL>/api/webhooks/hubla`, select the Editor Oculto product, and choose
+**Recommended integration** under **How to send your data**. Enable **Invoice payment succeeded**
+(`invoice.payment_succeeded`) and **Invoice refunded** (`invoice.refunded`). The Hubla rule test
+checks HTTP delivery without changing access. Use a controlled checkout and full refund to verify
+access with the same verified email in Editor Oculto.
+
+An approved purchase can arrive before the account exists. The buyer signs in or creates an
+account with the email used at checkout. A full refund revokes access from its own invoice. Other
+valid purchases and existing paid Asaas access still count. Each invoice is recorded once, so a
+late approval cannot restore a refunded purchase.
+
+### Editor Oculto trial access
+
+With the Hubla access requirement enabled, set `EDITOR_TRIAL_EMAILS` in the web service to a
+comma-separated list of the cohort's addresses and `EDITOR_TRIAL_EXPIRES_AT` to the cutoff in ISO
+8601 with a timezone, such as
+`2027-01-15T18:00:00-03:00`. Set both values together. Each participant signs in with their
+listed, verified email. Until the cutoff, they can use the editor and its Claude connector
+without a purchase. Removing an address and redeploying the web service ends
+that account's trial early. Confirm ownership of any legacy account created while email
+verification was bypassed before adding it to the trial.
+
 ## Limits
 
 - Uploads up to 5 GB; videos up to 3 hours.

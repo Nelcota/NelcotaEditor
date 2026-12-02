@@ -1,0 +1,163 @@
+# Plano da v008 (21/11/2026), com o som da v009 (26/11/2026: so destaque faz som) do video "dinamico": roteiro de venda de 77,4 s.
+# Serve de exemplo completo de como o estilo decide cada trecho. Os comentarios trazem os tempos
+# da versao 2; os numeros das chamadas ja estao na linha do tempo final.
+# Uso:  python plano.py <pasta_do_projeto> [pasta_de_dados]
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from motor import *
+iniciar(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
+TROCAR = {"$97": "R$ 97", "R": ""}     # consertos da transcricao usados nas legendas
+
+# S1 gancho 0-4.37 (aberto + aproximacao lenta)
+aproxima(0, 4.467)
+som_em(0.3)
+cartao_foto("s1.jpg", 0.2, 2.25, 122, 150, 151, 200, 0.3, fade=15)
+cartao_foto("s2.jpg", 0.2, 2.25, 293, 150, 151, 200, 0.4, fade=15)
+cartao_foto("s3.jpg", 0.2, 2.25, 464, 150, 151, 200, 0.5, fade=15)
+cartao_foto("s4.jpg", 0.2, 2.25, 635, 150, 151, 200, 0.6, fade=15)
+cartao_foto("s5.jpg", 0.2, 2.25, 806, 150, 151, 200, 0.7, fade=15)
+manuscrito("frente", "ESSES FORAM OS", 0.05, 2.25, 985, 150, 54, fade=15)
+texto("frente", "serif", "formatos", 0.56, 2.25, 1000, 260, anim="revela", fade=15)
+manuscrito("frente", "DE VÍDEOS QUE EU USEI", 1.08, 2.25, 1262, 500, 54, cor=VERDE, fade=15)
+texto("tras", "sans", "vender", 2.02, 4.467, 160, 190, op=0.62, anim="cai", fade=7)
+manuscrito("frente", "MAIS DE", 2.3, 4.467, 990, 160, 54, fade=7)
+texto("frente", "serif", "3 milhões", 2.62, 4.467, 1000, 240, cor=VERDE, anim="sobe", quadros=6, fade=7, som="ding")
+manuscrito("frente", "NUM ÚNICO MÊS", 3.58, 4.467, 1262, 560, 54, fade=7)
+
+# S2 dois cartoes 4.37-8.33
+enquadra(4.467, *A_)
+cartao_video("v_a.mp4", 4.5, 8.7, 40, 24, 464, 560, ("desce", 4.53, 12))
+cartao_video("v_b.mp4", 4.5, 8.7, 576, 24, 464, 560, ("desce", 4.663, 12))
+legendas(4.467, 8.7, trocar=TROCAR)
+
+# S3 palavras grandes 8.33-12.77 (medio)
+enquadra(8.7, *M_)
+palavras_grandes([("a sacada", 8.7, 1), ("que eu uso", 9.107, 0.5), ("aqui é", 9.507, 0.5), ("usar", 9.807, 1), ("formatos virais", 10.047, 1), ("dentro de", 11.187, 1)], 13.133)
+texto("tras", "serif", "narrativa de venda.", 11.847, 13.133, SER, 122, cor=VERDE, anim="revela", fade=8)
+
+# S4 cartao unico 12.77-17.87 (aberto)
+enquadra(13.133, *A_)
+cartao_video("v_c.mp4", 13.167, 17.267, 324, 24, 432, 560, ("fade", 13.217, 10), sai=("esquerda", 16.917, 9))
+legendas(13.133, 16.967, trocar=TROCAR)
+texto("tras", "serif", "muito mais", 16.987, 18.433, 172, 122, anim="sobe", esq=95)
+texto("tras", "serif", "rápido.", 17.627, 18.433, 172, 122, cor=VERDE, anim="sobe", quadros=6, esq=625)
+
+# S5 close + palavra fantasma 17.87-21.43
+enquadra(18.433, *C_)
+fantasma("e eu diminuo", 18.467, 18.947)
+fantasma("muito o tempo", 18.947, 19.567)
+fantasma("entre a", 19.567, 19.867)
+fantasma("pessoa", 19.867, 20.127)
+fantasma("me conhecer", 20.127, 20.547)
+fantasma("e ela comprar", 20.547, 21.407)
+fantasma("de mim", 21.407, 22)
+
+# S6 palavras grandes 21.43-28.50
+enquadra(22, *T_)
+palavras_grandes([("dessa forma", 22, 0.5), ("eu não preciso", 22.587, 1, 104), ("produzir", 23.027, 1), ("conteúdo", 23.547, 1), ("meio e fundo", 23.887, 1)], 25.633)
+texto("tras", "serif", "de funil.", 24.867, 25.633, SER, 126, cor=VERDE, anim="revela")
+enquadra(25.633, *M_)
+palavras_grandes([("pra gerar", 25.633, 0.5), ("conexão,", 26.007, 1), ("aquecer", 26.547, 1), ("o lead,", 27.067, 1), ("pra depois", 27.507, 0.5), ("ele comprar", 28.007, 1)], 29.067)
+texto("tras", "serif", "de mim.", 28.607, 29.067, SER, 126, cor=VERDE, anim="revela", quadros=6, fade=8)
+
+# S7 o mercado 28.50-34.83 (aberto, sem recorte)
+enquadra(29.067, *T_)
+manuscrito("frente", "O QUE O MERCADO FALA:", 29.207, 35.4, 185, 120, 64)
+manuscrito("frente", "QUAIS SÃO OS CONTEÚDOS", 31.367, 35.4, 1000, 110, 74)
+manuscrito("frente", "MEIO E FUNDO DE FUNIL", 32.527, 35.4, 1086, 110, 74, cor=VERDE)
+manuscrito("frente", "PRA PREPARAR ESSA PESSOA", 33.567, 35.4, 1172, 110, 74)
+manuscrito("frente", "PRA COMPRAR DE MIM?", 34.487, 35.4, 1258, 110, 74)
+
+# S8 close 34.83-36.40
+enquadra(35.4, *C_)
+fantasma("totalmente", 35.987, 36.527)
+fantasma("o inverso", 36.527, 36.967)
+
+# S9 36.40-39.97 (aberto)
+enquadra(36.967, *T_)
+palavras_grandes([("a grande verdade", 37.067, 0.5, 98), ("é que eu faço", 37.787, 0.5), ("esse funil", 38.167, 1), ("dentro de", 38.807, 1)], 40.533)
+texto("tras", "serif", "um único vídeo", 39.287, 39.887, SER, 122, cor=VERDE, anim="revela", quadros=6)
+texto("tras", "serif", "1 minuto.", 39.887, 40.533, SER, 122, cor=VERDE, fade=6)
+
+# S10 39.97-41.93 (medio)
+enquadra(40.533, *M_)
+manuscrito("tras", "INCLUSIVE", 40.547, 42.5, 175, 190, 54)
+texto("tras", "serif", "esse formato", 40.907, 42.5, 208, 128, anim="sobe")
+manuscrito("tras", "É UM DELES", 41.647, 42.5, 175, 650, 54, cor=VERDE)
+
+# S11 close 41.93-43.97
+enquadra(42.5, *C_)
+fantasma("exatamente", 42.807, 43.627)
+fantasma("nesse vídeo", 43.627, 44.633)
+
+# S12 funil em lista 43.97-50.67 (aberto)
+enquadra(44.633, *T_)
+palavras_grandes([("prendi", 44.807, 1), ("sua atenção", 45.087, 1)], 46.647)
+texto("tras", "serif", "nos primeiros segundos", 45.627, 46.647, SER, 108, cor=VERDE, anim="revela", fade=8)
+palavras_grandes([("fui preparando", 46.687, 1, 104), ("você", 47.427, 0.5), ("até você", 47.667, 0.5), ("se sentir", 48.467, 1), ("pronto", 48.927, 1), ("e ter", 49.607, 0.5)], 51.117)
+texto("tras", "serif", "desejo", 49.747, 51.117, SER, 130, cor=VERDE, anim="sobe", quadros=6, fade=8)
+manuscrito("frente", "1 -", 44.633, 51.333, 1150, 90, 70, cor=VERDE, fade=8, digita=False, contorno=True)
+manuscrito("frente", "ATENÇÃO", 45.217, 51.333, 1150, 190, 70, cor=VERDE, fade=8, contorno=True)
+manuscrito("frente", "2 -", 44.633, 51.333, 1230, 90, 70, cor=VERDE, fade=8, digita=False, contorno=True)
+manuscrito("frente", "PREPARO", 46.917, 51.333, 1230, 190, 70, cor=VERDE, fade=8, contorno=True)
+manuscrito("frente", "3 -", 44.633, 51.333, 1310, 90, 70, cor=VERDE, fade=8, digita=False, contorno=True)
+manuscrito("frente", "DESEJO", 49.817, 51.333, 1310, 190, 70, cor=VERDE, fade=8, contorno=True)
+
+# S13 oferta 50.67-57.87 (aberto) + close
+enquadra(51.333, *T_)
+texto("frente", "sans", "R$", 52.307, 53.117, 960, 170, op=0.62, anim="revela", fade=5, esq=270)
+texto("frente", "sans", "97", 52.587, 53.117, 960, 170, cor=VERDE, anim="desliza", fade=5, esq=500, som="ding")
+enquadra(53.117, *A_)
+som_em(53.147)
+cartao_foto("s2.jpg")
+cartao_foto("s1.jpg", 53.117, 58.533, 29, 20, 245, 240, 53.147)
+cartao_foto("s2.jpg", 53.117, 58.533, 288, 20, 245, 240, 53.277)
+cartao_foto("s3.jpg", 53.117, 58.533, 547, 20, 245, 240, 53.407)
+cartao_foto("s4.jpg", 53.117, 58.533, 806, 20, 245, 240, 53.537)
+cartao_foto("s5.jpg", 53.117, 58.533, 29, 274, 245, 240, 53.667)
+cartao_foto("s6.jpg", 53.117, 58.533, 288, 274, 245, 240, 53.797)
+cartao_foto("s7.jpg", 53.117, 58.533, 547, 274, 245, 240, 53.927)
+cartao_foto("s8.jpg", 53.117, 58.533, 806, 274, 245, 240, 54.057)
+legendas(53.137, 58.533, trocar=TROCAR)
+enquadra(58.533, *C_)
+fantasma("você", 58.567, 59.027)
+fantasma("com certeza", 59.027, 59.687)
+fantasma("estaria meio", 59.687, 60.407)
+fantasma("balançado", 60.407, 61.047)
+fantasma("pra comprar", 61.047, 61.6)
+
+# S14 CTA 60.93-67.40 (aberto)
+enquadra(61.6, *T_)
+palavras_grandes([("mas eu", 61.647, 0.5), ("não vou", 61.887, 1), ("te vender", 62.167, 1), ("eu vou", 63.147, 0.5), ("liberar", 63.307, 1), ("pra você", 63.747, 1)], 65.547)
+texto("tras", "serif", "totalmente gratuita.", 64.427, 65.547, SER, 112, cor=VERDE, anim="revela")
+palavras_grandes([("é só você", 65.547, 0.5), ("comentar", 65.907, 1)], 66.427)
+manuscrito("frente", "COMENTA AQUI:", 66.407, 68.2, 985, 200, 54, cps=40)
+texto("frente", "serif", "eu quero", 66.407, 68.2, 1000, 250, cor=VERDE, anim="sobe", quadros=6, som="ding")
+manuscrito("frente", "E SALVA ESSE VÍDEO", 67.167, 68.2, 1300, 400, 64, cps=45)
+
+# S15 prova 67.40-72.73 (medio)
+enquadra(68.2, *M_)
+palavras_grandes([("sem muito", 68.44, 0.5), ("argumento,", 68.66, 0.5), ("acabei de", 69.2, 1), ("te provar", 69.62, 1)], 70.42)
+texto("tras", "serif", "viralizar", 70.4, 72.66, 168, 122, dx=-90, anim="sobe", fade=7)
+texto("tras", "serif", "e gerar desejo", 71.2, 72.66, 246, 112, cor=VERDE, dx=40, anim="sobe", quadros=6, fade=7)
+texto("frente", "serif", "no mesmo vídeo.", 72.68, 73.833, 190, 170, cor=VERDE, anim="sobe", quadros=6, som="ding")
+
+# S16 fecho 72.73-76.50 (close)
+enquadra(73.833, *C_)
+fantasma("então eu acho", 73.96, 74.52)
+fantasma("que eu mereço", 74.52, 75.02)
+fantasma("você clicar", 75.02, 75.6)
+fantasma("aqui", 75.6, 75.76)
+fantasma("e me seguir", 75.76, 76.18)
+fantasma("e deixar", 76.18, 76.58)
+fantasma("um like", 76.58, 76.9)
+fantasma("aqui pra mim", 76.9, 77.433)
+
+# faixas em que algo passa atras da pessoa (so elas sao recortadas)
+recorte(0, 18.433)
+recorte(22, 29.067)
+recorte(36.967, 42.5)
+recorte(44.633, 58.533)
+recorte(61.6, 73.833)
+
+finalizar()
