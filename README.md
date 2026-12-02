@@ -200,10 +200,11 @@ drops new connections to those ports in the `DOCKER-USER` chain. Only SSH is ope
 
 ### Deploying an exact commit
 
-Configure the Dokploy Compose service with GitHub as its source. Disable automatic deployments
-and remove the old GitHub push webhook to keep deployments behind the CI checks. Set the GitHub
-Actions variables `DOKPLOY_URL` and `DOKPLOY_COMPOSE_ID`, and the secret `DOKPLOY_API_KEY` with
-access to update the service and read its deployments. The deploy job creates a
+Configure the Dokploy Compose service with GitHub or custom Git as its source. Disable automatic
+deployments and remove the old GitHub push webhook to keep deployments behind the CI checks. Set
+the GitHub Actions variables `DOKPLOY_URL` and `DOKPLOY_COMPOSE_ID`, and the secret
+`DOKPLOY_API_KEY` with access to read and update the service, start deployments, and read their
+status. The deploy job creates a
 `deploy/production/<commit>` tag, pins the service to it, and verifies the deployed SHA. Protect
 the release tag namespace from updates and deletions. Automatic deployment waits for this
 configuration.

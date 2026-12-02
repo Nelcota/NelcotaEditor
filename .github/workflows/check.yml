@@ -153,9 +153,17 @@ jobs:
                       dokploy deployment.allByCompose --get --data-urlencode "composeId=$DOKPLOY_COMPOSE_ID"
                   }
 
+                  source=$(dokploy compose.one --get --data-urlencode "composeId=$DOKPLOY_COMPOSE_ID" \
+                      | jq -er '.sourceType')
+                  case "$source" in
+                      git) ref_field=customGitBranch ;;
+                      github) ref_field=branch ;;
+                      *) echo "The Dokploy Compose source does not support this deployment." >&2; exit 1 ;;
+                  esac
+
                   previous=$(deployments | jq -c 'map(.deploymentId)')
-                  request=$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg tag "$tag" \
-                      '{composeId: $id, branch: $tag, autoDeploy: false}')
+                  request=$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg field "$ref_field" --arg tag "$tag" \
+                      '{composeId: $id, ($field): $tag, autoDeploy: false}')
                   dokploy compose.update -H 'Content-Type: application/json' --data "$request" >/dev/null
                   title="GitHub Actions $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
                   request=$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg title "$title" \
