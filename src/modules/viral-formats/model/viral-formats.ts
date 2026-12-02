@@ -12,6 +12,7 @@ export type FormatAccess = "free" | "subscriber";
 export interface FormatExample {
     videoUrl: string;
     posterUrl: string;
+    frame?: "horizontal";
     /** WebVTT captions of what is said, in Portuguese. */
     captionsUrl: string;
 }
@@ -96,6 +97,7 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
         example: {
             videoUrl: "/viral-formats/dynamic-gamified-example.mp4",
             posterUrl: "/viral-formats/dynamic-gamified-example-poster.webp",
+            frame: "horizontal",
             captionsUrl: "/viral-formats/dynamic-gamified-example.vtt",
         },
     },

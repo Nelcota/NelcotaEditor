@@ -3,6 +3,7 @@ import { useId } from "react";
 import type { ReactNode } from "react";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { FormatCover } from "#/modules/viral-formats/ui/components/format-cover";
+import { cn } from "#/shared/ui/cn";
 
 interface FormatCardProps {
     format: ViralFormat;
@@ -19,7 +20,12 @@ export function FormatCard({ format, onOpen }: FormatCardProps): ReactNode {
     const taglineId = useId();
 
     return (
-        <li className="group relative grid w-44 shrink-0 content-start gap-2.5 transition-[scale] sm:w-52 motion-safe:has-[button:active]:scale-99">
+        <li
+            className={cn(
+                "group relative grid w-44 shrink-0 content-start gap-2.5 transition-[scale] sm:w-52 motion-safe:has-[button:active]:scale-99",
+                format.example?.frame === "horizontal" && "w-64 self-start sm:w-80",
+            )}
+        >
             <FormatCover
                 format={format}
                 loading="lazy"
