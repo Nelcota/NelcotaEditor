@@ -58,7 +58,11 @@ export function FormatCover({ format, className, loading = "eager" }: FormatCove
     return (
         <div
             aria-hidden="true"
-            className={cn("aspect-clip-card w-full rounded-xl bg-stage p-3", className)}
+            className={cn(
+                "aspect-clip-card w-full rounded-xl bg-stage p-3",
+                example?.frame === "horizontal" && "aspect-video",
+                className,
+            )}
         >
             {example !== undefined && (
                 <img
