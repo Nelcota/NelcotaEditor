@@ -27,6 +27,7 @@ import { Route as AppClipsRouteImport } from './routes/_app/clips'
 import { Route as AppClipsGettingStartedRouteImport } from './routes/_app/clips-getting-started'
 import { Route as AppFormatsRouteImport } from './routes/_app/formats'
 import { Route as AppGettingStartedRouteImport } from './routes/_app/getting-started'
+import { Route as AppLessonsRouteImport } from './routes/_app/lessons'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppPreferencesRouteImport } from './routes/_app/preferences'
 import { Route as AppUsageRouteImport } from './routes/_app/usage'
@@ -150,6 +151,11 @@ const AppFormatsRoute = AppFormatsRouteImport.update({
 const AppGettingStartedRoute = AppGettingStartedRouteImport.update({
   id: '/getting-started',
   path: '/getting-started',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLessonsRoute = AppLessonsRouteImport.update({
+  id: '/lessons',
+  path: '/lessons',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOverviewRoute = AppOverviewRouteImport.update({
@@ -350,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/clips-getting-started': typeof AppClipsGettingStartedRoute
   '/formats': typeof AppFormatsRoute
   '/getting-started': typeof AppGettingStartedRoute
+  '/lessons': typeof AppLessonsRoute
   '/overview': typeof AppOverviewRoute
   '/preferences': typeof AppPreferencesRoute
   '/usage': typeof AppUsageRoute
@@ -402,6 +409,7 @@ export interface FileRoutesByTo {
   '/clips-getting-started': typeof AppClipsGettingStartedRoute
   '/formats': typeof AppFormatsRoute
   '/getting-started': typeof AppGettingStartedRoute
+  '/lessons': typeof AppLessonsRoute
   '/overview': typeof AppOverviewRoute
   '/preferences': typeof AppPreferencesRoute
   '/usage': typeof AppUsageRoute
@@ -457,6 +465,7 @@ export interface FileRoutesById {
   '/_app/clips-getting-started': typeof AppClipsGettingStartedRoute
   '/_app/formats': typeof AppFormatsRoute
   '/_app/getting-started': typeof AppGettingStartedRoute
+  '/_app/lessons': typeof AppLessonsRoute
   '/_app/overview': typeof AppOverviewRoute
   '/_app/preferences': typeof AppPreferencesRoute
   '/_app/usage': typeof AppUsageRoute
@@ -514,6 +523,7 @@ export interface FileRouteTypes {
     | '/clips-getting-started'
     | '/formats'
     | '/getting-started'
+    | '/lessons'
     | '/overview'
     | '/preferences'
     | '/usage'
@@ -566,6 +576,7 @@ export interface FileRouteTypes {
     | '/clips-getting-started'
     | '/formats'
     | '/getting-started'
+    | '/lessons'
     | '/overview'
     | '/preferences'
     | '/usage'
@@ -620,6 +631,7 @@ export interface FileRouteTypes {
     | '/_app/clips-getting-started'
     | '/_app/formats'
     | '/_app/getting-started'
+    | '/_app/lessons'
     | '/_app/overview'
     | '/_app/preferences'
     | '/_app/usage'
@@ -813,6 +825,13 @@ declare module '@tanstack/react-router' {
       path: '/getting-started'
       fullPath: '/getting-started'
       preLoaderRoute: typeof AppGettingStartedRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/lessons': {
+      id: '/_app/lessons'
+      path: '/lessons'
+      fullPath: '/lessons'
+      preLoaderRoute: typeof AppLessonsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/overview': {
@@ -1108,6 +1127,7 @@ interface AppRouteChildren {
   AppClipsGettingStartedRoute: typeof AppClipsGettingStartedRoute
   AppFormatsRoute: typeof AppFormatsRoute
   AppGettingStartedRoute: typeof AppGettingStartedRoute
+  AppLessonsRoute: typeof AppLessonsRoute
   AppOverviewRoute: typeof AppOverviewRoute
   AppPreferencesRoute: typeof AppPreferencesRoute
   AppUsageRoute: typeof AppUsageRoute
@@ -1130,6 +1150,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppClipsGettingStartedRoute: AppClipsGettingStartedRoute,
   AppFormatsRoute: AppFormatsRoute,
   AppGettingStartedRoute: AppGettingStartedRoute,
+  AppLessonsRoute: AppLessonsRoute,
   AppOverviewRoute: AppOverviewRoute,
   AppPreferencesRoute: AppPreferencesRoute,
   AppUsageRoute: AppUsageRoute,

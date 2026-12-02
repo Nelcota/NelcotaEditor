@@ -1,3 +1,4 @@
+import BookOpenIcon from "~icons/lucide/book-open";
 import ChartNoAxesColumnIcon from "~icons/lucide/chart-no-axes-column";
 import CircleHelpIcon from "~icons/lucide/circle-help";
 import ClapperboardIcon from "~icons/lucide/clapperboard";
@@ -14,6 +15,7 @@ export type SectionPath =
     | "/getting-started"
     | "/claude"
     | "/formats"
+    | "/lessons"
     | "/edits"
     | "/clips-getting-started"
     | "/clips"
@@ -89,6 +91,12 @@ export const FORMATS_SECTION: NavSection = {
     icon: ClapperboardIcon,
 };
 
+const LESSONS_SECTION: NavSection = {
+    path: "/lessons",
+    label: "Aulas",
+    icon: BookOpenIcon,
+};
+
 export const EDITS_SECTION: NavSection = {
     path: "/edits",
     label: "Minhas edições",
@@ -138,7 +146,13 @@ export const ADMIN_SECTION: NavSection = {
 export const WORK_NAV_GROUPS: ReadonlyArray<NavGroup> = [
     {
         label: "Editor Oculto",
-        sections: [GETTING_STARTED_SECTION, CLAUDE_SECTION, FORMATS_SECTION, EDITS_SECTION],
+        sections: [
+            GETTING_STARTED_SECTION,
+            CLAUDE_SECTION,
+            FORMATS_SECTION,
+            LESSONS_SECTION,
+            EDITS_SECTION,
+        ],
     },
     { label: "Cortes", sections: [CLIPS_GETTING_STARTED_SECTION, CLIPS_SECTION, OVERVIEW_SECTION] },
 ];
