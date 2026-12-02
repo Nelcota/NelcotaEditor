@@ -1,0 +1,83 @@
+{
+    "palavras": "bruto/mont_palavras.json",
+    "saida": "hf/index.html",
+    "video": "assets/montagem.mp4",
+    "duracao": 59.8,
+    "casas": 5,
+    "fim_grade": 46.867,
+    "rodadas": [
+        {
+            "card_entra": 0.07,
+            "numero": 1.0,
+            "casa": 5,
+            "imagem": "assets/cards/c1.png",
+            "rotulo": "Reels B-roll"
+        },
+        {
+            "card_entra": 8.4,
+            "numero": 10.24,
+            "casa": 4,
+            "imagem": "assets/cards/c2.png",
+            "rotulo": "7 s com texto na tela"
+        },
+        {
+            "card_entra": 15.33,
+            "numero": 16.82,
+            "casa": 3,
+            "imagem": "assets/cards/c3.png",
+            "rotulo": "Tela dividida"
+        },
+        {
+            "card_entra": 21.15,
+            "numero": 28.88,
+            "casa": 2,
+            "imagem": "assets/cards/c4.png",
+            "rotulo": "Corte de podcast"
+        },
+        {
+            "card_entra": 30.33,
+            "numero": 31.34,
+            "casa": 1,
+            "imagem": "assets/cards/c5.png",
+            "rotulo": "Takes e narracao"
+        }
+    ],
+    "sem_legenda": [
+        [0, 0.95],
+        [8.3, 10.2],
+        [15.3, 16.1],
+        [21.1, 22.15],
+        [30.3, 31.3]
+    ],
+    "trocas_palavra": {
+        "5º": "Quinto",
+        "4º": "Quarto",
+        "6.": "sexto.",
+        "para": "pra"
+    },
+    "trocas_frase": [
+        ["mas eu vou botar em sexto.", "mas eu botaria _ em sexto."],
+        [
+            "eu quero que eu te manda aí no seu direct.",
+            "“Eu quero” que eu te mando aí no seu direct."
+        ],
+        ["tempo, inclusive", "tempo. Inclusive"],
+        ["tempo, se", "tempo. Se"],
+        ["acesso é", "acesso, é"],
+        ["aqui, “Eu", "aqui: “Eu"]
+    ],
+    "headline": ["Ranking dos formatos que", "viralizam e vendem"],
+    "cta": {
+        "palavra_gatilho": "comentar",
+        "grande": "[EU QUERO]",
+        "pequeno": "(comente e eu te mando no direct)"
+    },
+    "trilha": {
+        "arquivo": "assets/trilha.mp3",
+        "volume": 0.14
+    },
+    "fontes": {
+        "titulo": "assets/fonts/SF-Pro-Display-Bold.otf"
+    },
+    "amarelo": "#fefe04"
+}

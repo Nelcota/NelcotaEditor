@@ -1,4 +1,6 @@
-export type ViralFormatId = "split-screen" | "ranking" | "this-or-that" | "generic" | "hacking";
+import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
+
+export type ViralFormatId = EditFormat | "yap";
 
 export const FORMAT_EXAMPLE_WIDTH = 720;
 export const FORMAT_EXAMPLE_HEIGHT = 1280;
@@ -23,11 +25,6 @@ export interface ViralFormat {
     highlights: ReadonlyArray<string>;
     example?: FormatExample;
 }
-
-const RANKED_TOOLS_VIDEO = {
-    videoUrl: "/viral-formats/hacking-example.mp4",
-    captionsUrl: "/viral-formats/hacking-example.vtt",
-};
 
 export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
     {
@@ -61,8 +58,9 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Bom para listas, dicas e comparativos",
         ],
         example: {
-            ...RANKED_TOOLS_VIDEO,
+            videoUrl: "/viral-formats/hacking-example.mp4",
             posterUrl: "/viral-formats/ranking-example-poster.webp",
+            captionsUrl: "/viral-formats/hacking-example.vtt",
         },
     },
     {
@@ -102,20 +100,21 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
         },
     },
     {
-        id: "hacking",
+        id: "yap",
         access: "free",
-        name: "Hacking",
-        tagline: "Dicas e ferramentas em uma sequência numerada.",
+        name: "Yap",
+        tagline: "Fala direta com textos animados e mudanças de enquadramento.",
         description:
-            "Apresente uma lista de dicas ou ferramentas com números no topo da tela e um destaque visual para cada item.",
+            "Você fala direto para a câmera, enquanto cortes, legendas e elementos gráficos acompanham a conversa.",
         highlights: [
-            "Números mostram o progresso da lista",
-            "Cada ferramenta aparece em destaque quando é citada",
-            "Tema da lista em destaque na tela",
+            "Palavras e frases em destaque na tela",
+            "Cortes e mudanças de enquadramento no ritmo da fala",
+            "Ícones e efeitos sonoros pontuam a explicação",
         ],
         example: {
-            ...RANKED_TOOLS_VIDEO,
-            posterUrl: "/viral-formats/hacking-example-poster.webp",
+            videoUrl: "/viral-formats/yap-example.mp4",
+            posterUrl: "/viral-formats/yap-example-poster.webp",
+            captionsUrl: "/viral-formats/yap-example.vtt",
         },
     },
 ];

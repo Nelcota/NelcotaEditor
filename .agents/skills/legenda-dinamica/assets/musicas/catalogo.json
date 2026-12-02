@@ -1,0 +1,114 @@
+{
+    "_nota": "Faixas instrumentais do banco de músicas da pessoa. 'inicio' e 'fim' = trecho cheio, em segundos da faixa (medido pela energia a cada 2 s). 'lufs' = volume integrado medido. A ordem dentro de cada clima é a ordem de preferência.",
+    "climas": {
+        "motivacional": [
+            {
+                "id": "memory-reboot",
+                "arquivo": "motivacional/memory-reboot.mp3",
+                "titulo": "Memory Reboot",
+                "autor": "VOJ, Narvent",
+                "inicio": 8,
+                "fim": 202,
+                "lufs": -8.3,
+                "energia": "média-alta, constante",
+                "link": "https://www.youtube.com/watch?v=mSMLdxRubPo",
+                "aprovada": true
+            },
+            {
+                "id": "snowfall",
+                "arquivo": "motivacional/snowfall.mp3",
+                "titulo": "Snowfall",
+                "autor": "oneheart, reidenshi",
+                "inicio": 18,
+                "fim": 112,
+                "lufs": -12.7,
+                "energia": "baixa, calma e reflexiva",
+                "link": "https://www.youtube.com/watch?v=LlN8MPS7KQs"
+            }
+        ],
+        "divertido": [
+            {
+                "id": "monkeys-spinning-monkeys",
+                "arquivo": "divertido/monkeys-spinning-monkeys.mp3",
+                "titulo": "Monkeys Spinning Monkeys",
+                "autor": "Kevin MacLeod",
+                "inicio": 0,
+                "fim": 124,
+                "lufs": -17.3,
+                "energia": "leve e brincalhona",
+                "link": "https://www.youtube.com/watch?v=pr42azVZi3o",
+                "credito": "Música: Monkeys Spinning Monkeys - Kevin MacLeod (incompetech.com), licença CC BY 4.0"
+            },
+            {
+                "id": "sneaky-snitch",
+                "arquivo": "divertido/sneaky-snitch.mp3",
+                "titulo": "Sneaky Snitch",
+                "autor": "Kevin MacLeod",
+                "inicio": 0,
+                "fim": 132,
+                "lufs": -17.5,
+                "energia": "travessa, de quem apronta",
+                "link": "https://www.youtube.com/watch?v=Cm0qaXi9THA",
+                "credito": "Música: Sneaky Snitch - Kevin MacLeod (incompetech.com), licença CC BY 4.0"
+            },
+            {
+                "id": "scheming-weasel-faster",
+                "arquivo": "divertido/scheming-weasel-faster.mp3",
+                "titulo": "Scheming Weasel (faster)",
+                "autor": "Kevin MacLeod",
+                "inicio": 0,
+                "fim": 86,
+                "lufs": -24.0,
+                "energia": "rápida, de confusão",
+                "link": "https://www.youtube.com/watch?v=Xi69bI9vKDg",
+                "credito": "Música: Scheming Weasel (faster) - Kevin MacLeod (incompetech.com), licença CC BY 4.0"
+            }
+        ],
+        "suspense": [
+            {
+                "id": "violin",
+                "arquivo": "suspense/violin.mp3",
+                "titulo": "Violin",
+                "autor": "Toneloom",
+                "inicio": 0,
+                "fim": 178,
+                "lufs": -9.9,
+                "energia": "tensa, constante",
+                "link": "https://www.youtube.com/watch?v=7UzCUqsLxGw"
+            }
+        ],
+        "historia": [
+            {
+                "id": "can-you-hear-the-music",
+                "arquivo": "historia/can-you-hear-the-music.mp3",
+                "titulo": "Can You Hear The Music (Oppenheimer)",
+                "autor": "Ludwig Göransson",
+                "inicio": 24,
+                "fim": 102,
+                "lufs": -12.9,
+                "energia": "crescente, grandiosa",
+                "link": "https://www.youtube.com/watch?v=4JZ-o3iAJv4"
+            }
+        ],
+        "rapido": [
+            {
+                "id": "death-of-a-bluebird",
+                "arquivo": "rapido/death-of-a-bluebird.mp3",
+                "titulo": "Death of a Bluebird",
+                "autor": "Rorschach Roy",
+                "inicio": 22,
+                "fim": 58,
+                "lufs": -18.3,
+                "energia": "ritmada, de dica rápida",
+                "link": "https://www.youtube.com/watch?v=AyCCfOYVU3Q"
+            }
+        ]
+    },
+    "reserva": {
+        "suspense": ["historia"],
+        "historia": ["motivacional"],
+        "rapido": ["motivacional"],
+        "divertido": [],
+        "motivacional": []
+    }
+}
