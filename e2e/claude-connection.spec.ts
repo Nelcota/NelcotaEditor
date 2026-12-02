@@ -7,6 +7,7 @@ import { expectNoAccessibilityViolations } from "./support/accessibility";
 import { createTestAccount, openPage, signUp, useOwnClientAddress } from "./support/accounts";
 
 const CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
+const CLAUDE_CALLBACK_HEADING = "Claude callback received";
 const registeredClientSchema = z.object({ client_id: z.string() });
 
 /** What claude.ai does on "Add custom connector": register itself, then send the person here. */
@@ -50,7 +51,7 @@ async function catchClaudeCallbacks(page: Page): Promise<Array<string>> {
         await route.fulfill({
             status: 200,
             contentType: "text/html",
-            body: "<title>Claude</title>",
+            body: `<title>Claude</title><h1>${CLAUDE_CALLBACK_HEADING}</h1>`,
         });
     });
 
@@ -59,9 +60,7 @@ async function catchClaudeCallbacks(page: Page): Promise<Array<string>> {
 
 async function approveClaudeConnection(page: Page): Promise<void> {
     await page.getByRole("button", { name: "Permitir acesso" }).click();
-    await page.waitForURL((url) => `${url.origin}${url.pathname}` === CLAUDE_CALLBACK, {
-        waitUntil: "load",
-    });
+    await expect(page.getByRole("heading", { name: CLAUDE_CALLBACK_HEADING })).toBeVisible();
 }
 
 test("connects Claude after consent and disconnects it from Integrations", async ({
