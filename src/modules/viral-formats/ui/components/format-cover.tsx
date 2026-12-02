@@ -58,7 +58,10 @@ export function FormatCover({ format, className, loading = "eager" }: FormatCove
     return (
         <div
             aria-hidden="true"
-            className={cn("aspect-clip-card w-full rounded-xl bg-stage p-3", className)}
+            className={cn(
+                "aspect-format-cover w-full overflow-hidden rounded-xl bg-stage",
+                className,
+            )}
         >
             {example !== undefined && (
                 <img
@@ -67,7 +70,7 @@ export function FormatCover({ format, className, loading = "eager" }: FormatCove
                     width={FORMAT_EXAMPLE_WIDTH}
                     height={FORMAT_EXAMPLE_HEIGHT}
                     loading={loading}
-                    className="size-full min-h-0 rounded-lg object-cover"
+                    className="size-full min-h-0 object-contain"
                 />
             )}
             {example === undefined && format.id === "ranking" && <RankingCover loading={loading} />}

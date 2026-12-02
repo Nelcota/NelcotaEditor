@@ -10,7 +10,7 @@ interface FormatCardProps {
 }
 
 /**
- * One format in the row: its layout, name and line; the whole card opens it. The button is its own
+ * One format in the gallery: its cover, name and tagline; the whole card opens it. The button is its own
  * layer over the card, named by the visible title, rather than a stretched ::after: Safari makes a
  * button the containing block of its absolute pseudo-elements, which left only the title clickable.
  */
@@ -19,13 +19,13 @@ export function FormatCard({ format, onOpen }: FormatCardProps): ReactNode {
     const taglineId = useId();
 
     return (
-        <li className="group relative grid w-44 shrink-0 content-start gap-2.5 transition-[scale] sm:w-52 motion-safe:has-[button:active]:scale-99">
+        <li className="group relative grid min-w-0 content-start gap-2.5 transition-[scale] motion-safe:has-[button:active]:scale-99">
             <FormatCover
                 format={format}
                 loading="lazy"
                 className="transition-[background-color] group-has-[button:hover]:bg-accent"
             />
-            <div className="grid gap-0.5">
+            <div className="grid gap-0.5 px-1">
                 <p id={nameId} className="font-bold">
                     {format.name}
                 </p>

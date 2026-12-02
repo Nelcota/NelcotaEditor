@@ -152,6 +152,7 @@
     --font-weight-title-strong: 560;
     /* Vertical clip frames in the sign-in showcase. */
     --aspect-clip-card: 9 / 14;
+    --aspect-format-cover: 9 / 16;
     /* Editor Oculto's symbol, 120 by 64. */
     --aspect-brand-mark: 15 / 8;
 }

@@ -110,22 +110,25 @@ export function FormatsScreen({ subscriptionPanel }: { subscriptionPanel: ReactN
                     <Link to="/lessons">Aulas</Link>
                 </Button>
             </header>
-            {isClaudeMissing === true && <ConnectClaudeNotice />}
-            {subscriptionPanel}
-            {featured !== undefined && <FeaturedFormat format={featured} onOpen={setOpenFormat} />}
-            <section aria-labelledby="all-formats" className="grid gap-4">
+            <section
+                aria-labelledby="all-formats"
+                className="@container/gallery grid min-w-0 gap-4"
+            >
                 <h2 id="all-formats" className="flex items-baseline gap-2 text-lg font-bold">
                     Todos os formatos
                     <span className="text-meta font-normal text-muted-foreground">
                         {VIRAL_FORMATS.length} modelos
                     </span>
                 </h2>
-                <ul className="flex gap-4 overflow-x-auto pb-2">
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-5 @lg/gallery:grid-cols-3 @4xl/gallery:grid-cols-6">
                     {VIRAL_FORMATS.map((format) => (
                         <FormatCard key={format.id} format={format} onOpen={setOpenFormat} />
                     ))}
                 </ul>
             </section>
+            {isClaudeMissing === true && <ConnectClaudeNotice />}
+            {subscriptionPanel}
+            {featured !== undefined && <FeaturedFormat format={featured} onOpen={setOpenFormat} />}
             {openFormat !== null && (
                 <FormatDialog
                     format={openFormat}
