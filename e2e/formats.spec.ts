@@ -2,6 +2,29 @@ import { expect, test } from "@playwright/test";
 import { expectNoAccessibilityViolations } from "./support/accessibility";
 import { createTestAccount, openPage, signUp, useOwnClientAddress } from "./support/accounts";
 
+test("keeps the six portrait covers in a grid that fits the content pane", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await useOwnClientAddress(page);
+    await signUp(page, createTestAccount());
+    await openPage(page, "/formats");
+
+    const gallery = page.getByRole("region", { name: /^Todos os formatos/ });
+    const grid = gallery.getByRole("list");
+    const covers = gallery.locator("img");
+    await expect(covers).toHaveCount(6);
+    await expect(grid).toHaveCSS("grid-template-columns", /^\S+(?: \S+){5}$/u);
+    await expect(covers.last()).toHaveCSS("object-fit", "contain");
+    await expect(covers.last()).toBeInViewport({ ratio: 1 });
+
+    await page.setViewportSize({ width: 320, height: 780 });
+    await expect(grid).toHaveCSS("grid-template-columns", /^\S+ \S+$/u);
+    await expect
+        .poll(
+            async () => await grid.evaluate((element) => element.scrollWidth - element.clientWidth),
+        )
+        .toBe(0);
+});
+
 test("offers Claude connection before editing in Ranking or Tela dividida", async ({ page }) => {
     await useOwnClientAddress(page);
     await signUp(page, createTestAccount());
