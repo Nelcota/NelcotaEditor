@@ -201,12 +201,12 @@ async function runEditFixture(task: string, id: string): Promise<void> {
 async function verifyRetryAndDownload(page: Page, editId: string): Promise<void> {
     await expect(page.getByText("Editando", { exact: true })).toBeVisible();
     await runEditFixture("fail-render", editId);
-    await page.reload();
+    await page.reload({ waitUntil: "networkidle" });
     await expect(page.getByText("Precisa de atenção", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Tentar de novo: Contraste de teste" }).click();
     await expect(page.getByText("Editando", { exact: true })).toBeVisible();
     await runEditFixture("retry-render", editId);
-    await page.reload();
+    await page.reload({ waitUntil: "networkidle" });
     await expect(page.getByText("Pronto para baixar", { exact: true })).toBeVisible();
     const [download] = await Promise.all([
         page.waitForEvent("download"),
