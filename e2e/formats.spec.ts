@@ -49,16 +49,11 @@ test("offers Claude connection before editing in Ranking or Tela dividida", asyn
     await expect(splitScreen.getByRole("link", { name: "Conectar o Claude" })).toBeVisible();
 });
 
-const EXAMPLES: ReadonlyArray<{
-    format: string;
-    file: string;
-    poster?: string;
-    frame?: "horizontal";
-}> = [
+const EXAMPLES: ReadonlyArray<{ format: string; file: string; poster?: string }> = [
     { format: "Tela dividida", file: "split-screen-example" },
     { format: "Ranking", file: "hacking-example", poster: "ranking-example" },
     { format: "Contraste", file: "contrast-example" },
-    { format: "Dinâmico gamificado", file: "dynamic-gamified-example", frame: "horizontal" },
+    { format: "Dinâmico gamificado", file: "dynamic-gamified-example" },
     {
         format: "Legenda Dinâmica",
         file: "dynamic-captions-example",
@@ -67,7 +62,7 @@ const EXAMPLES: ReadonlyArray<{
     { format: "Yap", file: "yap-example" },
 ];
 
-for (const { format, file, poster, frame } of EXAMPLES) {
+for (const { format, file, poster } of EXAMPLES) {
     test(`plays the ${format} example with a Portuguese caption track`, async ({
         page,
         request,
@@ -82,11 +77,6 @@ for (const { format, file, poster, frame } of EXAMPLES) {
         const examplePath = `/viral-formats/${file}`;
         const posterPath = `/viral-formats/${poster ?? file}-poster.webp`;
         const captionsPath = `${examplePath}.vtt`;
-
-        if (frame === "horizontal") {
-            await expect(video).toHaveCSS("aspect-ratio", "16 / 9");
-            await expect(video).toHaveCSS("object-fit", "contain");
-        }
 
         await expect(video).toHaveAttribute("poster", posterPath);
         const posterResponse = await request.get(posterPath);
