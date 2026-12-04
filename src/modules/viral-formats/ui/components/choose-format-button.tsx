@@ -1,7 +1,9 @@
 import ArrowRightIcon from "~icons/lucide/arrow-right";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { SUBSCRIPTION_CHECKOUT_URL } from "#/modules/billing/model/subscription-plan";
+import { myEditorAccessQueryOptions } from "#/modules/billing/model/subscription-queries";
 import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
 import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
 import { isEditFormat } from "#/modules/viral-formats/model/edit-status";
@@ -35,6 +37,25 @@ function ConnectFirst({ children }: { children?: ReactNode }): ReactNode {
                         Conectar o Claude
                         <ArrowRightIcon aria-hidden="true" className="size-4" />
                     </Link>
+                </Button>
+                {children}
+            </div>
+        </div>
+    );
+}
+
+function SubscribeFirst({ children }: { children?: ReactNode }): ReactNode {
+    return (
+        <div className="grid gap-3">
+            <p className="text-sm text-muted-foreground">
+                Para editar neste formato, assine o Editor Oculto. Pague com o e-mail desta conta.
+            </p>
+            <div className="flex flex-wrap gap-2">
+                <Button asChild size="lg" className="font-bold">
+                    <a href={SUBSCRIPTION_CHECKOUT_URL}>
+                        Assinar
+                        <ArrowRightIcon aria-hidden="true" className="size-4" />
+                    </a>
                 </Button>
                 {children}
             </div>
@@ -109,9 +130,15 @@ function UnavailableFormat({
 export function ChooseFormatButton(props: ChooseFormatButtonProps): ReactNode {
     const { format, isClaudeConnected, label, children } = props;
     const formatId = format.id;
+    // Until the answer arrives the usual button shows; the server still refuses without access.
+    const { data: hasEditorAccess } = useQuery(myEditorAccessQueryOptions());
 
     if (isEditFormat(formatId) === false) {
         return <UnavailableFormat label={label}>{children}</UnavailableFormat>;
+    }
+
+    if (hasEditorAccess === false) {
+        return <SubscribeFirst>{children}</SubscribeFirst>;
     }
 
     if (isClaudeConnected === false) {
