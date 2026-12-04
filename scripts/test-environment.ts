@@ -35,6 +35,7 @@ export const EXTERNAL_SERVICES_OFF = {
     YOUTUBE_COOKIES_BASE64: "",
     HUBLA_PRODUCT_ID: "",
     HUBLA_WEBHOOK_TOKEN: "",
+    HUBLA_SUBSCRIPTION_PRODUCT_ID: "",
     EDITOR_TRIAL_EMAILS: "",
     EDITOR_TRIAL_EXPIRES_AT: "",
 } as const satisfies Record<string, string>;

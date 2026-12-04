@@ -231,6 +231,13 @@ account with the email used at checkout. A full refund revokes access from its o
 valid purchases and existing paid Asaas access still count. Each invoice is recorded once, so a
 late approval cannot restore a refunded purchase.
 
+The monthly subscription (R$ 49,90) is also sold through Hubla: the subscribe button opens the
+checkout link in `SUBSCRIPTION_CHECKOUT_URL` (`src/modules/billing/model/subscription-plan.ts`).
+Set `HUBLA_SUBSCRIPTION_PRODUCT_ID` to that product's ID and select it in the same webhook rule.
+Each paid invoice, the first one and every renewal, gives access for one month plus the grace
+days, so a canceled or unpaid subscription ends on its own. Asaas still renews and cancels the
+subscriptions opened there before.
+
 ### Editor Oculto trial access
 
 With the Hubla access requirement enabled, set `EDITOR_TRIAL_EMAILS` in the web service to a
