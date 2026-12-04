@@ -1,7 +1,10 @@
 import RotateCwIcon from "~icons/lucide/rotate-cw";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { mySubscriptionQueryOptions } from "#/modules/billing/model/subscription-queries";
+import {
+    myHublaAccessQueryOptions,
+    mySubscriptionQueryOptions,
+} from "#/modules/billing/model/subscription-queries";
 import type { SubscriptionView } from "#/modules/billing/model/subscription-view";
 import { CancelSubscriptionDialog } from "#/modules/billing/ui/components/cancel-subscription-dialog";
 import { SubscribeOffer } from "#/modules/billing/ui/components/subscribe-offer";
@@ -41,9 +44,24 @@ function SubscriberSummary({ subscription }: { subscription: SubscriptionView })
     );
 }
 
+function HublaSubscriberSummary(): ReactNode {
+    return (
+        <div className="grid min-w-0 gap-0.5">
+            <h2 id="subscription" className="font-bold">
+                Você é assinante
+            </h2>
+            <p className="text-sm text-muted-foreground">
+                A cobrança e o cancelamento ficam na Hubla, no e-mail da compra.
+            </p>
+        </div>
+    );
+}
+
 function SubscriptionContent(): ReactNode {
     const subscriptionQuery = useQuery(mySubscriptionQueryOptions());
+    const hublaAccessQuery = useQuery(myHublaAccessQueryOptions());
     const subscription = subscriptionQuery.data;
+    const hasHublaAccess = hublaAccessQuery.data;
 
     if (subscriptionQuery.isError === true && subscription === undefined) {
         return (
@@ -65,6 +83,10 @@ function SubscriptionContent(): ReactNode {
 
     if (subscription !== null && subscription.hasAccess === true) {
         return <SubscriberSummary subscription={subscription} />;
+    }
+
+    if (hasHublaAccess === true) {
+        return <HublaSubscriberSummary />;
     }
 
     return <SubscribeOffer subscription={subscription} />;

@@ -62,6 +62,7 @@ services:
             BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
             HUBLA_PRODUCT_ID: ${HUBLA_PRODUCT_ID:-}
             HUBLA_WEBHOOK_TOKEN: ${HUBLA_WEBHOOK_TOKEN:-}
+            HUBLA_SUBSCRIPTION_PRODUCT_ID: ${HUBLA_SUBSCRIPTION_PRODUCT_ID:-}
             EDITOR_TRIAL_EMAILS: ${EDITOR_TRIAL_EMAILS:-}
             EDITOR_TRIAL_EXPIRES_AT: ${EDITOR_TRIAL_EXPIRES_AT:-}
             # Cloudflare sits in front; without it every visitor would share Traefik's address and

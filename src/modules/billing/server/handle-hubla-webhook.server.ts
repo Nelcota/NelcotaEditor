@@ -27,7 +27,10 @@ async function parseJson(request: Request): Promise<unknown> {
     }
 }
 
-async function processPurchase(request: Request, productId: string): Promise<Response> {
+async function processPurchase(
+    request: Request,
+    productIds: ReadonlyArray<string>,
+): Promise<Response> {
     const body = await parseJson(request);
     const envelope = hublaEnvelopeSchema.safeParse(body);
 
@@ -48,9 +51,10 @@ async function processPurchase(request: Request, productId: string): Promise<Res
     }
 
     const { event } = purchase.data;
-    const { products } = event;
+    const purchasedIds = new Set(event.products.map((product) => product.id));
+    const productId = productIds.find((candidate) => purchasedIds.has(candidate));
 
-    if (products.some((product) => product.id === productId) === true) {
+    if (productId !== undefined) {
         await applyHublaPurchase(purchase.data, productId);
     }
 
@@ -58,7 +62,11 @@ async function processPurchase(request: Request, productId: string): Promise<Res
 }
 
 export async function handleHublaWebhook(request: Request): Promise<Response> {
-    const { HUBLA_WEBHOOK_TOKEN: expectedToken, HUBLA_PRODUCT_ID: productId } = getEnvironment();
+    const {
+        HUBLA_WEBHOOK_TOKEN: expectedToken,
+        HUBLA_PRODUCT_ID: productId,
+        HUBLA_SUBSCRIPTION_PRODUCT_ID: subscriptionProductId,
+    } = getEnvironment();
     const { headers } = request;
 
     if (expectedToken === undefined || productId === undefined) {
@@ -87,5 +95,11 @@ export async function handleHublaWebhook(request: Request): Promise<Response> {
         return new Response(null, { status: HTTP_OK });
     }
 
-    return await processPurchase(request, productId);
+    const productIds = [productId];
+
+    if (subscriptionProductId !== undefined) {
+        productIds.push(subscriptionProductId);
+    }
+
+    return await processPurchase(request, productIds);
 }

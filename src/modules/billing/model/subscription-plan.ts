@@ -1,6 +1,8 @@
 export const SUBSCRIPTION_PRICE_CENTS = 4990;
 export const CENTS_PER_REAL = 100;
 export const SUBSCRIPTION_ITEM_NAME = "Editor Oculto mensal";
+/** Hubla sells the subscription; its webhook grants access to the account with the same email. */
+export const SUBSCRIPTION_CHECKOUT_URL = "https://hub.la/g/y3PkNjrIVMhCxWBcKLf1";
 
 /**
  * pending: the checkout was opened and not paid yet. active: paid and renewing. overdue: a monthly

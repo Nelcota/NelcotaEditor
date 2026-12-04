@@ -85,14 +85,16 @@ const baseEnvironmentSchema = z.object({
         .min(1)
         .transform(resolveDeepSeekModel)
         .default(DEFAULT_DEEPSEEK_MODEL),
-    // Asaas sells the Editor Oculto subscription. Unset: the subscribe button explains it is not
-    // on sale and webhooks are refused. The sandbox URL is the default so a test key never charges.
+    // Asaas sold the Editor Oculto subscription before Hubla; it still renews and cancels the
+    // subscriptions opened there. The sandbox URL is the default so a test key never charges.
     ASAAS_API_URL: z.url().default("https://api-sandbox.asaas.com"),
     ASAAS_API_KEY: optionalTextSchema,
     // The token Asaas sends back in the asaas-access-token header (32 to 255 characters).
     ASAAS_WEBHOOK_TOKEN: optionalTextSchema.pipe(z.string().min(32).max(255).optional()),
     HUBLA_WEBHOOK_TOKEN: optionalTextSchema.pipe(z.string().max(512).optional()),
     HUBLA_PRODUCT_ID: optionalTextSchema.pipe(z.string().max(255).optional()),
+    // The monthly subscription sold through Hubla; its webhook uses the same token.
+    HUBLA_SUBSCRIPTION_PRODUCT_ID: optionalTextSchema.pipe(z.string().max(255).optional()),
     EDITOR_TRIAL_EMAILS: editorTrialEmailsSchema,
     EDITOR_TRIAL_EXPIRES_AT: optionalTextSchema.pipe(
         z.iso.datetime({ offset: true }).transform(Date.parse).pipe(z.number()).optional(),
@@ -197,6 +199,18 @@ const environmentSchema = baseEnvironmentSchema.superRefine((environment, contex
             code: "custom",
             path: ["HUBLA_PRODUCT_ID"],
             message: "Set both HUBLA_PRODUCT_ID and HUBLA_WEBHOOK_TOKEN or neither",
+        });
+    }
+
+    if (
+        environment.HUBLA_SUBSCRIPTION_PRODUCT_ID !== undefined &&
+        environment.HUBLA_PRODUCT_ID === undefined
+    ) {
+        context.addIssue({
+            code: "custom",
+            path: ["HUBLA_SUBSCRIPTION_PRODUCT_ID"],
+            message:
+                "Set HUBLA_PRODUCT_ID and HUBLA_WEBHOOK_TOKEN with HUBLA_SUBSCRIPTION_PRODUCT_ID",
         });
     }
 

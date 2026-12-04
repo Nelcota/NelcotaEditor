@@ -4,7 +4,15 @@ const TICK_MILLISECONDS = 5_000;
 const MILLISECONDS_PER_SECOND = 1_000;
 const PERCENT = 100;
 // Below this the pace is mostly noise (queue wait, download start), so no estimate is shown.
-const MIN_PERCENT_FOR_ESTIMATE = 5;
+export const MIN_PERCENT_FOR_ESTIMATE = 5;
+
+export interface ProcessingTiming {
+    /** Seconds since this run was asked for; null before the first client tick. */
+    elapsedSeconds: number | null;
+    secondsLeft: number | null;
+}
+
+const NO_TIMING: ProcessingTiming = { elapsedSeconds: null, secondsLeft: null };
 
 /** The current time, ticking; null on the server and the first render, so hydration matches. */
 function useNow(): number | null {
@@ -44,26 +52,28 @@ function estimateSecondsLeft(elapsedSeconds: number, progressPercent: number): n
 }
 
 /**
- * Seconds left for the whole video, from how fast this run has gone since it was asked for (not
- * since the video was created: a re-render days later would look like it took days). It counts
- * any time spent waiting in the queue, so it errs on the long side ("cerca de").
+ * How long this run has taken and how long is left, from how fast it has gone since it was asked
+ * for (not since the video was created: a re-render days later would look like it took days). It
+ * counts any time spent waiting in the queue, so the estimate errs on the long side ("cerca de").
  */
-export function useProcessingTimeLeft(
+export function useProcessingTiming(
     processingStartedAt: string | null,
     progressPercent: number,
-): number | null {
+): ProcessingTiming {
     const now = useNow();
 
     // Videos from before the run start was recorded: no honest pace to show.
     if (now === null || processingStartedAt === null) {
-        return null;
+        return NO_TIMING;
     }
 
     const startedAt = new Date(processingStartedAt).getTime();
 
     if (Number.isNaN(startedAt) === true) {
-        return null;
+        return NO_TIMING;
     }
 
-    return estimateSecondsLeft((now - startedAt) / MILLISECONDS_PER_SECOND, progressPercent);
+    const elapsedSeconds = Math.max(0, (now - startedAt) / MILLISECONDS_PER_SECOND);
+
+    return { elapsedSeconds, secondsLeft: estimateSecondsLeft(elapsedSeconds, progressPercent) };
 }

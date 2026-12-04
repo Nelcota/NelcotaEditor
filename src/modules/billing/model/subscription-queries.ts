@@ -1,6 +1,9 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { SubscriptionView } from "#/modules/billing/model/subscription-view";
-import { getMySubscription } from "#/modules/billing/server/subscription-functions";
+import {
+    getMyHublaAccess,
+    getMySubscription,
+} from "#/modules/billing/server/subscription-functions";
 
 const PENDING_POLL_MILLISECONDS = 5_000;
 
@@ -15,6 +18,13 @@ function toPollInterval(subscription: SubscriptionView | null | undefined): numb
     }
 
     return PENDING_POLL_MILLISECONDS;
+}
+
+export function myHublaAccessQueryOptions() {
+    return queryOptions({
+        queryKey: ["billing", "my-hubla-access"],
+        queryFn: ({ signal }) => getMyHublaAccess({ signal }),
+    });
 }
 
 export function mySubscriptionQueryOptions() {
