@@ -46,8 +46,8 @@ from the owner's examples in a grid of two, three or six columns, according to t
 Legenda Dinâmica uses a full-height portrait adapted from its sample video, with large white text
 that illustrates the word-by-word caption style.
 Yap is the last card and uses the owner's direct-to-camera video.
-The dialogs play the examples on demand and offer Portuguese captions. Dinâmico gamificado
-uses a 16:9 cover and player above the details, with the full source frame visible. The dialogs
+The dialogs play the examples on demand and offer Portuguese captions. Every example, Dinâmico
+gamificado included, is a 9:16 video beside the details. The dialogs
 show whether each format is available for editing before prompting anyone to connect Claude. The
 stock photos in gallery captures use the
 [Pexels license](https://www.pexels.com/license/).

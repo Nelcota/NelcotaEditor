@@ -4,7 +4,6 @@ import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { ChooseFormatButton } from "#/modules/viral-formats/ui/components/choose-format-button";
 import { FormatPreview } from "#/modules/viral-formats/ui/components/format-preview";
 import { Button } from "#/shared/ui/button";
-import { cn } from "#/shared/ui/cn";
 import {
     Dialog,
     DialogClose,
@@ -43,14 +42,7 @@ export function FormatDialog({ format, isClaudeConnected, onClose }: FormatDialo
 
     return (
         <Dialog open onOpenChange={closeOnDismiss}>
-            <DialogContent
-                className={cn(
-                    "gap-0 p-0 [--dialog-padding:--spacing(5)]",
-                    format.example?.frame === "horizontal" &&
-                        "sm:max-w-2xl [&>[data-slot=dialog-close]]:bg-popover [&>[data-slot=dialog-close]:hover]:bg-accent",
-                    format.example?.frame !== "horizontal" && "sm:max-w-3xl sm:grid-cols-2",
-                )}
-            >
+            <DialogContent className="gap-0 p-0 [--dialog-padding:--spacing(5)] sm:max-w-3xl sm:grid-cols-2">
                 <FormatPreview format={format} />
                 <div className="grid grid-rows-[1fr_auto] gap-8 p-6 sm:p-8">
                     <div className="grid content-start gap-4">
