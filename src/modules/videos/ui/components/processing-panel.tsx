@@ -3,12 +3,10 @@ import CheckIcon from "~icons/lucide/check";
 import type { VideoStatus } from "#/modules/video-records/model/video-status";
 import type { VideoSummary } from "#/modules/videos/model/video-views";
 import { CancelVideoButton } from "#/modules/videos/ui/components/cancel-video-button";
+import { ProcessingStatus } from "#/modules/videos/ui/components/processing-status";
 import { StageCrewMascot } from "#/modules/videos/ui/components/stage-crew-mascot";
-import { useProcessingTimeLeft } from "#/modules/videos/ui/hooks/use-processing-time-left";
-import { PROCESSING_STEPS, VIDEO_STATUS_LABELS } from "#/modules/videos/model/video-status-labels";
+import { PROCESSING_STEPS } from "#/modules/videos/model/video-status-labels";
 import { cn } from "#/shared/ui/cn";
-import { formatTimeLeft } from "#/shared/ui/format";
-import { Progress } from "#/shared/ui/progress";
 
 type StepState = "done" | "current" | "upcoming";
 
@@ -70,38 +68,6 @@ function StepCrew({ status, state }: StepCrewProps): ReactNode {
     );
 }
 
-function describeStage(video: VideoSummary): string {
-    if (video.status === "queued") {
-        return "Na fila: começa assim que chegar a vez dele.";
-    }
-
-    return `${VIDEO_STATUS_LABELS[video.status]}…`;
-}
-
-function describeProgress(progressPercent: number, secondsLeft: number | null): string {
-    const percent = `${progressPercent}% do total`;
-
-    if (secondsLeft === null) {
-        return percent;
-    }
-
-    return `${percent} · faltam ${formatTimeLeft(secondsLeft)}`;
-}
-
-/** The stage in words and how far the whole video is; the step list below shows who is at work. */
-function StageHeadline({ video }: { video: VideoSummary }) {
-    const secondsLeft = useProcessingTimeLeft(video.processingStartedAt, video.progressPercent);
-
-    return (
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-            <p className="text-xl font-semibold @md:text-2xl">{describeStage(video)}</p>
-            <p className="text-sm text-muted-foreground tabular-nums">
-                {describeProgress(video.progressPercent, secondsLeft)}
-            </p>
-        </div>
-    );
-}
-
 function ProcessingSteps({ status }: { status: VideoStatus }): ReactNode {
     return (
         <ol className="processing-crew grid grid-cols-2 gap-x-3 gap-y-5 @3xl:grid-cols-4 @3xl:gap-x-6">
@@ -124,15 +90,14 @@ function ProcessingSteps({ status }: { status: VideoStatus }): ReactNode {
 }
 
 export function ProcessingPanel({ video }: { video: VideoSummary }): ReactNode {
-    const { status, progressPercent } = video;
+    const { status } = video;
 
     return (
         <section
             aria-label="Processamento do vídeo"
             className="@container grid gap-6 rounded-2xl border bg-popover p-4 sm:p-6"
         >
-            <StageHeadline video={video} />
-            <Progress value={progressPercent} aria-label="Progresso do processamento" />
+            <ProcessingStatus video={video} />
             <ProcessingSteps status={status} />
             <div className="flex flex-col gap-3 @lg:flex-row @lg:items-center @lg:justify-between">
                 <p className="max-w-prose text-sm text-muted-foreground">
