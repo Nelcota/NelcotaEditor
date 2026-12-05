@@ -1,10 +1,16 @@
 import { db } from "#/db/database.server";
 import { asaasWebhookEvents } from "#/modules/billing/billing.schema";
-import { BillingNotConfiguredError } from "#/modules/billing/model/billing-errors";
+import {
+    BillingNotConfiguredError,
+    UnmatchedAsaasEventError,
+} from "#/modules/billing/model/billing-errors";
 import {
     applyAsaasEvent,
     asaasEventSchema,
+    findSubscriptionToStop,
 } from "#/modules/billing/server/apply-asaas-event.server";
+import type { AsaasEvent } from "#/modules/billing/server/apply-asaas-event.server";
+import { deleteAsaasSubscription } from "#/modules/billing/server/asaas-client.server";
 import { hasValidAsaasToken } from "#/modules/billing/server/asaas-webhook-token.server";
 import {
     HTTP_BAD_REQUEST,
@@ -60,18 +66,58 @@ export async function handleAsaasWebhook(request: Request): Promise<Response> {
     }
 
     const event = result.data;
-    await db.transaction(async (transaction) => {
-        const recorded = await transaction
-            .insert(asaasWebhookEvents)
-            .values({ id: event.id, event: event.event })
-            .onConflictDoNothing()
-            .returning({ id: asaasWebhookEvents.id });
 
-        if (recorded.length === 0) {
-            return;
+    if ((await stopReversedSubscription(event)) === false) {
+        return new Response(null, { status: HTTP_SERVICE_UNAVAILABLE });
+    }
+
+    return await recordAndApplyEvent(event);
+}
+
+/**
+ * Runs before the event is recorded, outside the transaction: when Asaas cannot stop the renewal
+ * now, the event is not recorded and its next delivery tries again. A second stop is harmless.
+ */
+async function stopReversedSubscription(event: AsaasEvent): Promise<boolean> {
+    const subscriptionId = findSubscriptionToStop(event);
+
+    if (subscriptionId === null) {
+        return true;
+    }
+
+    try {
+        await deleteAsaasSubscription(subscriptionId);
+        return true;
+    } catch (error) {
+        logger.error({ eventId: event.id, error }, "Asaas renewal not stopped after a reversal");
+        return false;
+    }
+}
+
+async function recordAndApplyEvent(event: AsaasEvent): Promise<Response> {
+    try {
+        await db.transaction(async (transaction) => {
+            const recorded = await transaction
+                .insert(asaasWebhookEvents)
+                .values({ id: event.id, event: event.event })
+                .onConflictDoNothing()
+                .returning({ id: asaasWebhookEvents.id });
+
+            if (recorded.length > 0) {
+                await applyAsaasEvent(transaction, event, new Date());
+            }
+        });
+        return new Response(null, { status: HTTP_OK });
+    } catch (error) {
+        if (error instanceof UnmatchedAsaasEventError) {
+            // The transaction rolls back the event receipt, so Asaas can deliver it again.
+            logger.warn(
+                { eventId: event.id, event: event.event },
+                "Asaas event awaits a subscription",
+            );
+            return new Response(null, { status: HTTP_SERVICE_UNAVAILABLE });
         }
 
-        await applyAsaasEvent(transaction, event, new Date());
-    });
-    return new Response(null, { status: HTTP_OK });
+        throw error;
+    }
 }

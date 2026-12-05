@@ -65,6 +65,9 @@ services:
             TRUSTED_PROXY_IP_HEADER: cf-connecting-ip
             TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?}
             TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?}
+            ASAAS_API_URL: ${ASAAS_API_URL:-https://api.asaas.com}
+            ASAAS_API_KEY: ${ASAAS_API_KEY:?}
+            ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:?}
             STORAGE_DIR: /app/storage
             STORAGE_DRIVER: r2
             R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:?}

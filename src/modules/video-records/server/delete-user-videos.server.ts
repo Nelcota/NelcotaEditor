@@ -1,9 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { ADMIN_ROLE, user } from "#/modules/auth/auth.schema";
 import { LastAdminError } from "#/modules/auth/model/last-admin-error";
 import { deleteAvatarPhotos } from "#/modules/auth/server/avatar-storage.server";
-import { isVideoWorking } from "#/modules/video-records/model/video-status";
+import { isVideoWorking, WORKING_VIDEO_STATUSES } from "#/modules/video-records/model/video-status";
 import { holdUploadOfDeletedVideo } from "#/modules/videos/server/pending-uploads.server";
 import { videos } from "#/modules/video-records/video-records.schema";
 import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
@@ -13,6 +13,33 @@ export class AccountHasWorkingVideosError extends Error {
     constructor(userId: string) {
         super(`Account ${userId} still has videos being processed`);
         this.name = "AccountHasWorkingVideosError";
+    }
+}
+
+function assertAdminCanLeave(admins: ReadonlyArray<{ id: string }>, userId: string): void {
+    if (admins.length <= 1 && admins.some((admin) => admin.id === userId)) {
+        throw new LastAdminError();
+    }
+}
+
+/** Check known blockers before stopping billing; the deletion rechecks under row locks. */
+export async function assertAccountDeletionAllowed(
+    userId: string,
+    database: Pick<typeof db, "select">,
+): Promise<void> {
+    const admins = await database
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.role, ADMIN_ROLE));
+    assertAdminCanLeave(admins, userId);
+    const working = await database
+        .select({ id: videos.id })
+        .from(videos)
+        .where(and(eq(videos.userId, userId), inArray(videos.status, WORKING_VIDEO_STATUSES)))
+        .limit(1);
+
+    if (working.length > 0) {
+        throw new AccountHasWorkingVideosError(userId);
     }
 }
 
@@ -36,17 +63,18 @@ export class AccountHasWorkingVideosError extends Error {
  * @throws {AccountHasWorkingVideosError} When a video is being processed; nothing is deleted.
  * @throws {LastAdminError} When the account is the only admin left; nothing is deleted.
  */
-export async function deleteUserAccountRecords(userId: string): Promise<Array<string> | null> {
-    return db.transaction(async (transaction) => {
+export async function deleteUserAccountRecords(
+    userId: string,
+    database: Pick<typeof db, "transaction"> = db,
+): Promise<Array<string> | null> {
+    return database.transaction(async (transaction) => {
         const admins = await transaction
             .select({ id: user.id })
             .from(user)
             .where(eq(user.role, ADMIN_ROLE))
             .for("update");
 
-        if (admins.length <= 1 && admins.some((admin) => admin.id === userId) === true) {
-            throw new LastAdminError();
-        }
+        assertAdminCanLeave(admins, userId);
 
         const lockedUsers = await transaction
             .select({ id: user.id })
@@ -109,8 +137,11 @@ async function deleteVideoFiles(videoIds: Array<string>): Promise<void> {
  * @throws {AccountHasWorkingVideosError} When a video is being processed; nothing is deleted.
  * @throws {LastAdminError} When the account is the only admin left; nothing is deleted.
  */
-export async function deleteAccountWithFiles(userId: string): Promise<boolean> {
-    const videoIds = await deleteUserAccountRecords(userId);
+export async function deleteAccountWithFiles(
+    userId: string,
+    database: Pick<typeof db, "transaction"> = db,
+): Promise<boolean> {
+    const videoIds = await deleteUserAccountRecords(userId, database);
 
     if (videoIds === null) {
         return false;

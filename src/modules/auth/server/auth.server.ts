@@ -60,10 +60,8 @@ import {
     isHoneypotFilledInRequest,
     rejectHoneypotSignUp,
 } from "#/modules/auth/server/sign-up-honeypot.server";
-import {
-    AccountHasWorkingVideosError,
-    deleteAccountWithFiles,
-} from "#/modules/video-records/server/delete-user-videos.server";
+import { deleteAccountWithSubscription } from "#/modules/billing/server/delete-account-with-subscription.server";
+import { AccountHasWorkingVideosError } from "#/modules/video-records/server/delete-user-videos.server";
 import { getEnvironment, InvalidEnvironmentError } from "#/shared/server/env.server";
 
 const MIN_SECRET_LENGTH = 32;
@@ -119,7 +117,7 @@ const mcpPlugin = mcp({
  */
 async function deleteAccountBeforeBetterAuth(deletedUser: User): Promise<void> {
     try {
-        await deleteAccountWithFiles(deletedUser.id);
+        await deleteAccountWithSubscription(deletedUser.id);
     } catch (error) {
         // Nobody could open the admin panel again. Admins cannot delete each other from the panel,
         // so this is the only way the last one could go.

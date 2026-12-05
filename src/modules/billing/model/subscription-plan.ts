@@ -13,3 +13,8 @@ export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 export const ACCESS_GRACE_DAYS = 3;
 /** How long the Asaas checkout page stays open. */
 export const CHECKOUT_LIFETIME_MINUTES = 60;
+/**
+ * A payment made just before the checkout expires can take a while to show in Asaas's payment
+ * list. Until this passes, an expired checkout with no payment listed is not taken as unpaid.
+ */
+export const CHECKOUT_PAYMENT_LAG_MINUTES = 30;

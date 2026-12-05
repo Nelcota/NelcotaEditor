@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { fromDrizzle } from "pg-boss";
 import type { Db as JobDatabase } from "pg-boss";
 import { db } from "#/db/database.server";
+import { buildVideoStartLockKey } from "#/modules/video-records/server/video-start-lock.server";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -10,8 +11,6 @@ export interface VideoStartScope {
     /** Sends pg-boss jobs inside the same transaction. */
     jobDatabase: JobDatabase;
 }
-
-const VIDEO_START_LOCK_PREFIX = "video-start:";
 
 /**
  * Runs everything that starts processing for one user (limit and quota checks, the insert or reset,
@@ -26,7 +25,7 @@ export async function runVideoStartTransaction<T>(
         throw new RangeError("Cannot start processing for a user without an id");
     }
 
-    const lockKey = `${VIDEO_START_LOCK_PREFIX}${userId}`;
+    const lockKey = buildVideoStartLockKey(userId);
 
     return db.transaction(async (transaction) => {
         // Released by the commit or the rollback, so a failed request never leaves it held.

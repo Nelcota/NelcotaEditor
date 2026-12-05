@@ -1,7 +1,5 @@
-import {
-    AccountHasWorkingVideosError,
-    deleteAccountWithFiles,
-} from "#/modules/video-records/server/delete-user-videos.server";
+import { deleteAccountWithSubscription } from "#/modules/billing/server/delete-account-with-subscription.server";
+import { AccountHasWorkingVideosError } from "#/modules/video-records/server/delete-user-videos.server";
 import { UserFacingError } from "#/shared/server/user-facing-error";
 
 /** The same deletion as a person deleting their own account, with the admin screen's messages. */
@@ -9,7 +7,7 @@ export async function deleteUserAccount(userId: string): Promise<void> {
     let wasDeleted: boolean;
 
     try {
-        wasDeleted = await deleteAccountWithFiles(userId);
+        wasDeleted = await deleteAccountWithSubscription(userId);
     } catch (error) {
         if (error instanceof AccountHasWorkingVideosError) {
             throw new UserFacingError(

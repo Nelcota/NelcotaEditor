@@ -1,17 +1,15 @@
-import { subDays } from "date-fns";
 import { eq } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { subscriptions } from "#/modules/billing/billing.schema";
-import { ACCESS_GRACE_DAYS } from "#/modules/billing/model/subscription-plan";
-import { hasPaidAccess } from "#/modules/billing/model/subscription-view";
+import { findNextChargeDate, hasPaidAccess } from "#/modules/billing/model/subscription-view";
 import type { SubscriptionView } from "#/modules/billing/model/subscription-view";
 
-function toNextChargeOn(paidUntil: Date | null): string | null {
+function toNextChargeOn(paidUntil: Date | null, now: Date): string | null {
     if (paidUntil === null) {
         return null;
     }
 
-    return subDays(paidUntil, ACCESS_GRACE_DAYS).toISOString();
+    return findNextChargeDate(paidUntil, now).toISOString();
 }
 
 export async function findSubscriptionView(userId: string): Promise<SubscriptionView | null> {
@@ -29,12 +27,13 @@ export async function findSubscriptionView(userId: string): Promise<Subscription
     }
 
     const paidUntil = row.paidUntil;
+    const now = new Date();
 
     return {
         status: row.status,
-        hasAccess: hasPaidAccess(paidUntil, new Date()),
+        hasAccess: hasPaidAccess(paidUntil, now),
         paidUntil: paidUntil?.toISOString() ?? null,
-        nextChargeOn: toNextChargeOn(paidUntil),
+        nextChargeOn: toNextChargeOn(paidUntil, now),
         checkoutExpiresAt: row.checkoutExpiresAt.toISOString(),
     };
 }
