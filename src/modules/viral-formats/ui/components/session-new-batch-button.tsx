@@ -1,15 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import type { EditWorkspace } from "#/modules/viral-formats/model/edit-session";
+import type { NewBatchFormat } from "#/modules/viral-formats/model/edit-session";
 import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
 import { createMyEditSession } from "#/modules/viral-formats/server/edit-session-functions";
 import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
 
-export function SessionNewBatchButton({ workspace }: { workspace: EditWorkspace }): ReactNode {
-    const { workspaceId, format } = workspace;
+export function SessionNewBatchButton(props: {
+    workspaceId: string;
+    /** Retired formats keep their older batches but open no new one. */
+    format: NewBatchFormat;
+}): ReactNode {
+    const { workspaceId, format } = props;
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const start = useMutation({

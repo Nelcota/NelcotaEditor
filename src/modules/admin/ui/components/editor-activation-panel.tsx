@@ -49,9 +49,18 @@ export function EditorActivationPanel({
         { label: "Iniciaram um download", value: downloaded },
     ];
     const timings = [
-        { label: "Até o Claude receber o pedido", value: medianTimings.handoffWaitMs },
-        { label: "Na fila de renderização", value: medianTimings.queueWaitMs },
-        { label: "Renderização até salvar o vídeo", value: medianTimings.renderDurationMs },
+        {
+            label: "Até o Claude receber o pedido, só lotes",
+            value: medianTimings.handoffWaitMs,
+        },
+        {
+            label: "Na fila, com tentativas que falharam",
+            value: medianTimings.queueWaitMs,
+        },
+        {
+            label: "Renderização que deu certo",
+            value: medianTimings.renderDurationMs,
+        },
     ];
 
     return (

@@ -20,6 +20,7 @@ import {
     MAX_QUEUED_SESSIONS_FOR_CLAUDE,
     MAX_SESSION_NOTES,
     MAX_SESSION_VIDEOS,
+    UNUSABLE_VIDEO_STATUSES,
     toEditSessionTitle,
     toFormatName,
 } from "#/modules/viral-formats/model/edit-session";
@@ -45,9 +46,6 @@ import {
     editSessions,
     edits,
 } from "#/modules/viral-formats/viral-formats.schema";
-
-/** A raw video that failed never gets a transcript, so it can never be edited. */
-const UNUSABLE_VIDEO_STATUSES = ["failed", "cancelled"] as const;
 
 /** The videos module serves the frame to its owner; null until the worker took one. */
 function toThumbnailUrl(videoId: string, thumbnailPath: string | null): string | null {
@@ -356,7 +354,8 @@ async function listFormatNotes(userId: string, batch: SessionRow): Promise<Array
 }
 
 /**
- * A queued batch still has work for Claude while one of its usable videos has no edit from it.
+ * A queued batch still has work for Claude while one of its usable videos has no edit from it
+ * that has not failed: a plan that fails to render goes back to Claude to be corrected.
  * Batches Claude finished leave the queue, so they never hold its few places.
  */
 function hasVideoLeftToEdit(): SQL {
@@ -364,7 +363,11 @@ function hasVideoLeftToEdit(): SQL {
         .select({ found: sql`1` })
         .from(edits)
         .where(
-            and(eq(edits.sessionId, editSessions.id), eq(edits.videoId, editSessionVideos.videoId)),
+            and(
+                eq(edits.sessionId, editSessions.id),
+                eq(edits.videoId, editSessionVideos.videoId),
+                ne(edits.status, "failed"),
+            ),
         );
 
     return exists(
@@ -384,7 +387,7 @@ function hasVideoLeftToEdit(): SQL {
 
 /**
  * The person's batches with videos left to edit, oldest first, each with its adjustments and
- * its usable videos. A video counts as edited once an edit of it came from the batch.
+ * its usable videos. A video counts as edited once an edit of it from the batch has not failed.
  */
 export async function listQueuedEditSessions(userId: string): Promise<Array<QueuedEditSession>> {
     const rows = await db
@@ -418,7 +421,11 @@ export async function listQueuedEditSessions(userId: string): Promise<Array<Queu
     return sessions
         .filter((session) => session !== null)
         .map((session) => {
-            const editedVideoIds = new Set(session.edits.map((edit) => edit.videoId));
+            const editedVideoIds = new Set(
+                session.edits
+                    .filter((edit) => edit.status !== "failed")
+                    .map((edit) => edit.videoId),
+            );
 
             return {
                 sessionId: session.id,

@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { fromDrizzle } from "pg-boss";
 import { sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
@@ -8,6 +8,7 @@ import type { ContrastPlan } from "#/modules/viral-formats/model/contrast-plan";
 import type { DynamicCaptionsPlan } from "#/modules/viral-formats/model/dynamic-captions-plan";
 import { InvalidEditPlanError } from "#/modules/viral-formats/model/edit-errors";
 import { EDIT_SESSION_REQUEST_LABEL } from "#/modules/viral-formats/model/edit-session";
+import type { EditStatus } from "#/modules/viral-formats/model/edit-status";
 import type { GamifiedPlan } from "#/modules/viral-formats/model/gamified-plan";
 import type { HackingPlan } from "#/modules/viral-formats/model/hacking-plan";
 import { measureCutSeconds } from "#/modules/viral-formats/model/presenter-plan";
@@ -16,6 +17,7 @@ import type { RankingPlan } from "#/modules/viral-formats/model/ranking-plan";
 import { listSplitScreenSourceIds } from "#/modules/viral-formats/model/split-screen-plan";
 import type { SplitScreenPlan } from "#/modules/viral-formats/model/split-screen-plan";
 import { assertFormatAvailable } from "#/modules/viral-formats/server/assert-format-available.server";
+import { assertStorageRoomLeft } from "#/modules/viral-formats/server/assert-storage-room-left.server";
 import { enqueueEditRender } from "#/modules/viral-formats/server/edit-render-queue.server";
 import {
     editFormatAssets,
@@ -109,12 +111,15 @@ function assertExamplesInside(plan: SplitScreenPlan, planVideos: Map<string, Pla
     }
 }
 
-/** A batch lock serializes repeated requests for the same queued video. */
+/**
+ * A batch lock serializes repeated requests for the same queued video. Only an edit still in the
+ * queue or rendering is reused: a finished or failed one makes room for a new plan.
+ */
 async function findQueuedSessionEdit(
     transaction: Transaction,
     userId: string,
     request: FormatEditRequest,
-): Promise<string | null> {
+): Promise<QueuedFormatEdit | null> {
     const { format, plan } = request;
     const { sessionId, videoId } = plan;
 
@@ -154,7 +159,7 @@ async function findQueuedSessionEdit(
     }
 
     const [existing] = await transaction
-        .select({ id: edits.id })
+        .select({ id: edits.id, status: edits.status })
         .from(edits)
         .where(
             and(
@@ -162,12 +167,17 @@ async function findQueuedSessionEdit(
                 eq(edits.sessionId, sessionId),
                 eq(edits.videoId, videoId),
                 eq(edits.format, format),
-                ne(edits.status, "failed"),
+                inArray(edits.status, ["queued", "rendering"]),
             ),
         )
+        .orderBy(desc(edits.createdAt))
         .limit(1);
 
-    return existing?.id ?? null;
+    if (existing === undefined) {
+        return null;
+    }
+
+    return { editId: existing.id, status: existing.status, isNewPlan: false };
 }
 
 async function assertVisualAssets(userId: string, request: FormatEditRequest): Promise<void> {
@@ -239,24 +249,38 @@ async function assertPlanReady(userId: string, request: FormatEditRequest): Prom
     }
 }
 
+/** isNewPlan is false when an edit of the video was already in progress and the plan was unused. */
+export interface QueuedFormatEdit {
+    editId: string;
+    status: EditStatus;
+    isNewPlan: boolean;
+}
+
 export async function createFormatEdit(
     userId: string,
     request: FormatEditRequest,
-): Promise<string> {
+): Promise<QueuedFormatEdit> {
     const { format, plan } = request;
 
     if (userId.trim().length === 0) {
         throw new RangeError("An edit needs the signed-in person's id");
     }
 
+    if (format === "hacking" && plan.sessionId === undefined) {
+        throw new InvalidEditPlanError(
+            "Hacking no longer takes new edits. Use create_ranking_edit for a ranked list.",
+        );
+    }
+
     await assertFormatAvailable(userId, format);
     await Promise.all([assertPlanReady(userId, request), assertVisualAssets(userId, request)]);
+    await assertStorageRoomLeft(userId);
 
     return await db.transaction(async (transaction) => {
-        const existingId = await findQueuedSessionEdit(transaction, userId, request);
+        const existing = await findQueuedSessionEdit(transaction, userId, request);
 
-        if (existingId !== null) {
-            return existingId;
+        if (existing !== null) {
+            return existing;
         }
 
         const inserted = await transaction
@@ -277,6 +301,6 @@ export async function createFormatEdit(
         }
 
         await enqueueEditRender(editId, fromDrizzle(transaction, sql));
-        return editId;
+        return { editId, status: "queued", isNewPlan: true };
     });
 }

@@ -94,9 +94,26 @@ export function EditSessionScreen(props: EditSessionScreenProps): ReactNode {
         );
     }
 
-    if (session === undefined || session === null) {
+    // The loader answers a missing batch with the 404 page; null here means it went while open.
+    if (session === null) {
+        return <SessionGone />;
+    }
+
+    if (session === undefined) {
         return <Skeleton className="h-96 w-full rounded-2xl" />;
     }
 
     return <SessionLoaded key={session.id} {...props} session={session} />;
+}
+
+function SessionGone(): ReactNode {
+    return (
+        <div className="grid justify-items-start gap-3">
+            <h1 className="text-title font-extrabold tracking-tight">Edição não encontrada</h1>
+            <p className="text-muted-foreground">Esta edição foi excluída.</p>
+            <Button asChild variant="secondary" className="min-h-11">
+                <Link to="/edits">Ver minhas edições</Link>
+            </Button>
+        </div>
+    );
 }

@@ -1,5 +1,4 @@
 import { mkdir, rm } from "node:fs/promises";
-import path from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { storeProcessedVideoFile } from "#/modules/processing/server/store-processed-video-file.server";
@@ -38,7 +37,8 @@ import { renderSplitScreen } from "#/modules/viral-formats/server/render-split-s
 import { renderYap } from "#/modules/viral-formats/server/render-yap.server";
 import type { Edit } from "#/modules/viral-formats/viral-formats.schema";
 import { edits, editSessions } from "#/modules/viral-formats/viral-formats.schema";
-import { getEnvironment } from "#/shared/server/env.server";
+import { assertStorageRoomLeft } from "#/modules/viral-formats/server/assert-storage-room-left.server";
+import { resolveEditWorkspace } from "#/modules/viral-formats/server/edit-workspace.server";
 import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
 import { getJobQueue } from "#/shared/server/job-queue.server";
 import { logger, withLogContext } from "#/shared/server/logger.server";
@@ -47,7 +47,6 @@ import { logger, withLogContext } from "#/shared/server/logger.server";
 const RENDER_FAILED_MESSAGE = "Não foi possível montar o vídeo.";
 const STANDALONE_RENDER_FAILED_MESSAGE = `${RENDER_FAILED_MESSAGE} Peça ao Claude para tentar de novo.`;
 const RENDER_TIMEOUT_MS = 2 * 60 * 60 * 1000;
-const EDITS_WORK_FOLDER = "edits";
 
 /** Takes the edit only while it waits, so a second delivery of the job renders nothing twice. */
 async function claimEdit(editId: string, attempt: number): Promise<Edit | null> {
@@ -259,43 +258,49 @@ async function readEditTimings(edit: Edit, finishedAt: Date): Promise<EditTiming
 }
 
 async function runClaimedEdit(edit: Edit, jobSignal: AbortSignal): Promise<void> {
-    // A retry can start after the status changes while the previous attempt still cleans up.
-    const workDirectory = path.join(
-        getEnvironment().WORK_DIR,
-        EDITS_WORK_FOLDER,
-        `${edit.id}-${edit.renderAttempt}`,
-    );
+    const workDirectory = resolveEditWorkspace(edit.id, edit.renderAttempt);
     const startedAt = performance.now();
     try {
+        await assertStorageRoomLeft(edit.userId);
         await mkdir(workDirectory, { recursive: true });
         const signal = AbortSignal.any([jobSignal, AbortSignal.timeout(RENDER_TIMEOUT_MS)]);
         await renderAndStore(edit, workDirectory, signal);
         logger.info({ durationMs: Math.round(performance.now() - startedAt) }, "Edit rendered");
     } catch (error) {
+        // The worker is stopping (a deploy) or lost the job: recovery starts this attempt again.
+        if (jobSignal.aborted === true) {
+            logger.warn({ error }, "Edit render interrupted");
+            return;
+        }
+
         logger.error({ error }, "Edit render failed");
-        let errorMessage = RENDER_FAILED_MESSAGE;
-
-        if (edit.sessionId === null) {
-            errorMessage = STANDALONE_RENDER_FAILED_MESSAGE;
-        }
-
-        if (error instanceof UserFacingError) {
-            errorMessage = error.message;
-        }
-
-        await db
-            .update(edits)
-            .set({ status: "failed", errorMessage })
-            .where(
-                and(
-                    eq(edits.id, edit.id),
-                    eq(edits.renderAttempt, edit.renderAttempt),
-                    eq(edits.status, "rendering"),
-                ),
-            );
+        await recordRenderFailure(edit, error);
     } finally {
         await rm(workDirectory, { recursive: true, force: true });
     }
+}
+
+async function recordRenderFailure(edit: Edit, error: unknown): Promise<void> {
+    let errorMessage = RENDER_FAILED_MESSAGE;
+
+    if (edit.sessionId === null) {
+        errorMessage = STANDALONE_RENDER_FAILED_MESSAGE;
+    }
+
+    if (error instanceof UserFacingError) {
+        errorMessage = error.message;
+    }
+
+    await db
+        .update(edits)
+        .set({ status: "failed", errorMessage })
+        .where(
+            and(
+                eq(edits.id, edit.id),
+                eq(edits.renderAttempt, edit.renderAttempt),
+                eq(edits.status, "rendering"),
+            ),
+        );
 }
 
 /** One render job: a failure is recorded on the edit, so the job itself completes. */

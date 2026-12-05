@@ -4,7 +4,7 @@ import { db } from "#/db/database.server";
 import { UserFacingError } from "#/shared/server/user-facing-error";
 
 const lockRowSchema = z.object({ acquired: z.boolean() });
-type BillingDatabase = Pick<typeof db, "select" | "insert" | "update" | "transaction">;
+type BillingDatabase = Pick<typeof db, "select" | "insert" | "update" | "transaction" | "execute">;
 
 /** Serializes provider mutations across replicas without holding a database transaction open. */
 export async function withSubscriptionChange<Result>(

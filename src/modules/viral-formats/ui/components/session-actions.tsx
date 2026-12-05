@@ -3,6 +3,7 @@ import { SessionNewBatchButton } from "#/modules/viral-formats/ui/components/ses
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { EditWorkspace, SessionNote } from "#/modules/viral-formats/model/edit-session";
+import { isNewBatchFormat } from "#/modules/viral-formats/model/edit-session";
 import { SessionFormatAssets } from "#/modules/viral-formats/ui/components/session-format-assets";
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
 import { SessionRequestForm } from "#/modules/viral-formats/ui/components/session-request-form";
@@ -62,8 +63,11 @@ function QueuedForClaude({
     );
 }
 
+/** A failed edit sends its video back to Claude, so it counts as not edited yet. */
 function canSendMoreVideos(session: EditWorkspace): boolean {
-    const editedVideoIds = new Set(session.edits.map((edit) => edit.videoId));
+    const editedVideoIds = new Set(
+        session.edits.filter((edit) => edit.status !== "failed").map((edit) => edit.videoId),
+    );
     return session.videos.some(
         (video) => video.hasFailed === false && editedVideoIds.has(video.id) === false,
     );
@@ -122,7 +126,9 @@ export function SessionActions({
                     <SessionAdjustments notes={session.formatNotes} />
                 </div>
             )}
-            {isQueued && <SessionNewBatchButton workspace={session} />}
+            {isQueued && isNewBatchFormat(session.format) && (
+                <SessionNewBatchButton workspaceId={session.workspaceId} format={session.format} />
+            )}
             {isQueued === false && (
                 <SessionRequestForm
                     session={session}
