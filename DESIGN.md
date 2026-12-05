@@ -32,10 +32,10 @@ breadcrumb and for screen readers only. Light stays available through the toggle
 ## Format previews
 
 The featured format, gallery cards and format dialogs share the same stills. The covers use frames
-from the owner's examples. Ranking and Hacking share the video about ranking editing tools, with
-separate covers.
-Their dialogs play the full vertical videos on demand and offer Portuguese captions. The dialogs
-show whether each format is available for editing before prompting anyone to connect Claude. The
+from the owner's examples. Yap is the last gallery card and uses the owner's direct-to-camera video.
+The dialogs play the examples on demand and offer Portuguese captions. Dinâmico gamificado uses a
+wide 16:9 cover and a 16:9 player above the format details. Playback preserves the entire source
+frame. The dialogs show whether each format is available for editing before prompting anyone to connect Claude. The
 stock photos in gallery captures use the
 [Pexels license](https://www.pexels.com/license/).
 

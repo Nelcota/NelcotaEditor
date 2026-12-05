@@ -5,10 +5,10 @@ import {
 } from "#/modules/viral-formats/model/viral-formats";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { FormatCover } from "#/modules/viral-formats/ui/components/format-cover";
+import { cn } from "#/shared/ui/cn";
 
 /**
- * The dialog's left half: a real edit in the format when there is one, played on demand (the file
- * loads only on play), otherwise the format's still cover.
+ * The dialog preview loads the video on demand when there is an example.
  */
 export function FormatPreview({ format }: { format: ViralFormat }): ReactNode {
     const example = format.example;
@@ -32,7 +32,12 @@ export function FormatPreview({ format }: { format: ViralFormat }): ReactNode {
             playsInline
             preload="none"
             aria-label={`Exemplo de vídeo no formato ${format.name}`}
-            className="aspect-clip-card h-auto w-full bg-stage object-contain sm:aspect-auto sm:h-full sm:min-h-96"
+            className={cn(
+                "h-auto w-full bg-stage object-contain",
+                example.frame === "horizontal" && "aspect-video",
+                example.frame !== "horizontal" &&
+                    "aspect-clip-card sm:aspect-auto sm:h-full sm:min-h-96",
+            )}
         >
             <track kind="captions" src={example.captionsUrl} srcLang="pt-BR" label="Português" />
         </video>
