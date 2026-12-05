@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { SUBSCRIPTION_CHECKOUT_URL } from "#/modules/billing/model/subscription-plan";
 import { myEditorAccessQueryOptions } from "#/modules/billing/model/subscription-queries";
 import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
-import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
-import { isEditFormat } from "#/modules/viral-formats/model/edit-status";
+import type { NewBatchFormat } from "#/modules/viral-formats/model/edit-session";
+import { isNewBatchFormat } from "#/modules/viral-formats/model/edit-session";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { openMyEditWorkspace } from "#/modules/viral-formats/server/edit-session-functions";
 import { Button } from "#/shared/ui/button";
@@ -65,7 +65,7 @@ function SubscribeFirst({ children }: { children?: ReactNode }): ReactNode {
 
 /** Choosing a format opens its workspace. */
 function OpenSessionButton(props: {
-    format: EditFormat;
+    format: NewBatchFormat;
     label: string;
     children?: ReactNode;
 }): ReactNode {
@@ -133,7 +133,7 @@ export function ChooseFormatButton(props: ChooseFormatButtonProps): ReactNode {
     // Until the answer arrives the usual button shows; the server still refuses without access.
     const { data: hasEditorAccess } = useQuery(myEditorAccessQueryOptions());
 
-    if (isEditFormat(formatId) === false) {
+    if (isNewBatchFormat(formatId) === false) {
         return <UnavailableFormat label={label}>{children}</UnavailableFormat>;
     }
 

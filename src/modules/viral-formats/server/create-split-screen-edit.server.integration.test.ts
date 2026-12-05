@@ -36,6 +36,7 @@ async function createReadyVideo(userId: string, hasTranscript: boolean): Promise
         requestedClipCount: 1,
         status: "done",
         sourcePath: `videos/${videoId}/source.mp4`,
+        sourceBytes: 1_000,
         durationSeconds: 30,
     });
 
@@ -65,7 +66,8 @@ function buildPlan(videoId: string, exampleId: string, lastTakeEnd: number = 10)
 }
 
 async function createSplitScreenEdit(userId: string, plan: SplitScreenPlan): Promise<string> {
-    return await createFormatEdit(userId, { format: "split-screen", plan });
+    const { editId } = await createFormatEdit(userId, { format: "split-screen", plan });
+    return editId;
 }
 
 afterAll(async () => {

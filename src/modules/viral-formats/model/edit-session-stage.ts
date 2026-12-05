@@ -19,22 +19,29 @@ export function toEditSessionStage(input: {
     claudeReceivedAt: Date | null;
     videos: ReadonlyArray<VideoProgress>;
 }): EditSessionStage {
-    const { status, claudeReceivedAt, videos } = input;
+    const { status, claudeReceivedAt } = input;
+    // A raw video that failed can never be edited, so it does not hold the batch back.
+    const videos = input.videos.filter((video) => video.hasFailed === false);
 
     if (status === "collecting") {
         return "draft";
     }
 
-    if (videos.some((video) => video.hasFailed || video.editStatus === "failed")) {
+    if (videos.length === 0) {
         return "attention";
     }
 
-    if (videos.length > 0 && videos.every((video) => video.editStatus === "done")) {
-        return "ready";
-    }
-
+    // Edits still running come first, so the batch keeps refreshing until they finish.
     if (videos.some((video) => video.editStatus === "queued" || video.editStatus === "rendering")) {
         return "editing";
+    }
+
+    if (videos.some((video) => video.editStatus === "failed")) {
+        return "attention";
+    }
+
+    if (videos.every((video) => video.editStatus === "done")) {
+        return "ready";
     }
 
     if (claudeReceivedAt !== null || videos.some((video) => video.editStatus === "done")) {

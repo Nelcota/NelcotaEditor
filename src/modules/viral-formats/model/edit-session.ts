@@ -21,6 +21,12 @@ export const EDIT_SESSION_REQUEST_LABEL = "Preparar pedido para o Claude";
 
 /** One batch is one sitting for Claude; more videos go in another edit. */
 export const MAX_SESSION_VIDEOS = 20;
+/** Raw videos in these statuses can never be edited. */
+export const UNUSABLE_VIDEO_STATUSES = [
+    "failed",
+    "cancelled",
+] as const satisfies ReadonlyArray<VideoStatus>;
+export const EMPTY_SESSION_MESSAGE = "Adicione pelo menos um vídeo para preparar o pedido.";
 export const MAX_SESSION_NOTE_LENGTH = 1000;
 /** Enough room to steer a batch; a longer back and forth belongs in Claude itself. */
 export const MAX_SESSION_NOTES = 30;
@@ -56,7 +62,15 @@ export const editWorkspaceInputSchema = editSessionIdInputSchema.extend({
     batchId: z.uuid().optional(),
 });
 
-export const createEditSessionInputSchema = z.object({ format: z.enum(EDIT_FORMATS) });
+/** Hacking left the gallery: its older batches stay editable, but no new one is opened. */
+const newBatchFormatSchema = z.enum(EDIT_FORMATS).exclude(["hacking"]);
+export type NewBatchFormat = z.infer<typeof newBatchFormatSchema>;
+
+export function isNewBatchFormat(format: string): format is NewBatchFormat {
+    return newBatchFormatSchema.safeParse(format).success;
+}
+
+export const createEditSessionInputSchema = z.object({ format: newBatchFormatSchema });
 
 export const sessionVideoInputSchema = z.object({ sessionId: z.uuid(), videoId: z.uuid() });
 

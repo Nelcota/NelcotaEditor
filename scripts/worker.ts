@@ -20,6 +20,7 @@ import { startSupportEmailWorker } from "#/modules/support/server/support-email-
 import { findVideoById } from "#/modules/video-records/server/video-progress.server";
 import { startEditAssetWorker } from "#/modules/viral-formats/server/process-edit-asset.server";
 import { startInterruptedEditRecovery } from "#/modules/viral-formats/server/recover-interrupted-edits.server";
+import { removeAbandonedEditWorkspaces } from "#/modules/viral-formats/server/edit-workspace.server";
 import { startEditRenderWorker } from "#/modules/viral-formats/server/run-edit-render.server";
 import { getEnvironment } from "#/shared/server/env.server";
 import { getClipRenderCapacity } from "#/shared/server/clip-render-capacity.server";
@@ -169,6 +170,7 @@ async function startWorker(): Promise<void> {
     // Jobs a dead worker held are failed by their heartbeat, and workspaces are removed only when
     // their video's lock is free, so a start never touches the active runs of other replicas.
     await removeAbandonedVideoWorkspaces();
+    await removeAbandonedEditWorkspaces();
     await startStoredBytesBackfill();
     await requeueInterruptedVideos();
     await syncVideoWork();
