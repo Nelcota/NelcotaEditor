@@ -117,6 +117,7 @@ async function createCompletion(
         const completion = await client.chat.completions.create(
             {
                 model: environment.DEEPSEEK_MODEL,
+                reasoning_effort: "none",
                 temperature: TEMPERATURE,
                 response_format: { type: "json_object" },
                 messages: [

@@ -56,7 +56,7 @@ The first transcription downloads the Whisper model (about 500 MB), so it takes 
 | ------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `WHISPER_MODEL`    | `Systran/faster-whisper-small` | `Systran/faster-whisper-base` is ~35% faster but makes many more mistakes in Portuguese; `Systran/faster-whisper-medium` is more accurate and slower |
 | `WHISPER_LANGUAGE` | `pt`                           | Spoken language; empty means auto-detect                                                                                                             |
-| `DEEPSEEK_MODEL`   | `deepseek-chat`                |                                                                                                                                                      |
+| `DEEPSEEK_MODEL`   | `deepseek-flash`               |                                                                                                                                                      |
 | `STORAGE_DIR`      | `./storage`                    | Uploaded videos and rendered clips                                                                                                                   |
 | `WORK_DIR`         | system temp folder             | The worker's scratch folder (downloads, audio, renders before they are stored); wiped when the worker starts                                         |
 | `STORAGE_DRIVER`   | `disk`                         | `disk` keeps files in `STORAGE_DIR`; `r2` keeps them in the Cloudflare R2 bucket below (see "Stored files")                                          |

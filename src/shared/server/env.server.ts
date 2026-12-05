@@ -11,6 +11,8 @@ const SECURE_PROTOCOL = "https:";
 export const BYTES_PER_GIBIBYTE = 1024 ** 3;
 const HEADER_NAME_PATTERN = /^[a-z0-9-]+$/;
 const DEFAULT_WORK_DIRECTORY = path.join(os.tmpdir(), "nelcota-work");
+const DEFAULT_DEEPSEEK_MODEL = "deepseek-flash";
+const RETIRED_DEEPSEEK_CHAT_MODEL = "deepseek-chat";
 const STORAGE_DRIVERS = ["disk", "r2"] as const;
 // The account id goes into the endpoint host, so it must be exactly what Cloudflare issues.
 const R2_ACCOUNT_ID_PATTERN = /^[a-f0-9]{32}$/;
@@ -31,6 +33,15 @@ function toUndefinedWhenEmpty(value: string | undefined): string | undefined {
 
 /** `.env` files leave unused keys as "", which means "not configured". */
 const optionalTextSchema = z.string().trim().optional().transform(toUndefinedWhenEmpty);
+
+function resolveDeepSeekModel(model: string): string {
+    // Existing deployments may still explicitly set the retired alias.
+    if (model === RETIRED_DEEPSEEK_CHAT_MODEL) {
+        return DEFAULT_DEEPSEEK_MODEL;
+    }
+
+    return model;
+}
 
 const baseEnvironmentSchema = z.object({
     NODE_ENV: z.string().optional(),
@@ -65,7 +76,11 @@ const baseEnvironmentSchema = z.object({
     WHISPER_LANGUAGE: z.string().default(""),
     TRANSCRIPTION_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(3),
     DEEPSEEK_API_KEY: z.string().default(""),
-    DEEPSEEK_MODEL: z.string().min(1).default("deepseek-chat"),
+    DEEPSEEK_MODEL: z
+        .string()
+        .min(1)
+        .transform(resolveDeepSeekModel)
+        .default(DEFAULT_DEEPSEEK_MODEL),
     // Asaas sells the Editor Oculto subscription. Unset: the subscribe button explains it is not
     // on sale and webhooks are refused. The sandbox URL is the default so a test key never charges.
     ASAAS_API_URL: z.url().default("https://api-sandbox.asaas.com"),
