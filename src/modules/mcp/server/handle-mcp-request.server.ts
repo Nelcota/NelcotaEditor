@@ -49,7 +49,7 @@ export const handleMcpRequest = requireMcpAuth(
         const userId = result.data.sub;
 
         if ((await hasClaudeConsent(userId, result.data.azp)) === false) {
-            logger.warn({ userId }, "MCP call with a revoked consent");
+            logger.warn({ userId }, "MCP call without active account consent");
             return revokedConsentResponse();
         }
 
