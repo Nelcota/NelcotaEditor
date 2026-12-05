@@ -188,9 +188,18 @@ but cannot create, alter or drop anything. Media lives in R2; no port but Traefi
 Set these in the service's environment: `POSTGRES_PASSWORD`, `APP_DATABASE_PASSWORD`,
 `BETTER_AUTH_URL` (the https origin), `BETTER_AUTH_SECRET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
 `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `DEEPSEEK_API_KEY`, `TURNSTILE_SITE_KEY` and
-`TURNSTILE_SECRET_KEY` (the web server refuses to start in production without them). Optional:
+`TURNSTILE_SECRET_KEY`, `ASAAS_API_KEY` and `ASAAS_WEBHOOK_TOKEN`. Optional:
 `WHISPER_MODEL`, `WHISPER_LANGUAGE`, `WORKER_CONCURRENCY` (default 1)
 and `STORAGE_QUOTA_GIGABYTES`. Generate passwords and the secret with `openssl rand -hex 32`.
+Production defaults to `https://api.asaas.com`. Set `ASAAS_API_URL` to use the sandbox with its keys.
+Configure Asaas to send checkout, subscription, and payment events to `/api/webhooks/asaas`.
+
+Configure the Dokploy Compose service with GitHub as its source and disable automatic deployments.
+Set the GitHub Actions variables `DOKPLOY_URL` and `DOKPLOY_COMPOSE_ID`, and the secret
+`DOKPLOY_API_KEY` with access to update and deploy that service. The deploy job creates a
+`deploy/production/<commit>` tag after the checks and selects it as the Compose source. Protect
+these tags from updates and deletions in the GitHub repository. Remove the old push webhook from
+GitHub so it cannot trigger independent deployments.
 
 The app reads the client address from `CF-Connecting-IP`, so web traffic reaches the server only
 through a Cloudflare Tunnel: a `cloudflared` container on `dokploy-network` forwards the app's

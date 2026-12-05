@@ -9,7 +9,7 @@ on:
         branches: [main]
     workflow_dispatch:
 
-# The jobs only read the code; the token gets nothing more.
+# Checks only read code. The deploy job can publish its tested Git ref.
 permissions:
     contents: read
 
@@ -104,55 +104,77 @@ jobs:
             (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
             github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
-        timeout-minutes: 5
-        # One deploy at a time; a newer pending deploy replaces an older one that has not started.
+        timeout-minutes: 25
+        permissions:
+            contents: write
         concurrency:
             group: deploy-production
             cancel-in-progress: false
         steps:
-            # Dokploy builds whatever main points to when it clones it, not this run's commit. If main
-            # moved on, that newer commit is untested here; its own run deploys it once it passes.
-            #
-            # Two gaps remain, since Dokploy's webhook cannot be pinned to a commit:
-            # - The check and the webhook are separate steps, and Dokploy clones main later still.
-            #   A commit that lands in that window is deployed untested. The window is seconds, but
-            #   it is not closed.
-            # - When the newer commit's run fails, this run has already skipped, so the last tested
-            #   commit is never deployed and production stays on an older one. Fix or revert main,
-            #   or run this workflow by hand on main (workflow_dispatch) to test and deploy its tip.
-            - name: Check that the tested commit is still the tip of main
-              id: tip
+            - name: Publish and deploy the tested Git ref
+              shell: bash
               env:
                   GH_TOKEN: ${{ github.token }}
                   REPOSITORY: ${{ github.repository }}
                   COMMIT: ${{ github.sha }}
+                  DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
+                  DOKPLOY_COMPOSE_ID: ${{ vars.DOKPLOY_COMPOSE_ID }}
+                  DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
               run: |
                   tip=$(gh api "repos/$REPOSITORY/commits/main" --jq .sha)
                   if [ "$tip" != "$COMMIT" ]; then
-                      echo "main is at $tip, not the tested $COMMIT; its own run deploys it" >> "$GITHUB_STEP_SUMMARY"
-                      echo "is-tip=false" >> "$GITHUB_OUTPUT"
+                      echo "A newer main commit has its own workflow." >> "$GITHUB_STEP_SUMMARY"
                       exit 0
                   fi
-                  echo "is-tip=true" >> "$GITHUB_OUTPUT"
-            # Dokploy's webhook takes a GitHub push payload and deploys when its branch matches.
-            - name: Ask Dokploy to deploy main
-              if: steps.tip.outputs.is-tip == 'true'
-              env:
-                  DEPLOY_WEBHOOK: ${{ secrets.DOKPLOY_DEPLOY_WEBHOOK }}
-                  COMMIT: ${{ github.sha }}
-              run: |
-                  if [ -z "$DEPLOY_WEBHOOK" ]; then
-                      echo "The DOKPLOY_DEPLOY_WEBHOOK secret is not set" >&2
+
+                  : "${DOKPLOY_URL:?Set the Dokploy base URL in repository variables}"
+                  : "${DOKPLOY_COMPOSE_ID:?Set the Dokploy Compose ID in repository variables}"
+                  : "${DOKPLOY_API_KEY:?Set the Dokploy API key in repository secrets}"
+                  tag="deploy/production/$COMMIT"
+                  ref_api="repos/$REPOSITORY/git/ref/tags/$tag"
+                  if ! deployed_sha=$(gh api "$ref_api" --jq .object.sha 2>/dev/null); then
+                      deployed_sha=$(gh api "repos/$REPOSITORY/git/refs" \
+                          -f "ref=refs/tags/$tag" -f "sha=$COMMIT" --jq .object.sha)
+                  fi
+                  if [ "$deployed_sha" != "$COMMIT" ]; then
+                      echo "The deploy tag does not point to the tested commit." >&2
                       exit 1
                   fi
-                  # A branch mismatch answers 301, which curl counts as success; only 200 deploys.
-                  status=$(curl --silent --show-error --max-time 60 -o response.json -w "%{http_code}" \
-                      -X POST "$DEPLOY_WEBHOOK" \
-                      -H "Content-Type: application/json" \
-                      -H "X-GitHub-Event: push" \
-                      -d "{\"ref\":\"refs/heads/main\",\"after\":\"$COMMIT\",\"head_commit\":{\"id\":\"$COMMIT\",\"message\":\"Deploy $COMMIT\"}}")
-                  cat response.json
-                  if [ "$status" != "200" ]; then
-                      echo "Dokploy answered HTTP $status" >&2
-                      exit 1
-                  fi
+
+                  dokploy() {
+                      local endpoint=$1
+                      shift
+                      curl --proto '=https' --silent --show-error --fail --max-time 30 \
+                          -H "x-api-key: $DOKPLOY_API_KEY" "$@" "${DOKPLOY_URL%/}/api/$endpoint"
+                  }
+
+                  deployments() {
+                      dokploy deployment.allByCompose --get --data-urlencode "composeId=$DOKPLOY_COMPOSE_ID"
+                  }
+
+                  previous=$(deployments | jq -c 'map(.deploymentId)')
+                  request=$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg tag "$tag" \
+                      '{composeId: $id, branch: $tag, autoDeploy: false}')
+                  dokploy compose.update -H 'Content-Type: application/json' --data "$request" >/dev/null
+                  title="GitHub Actions $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
+                  request=$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg title "$title" \
+                      '{composeId: $id, title: $title}')
+                  dokploy compose.deploy -H 'Content-Type: application/json' --data "$request" >/dev/null
+
+                  # Dokploy queues builds and later replaces the title and description with Git metadata.
+                  for attempt in {1..100}; do
+                      status=$(deployments | jq -r --argjson previous "$previous" \
+                          --arg title "$title" --arg commit "Commit: $COMMIT" '
+                          map(select(.deploymentId as $id | ($previous | index($id)) == null))
+                          | map(select(.title == $title or .description == $commit))
+                          | first
+                          | if .description == $commit and .status == "done" then "verified"
+                            else .status // empty end')
+                      case "$status" in
+                          verified) echo "Dokploy deployed $COMMIT." >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+                          error) echo "Dokploy failed to deploy $COMMIT." >&2; exit 1 ;;
+                      esac
+                      sleep 12
+                  done
+                  echo "Dokploy did not confirm deployment of $COMMIT in time." >&2
+                  exit 1
