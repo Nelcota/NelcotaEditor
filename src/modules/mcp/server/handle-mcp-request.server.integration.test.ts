@@ -10,6 +10,7 @@ import { disconnectClaude } from "#/modules/auth/server/claude-connection.server
 import { handleMcpRequest } from "#/modules/mcp/server/handle-mcp-request.server";
 import { transcripts } from "#/modules/transcription/transcription.schema";
 import { videos } from "#/modules/video-records/video-records.schema";
+import { edits } from "#/modules/viral-formats/viral-formats.schema";
 
 // Runs against the test database from .env.test: bun run test:integration
 
@@ -60,17 +61,6 @@ const EDIT_TOOL_CASES = [
         fields: {
             keywords: ["Bom"],
             highlights: [{ start: 1, end: 3, label: "Primeira dica", kind: "tip" }],
-        },
-    },
-    {
-        format: "hacking",
-        tool: "create_hacking_edit",
-        fields: {
-            topic: "Ferramentas de edição",
-            items: [
-                { position: 2, at: 1, label: "CapCut", marker: "CC" },
-                { position: 1, at: 3, label: "Editor Oculto", marker: "EO" },
-            ],
         },
     },
     {
@@ -329,13 +319,40 @@ describe("handleMcpRequest", () => {
         expect(response.status).toBe(HTTP_UNAUTHORIZED);
     });
 
+    it("queues no hacking edit outside an older batch", async () => {
+        const person = await signIn();
+        const videoId = await createVideo(person.userId, "Ranking");
+        const accessToken = await connectClaude(person);
+
+        const answer = await readToolText(
+            await callTool(accessToken, "create_hacking_edit", {
+                videoId,
+                title: "Ranking",
+                takes: [{ start: 0, end: 5 }],
+                topic: "Ferramentas de edição",
+                items: [
+                    { position: 2, at: 1, label: "CapCut", marker: "CC" },
+                    { position: 1, at: 3, label: "Editor Oculto", marker: "EO" },
+                ],
+            }),
+        );
+
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain("no longer takes new edits");
+        expect(await db.select().from(edits).where(eq(edits.videoId, videoId))).toHaveLength(0);
+    });
+
     for (const { format, tool, fields } of EDIT_TOOL_CASES) {
         it(`queues ${format} through the connected Claude tool`, async () => {
             const person = await signIn();
             const videoId = await createVideo(person.userId, "Comparison");
             await db
                 .update(videos)
-                .set({ sourcePath: `videos/${videoId}/source.mp4`, durationSeconds: 10 })
+                .set({
+                    sourcePath: `videos/${videoId}/source.mp4`,
+                    sourceBytes: 1_000,
+                    durationSeconds: 10,
+                })
                 .where(eq(videos.id, videoId));
             await db
                 .insert(transcripts)

@@ -19,6 +19,7 @@ import { createFormatEdit } from "#/modules/viral-formats/server/create-format-e
 import type { FormatEditRequest } from "#/modules/viral-formats/server/create-format-edit.server";
 import { findUserEdit, listUserEdits } from "#/modules/viral-formats/server/edit-queries.server";
 import { EDIT_SESSION_REQUEST_LABEL } from "#/modules/viral-formats/model/edit-session";
+import { UserFacingError } from "#/shared/server/user-facing-error";
 import {
     listQueuedEditSessions,
     markClaudeReceived,
@@ -42,6 +43,8 @@ const listVideosInputSchema = z.object({
 
 /** Where the person sees and downloads their edits. */
 const EDITS_PAGE_URL = new URL("/edits", MCP_RESOURCE).toString();
+const EDIT_ALREADY_IN_PROGRESS_NOTE =
+    "An edit of this video from this batch is already queued or rendering, so this plan was not used. Tell the person, and send the plan again once that edit is done if it is still needed.";
 
 const SPLIT_SCREEN_GUIDE = [
     "Edits a raw talking-head video in the Tela dividida format: an example video in the top panel, the presenter in the bottom one, one-word captions on the seam.",
@@ -58,7 +61,7 @@ const EDIT_QUEUE_GUIDE = [
     `Lists the batches the person queued in Editor Oculto by clicking "${EDIT_SESSION_REQUEST_LABEL}", oldest first.`,
     "Each batch has a format, the person's adjustments (apply them to every video of the batch) and its raw videos.",
     "Edit each video that is transcribed and has no edit yet: read its transcript with get_video_transcript, then call the format's edit tool with the batch's sessionId.",
-    "Use create_split_screen_edit for split-screen (Tela dividida), create_contrast_edit for this-or-that (Contraste), create_gamified_edit for generic (Dinâmico gamificado), create_hacking_edit for hacking (Hacking), and create_ranking_edit for ranking (Ranking).",
+    "Use create_split_screen_edit for split-screen (Tela dividida), create_contrast_edit for this-or-that (Contraste), create_gamified_edit for generic (Dinâmico gamificado), create_ranking_edit for ranking (Ranking), and create_hacking_edit only for an older hacking (Hacking) batch.",
     "A video that is not transcribed yet is still being prepared; edit it on a later call.",
 ].join(" ");
 
@@ -80,7 +83,7 @@ const GAMIFIED_GUIDE = [
 ].join(" ");
 
 const HACKING_GUIDE = [
-    "Edits a talking head as Hacking: yellow rank numbers across the top, a badge under each rank as it is revealed, a short item spotlight, white captions, and a yellow topic card below.",
+    "Only for an older batch in the hacking format from list_edit_queue: pass its sessionId; Hacking no longer takes new edits. Edits a talking head as Hacking: yellow rank numbers across the top, a badge under each rank as it is revealed, a short item spotlight, white captions, and a yellow topic card below.",
     "Read get_video_transcript. Keep clean takes in playback order, trimming restarts and long pauses. Keep the list introduction, all ranked items and the closing.",
     "Use two to eight items that actually occur in the speech. Use the ranks the presenter gives, or number an unranked list in playback order. Do not invent items or rankings.",
     "Supply items in the order they are revealed, including countdowns such as 5, 4, 3, 2, 1. Set at when each item is first identified, in seconds after the cuts. Use a brief topic and labels in the speaker's language.",
@@ -192,11 +195,26 @@ async function queueEditResult(
     request: FormatEditRequest,
 ): Promise<CallToolResult> {
     try {
-        const editId = await createFormatEdit(userId, request);
-        return toJsonResult({ editId, status: "queued", editsPage: EDITS_PAGE_URL });
+        const { editId, status, isNewPlan } = await createFormatEdit(userId, request);
+
+        if (isNewPlan === false) {
+            return toJsonResult({
+                editId,
+                status,
+                editsPage: EDITS_PAGE_URL,
+                note: EDIT_ALREADY_IN_PROGRESS_NOTE,
+            });
+        }
+
+        return toJsonResult({ editId, status, editsPage: EDITS_PAGE_URL });
     } catch (error) {
         if (error instanceof InvalidEditPlanError) {
             return toErrorResult(error.message);
+        }
+
+        // Written for the person (a full storage, for one); nothing was queued.
+        if (error instanceof UserFacingError) {
+            return toErrorResult(`Nothing was queued. Tell the person: ${error.message}`);
         }
 
         throw error;

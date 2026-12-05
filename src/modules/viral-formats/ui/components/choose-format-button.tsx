@@ -3,8 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
-import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
-import { isEditFormat } from "#/modules/viral-formats/model/edit-status";
+import type { NewBatchFormat } from "#/modules/viral-formats/model/edit-session";
+import { isNewBatchFormat } from "#/modules/viral-formats/model/edit-session";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { createMyEditSession } from "#/modules/viral-formats/server/edit-session-functions";
 import { Button } from "#/shared/ui/button";
@@ -20,7 +20,7 @@ interface ChooseFormatButtonProps {
 }
 
 /** Choosing a format opens a new batch for it, where the raw videos go in. */
-function OpenSessionButton(props: { format: EditFormat; children?: ReactNode }): ReactNode {
+function OpenSessionButton(props: { format: NewBatchFormat; children?: ReactNode }): ReactNode {
     const { format, children } = props;
     const queryClient = useQueryClient();
     const navigate = useNavigate();
@@ -59,7 +59,7 @@ function OpenSessionButton(props: { format: EditFormat; children?: ReactNode }):
 export function ChooseFormatButton({ format, children }: ChooseFormatButtonProps): ReactNode {
     const formatId = format.id;
 
-    if (isEditFormat(formatId) === true) {
+    if (isNewBatchFormat(formatId) === true) {
         return <OpenSessionButton format={formatId}>{children}</OpenSessionButton>;
     }
 

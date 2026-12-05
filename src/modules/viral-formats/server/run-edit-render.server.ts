@@ -1,7 +1,9 @@
 import { mkdir, rm } from "node:fs/promises";
-import path from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
+import { storeProcessedVideoFile } from "#/modules/processing/server/store-processed-video-file.server";
+import { runVideoStorageTransaction } from "#/modules/processing/server/video-storage-transaction.server";
+import { UserFacingError } from "#/shared/server/user-facing-error";
 import { recordEditorMilestone } from "#/modules/auth/server/record-editor-milestone.server";
 import type { EditTimings } from "#/modules/auth/model/editor-milestone";
 import type { TranscriptWord } from "#/modules/transcription/model/transcript-word";
@@ -29,9 +31,10 @@ import { renderGamified } from "#/modules/viral-formats/server/render-gamified.s
 import { renderHacking } from "#/modules/viral-formats/server/render-hacking.server";
 import { renderRanking } from "#/modules/viral-formats/server/render-ranking.server";
 import { renderSplitScreen } from "#/modules/viral-formats/server/render-split-screen.server";
+import { assertStorageRoomLeft } from "#/modules/viral-formats/server/assert-storage-room-left.server";
+import { resolveEditWorkspace } from "#/modules/viral-formats/server/edit-workspace.server";
 import type { Edit } from "#/modules/viral-formats/viral-formats.schema";
 import { edits, editSessions } from "#/modules/viral-formats/viral-formats.schema";
-import { getEnvironment } from "#/shared/server/env.server";
 import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
 import { getJobQueue } from "#/shared/server/job-queue.server";
 import { logger, withLogContext } from "#/shared/server/logger.server";
@@ -40,7 +43,6 @@ import { logger, withLogContext } from "#/shared/server/logger.server";
 const RENDER_FAILED_MESSAGE = "Não foi possível montar o vídeo.";
 const STANDALONE_RENDER_FAILED_MESSAGE = `${RENDER_FAILED_MESSAGE} Peça ao Claude para tentar de novo.`;
 const RENDER_TIMEOUT_MS = 2 * 60 * 60 * 1000;
-const EDITS_WORK_FOLDER = "edits";
 
 /** Takes the edit only while it waits, so a second delivery of the job renders nothing twice. */
 async function claimEdit(editId: string, attempt: number): Promise<Edit | null> {
@@ -59,8 +61,9 @@ async function claimEdit(editId: string, attempt: number): Promise<Edit | null> 
 async function prepareLocalVideos(
     userId: string,
     videoIds: Array<string>,
-    workDirectory: string,
+    context: { directory: string; signal: AbortSignal },
 ): Promise<Map<string, string>> {
+    const { directory, signal } = context;
     const rows = await db
         .select({ id: videos.id, sourcePath: videos.sourcePath })
         .from(videos)
@@ -73,7 +76,7 @@ async function prepareLocalVideos(
             throw new MissingEditSourceError(row.id);
         }
 
-        localPaths.set(row.id, await storage.getLocalFile(row.sourcePath, workDirectory));
+        localPaths.set(row.id, await storage.getLocalFile(row.sourcePath, directory, { signal }));
     }
 
     return localPaths;
@@ -87,7 +90,7 @@ async function renderEdit(edit: Edit, workDirectory: string, signal: AbortSignal
         const localPaths = await prepareLocalVideos(
             userId,
             [videoId, ...listSplitScreenSourceIds(plan)],
-            workDirectory,
+            { directory: workDirectory, signal },
         );
         const rawVideoPath = requireLocalVideo(localPaths, videoId);
         const words = await requireTranscript(videoId);
@@ -102,7 +105,10 @@ async function renderEdit(edit: Edit, workDirectory: string, signal: AbortSignal
         });
     }
 
-    const localPaths = await prepareLocalVideos(userId, [videoId], workDirectory);
+    const localPaths = await prepareLocalVideos(userId, [videoId], {
+        directory: workDirectory,
+        signal,
+    });
     const rawVideoPath = requireLocalVideo(localPaths, videoId);
 
     if (format === "generic") {
@@ -156,32 +162,49 @@ async function renderAndStore(
     signal: AbortSignal,
 ): Promise<void> {
     const outputPath = await renderEdit(edit, workDirectory, signal);
-    // Inside the raw video's folder, so deleting the video takes its edits' files with it.
-    const outputKey = `videos/${edit.videoId}/edits/${edit.id}.mp4`;
-    const outputBytes = await getFileStorage().storeLocalFile(outputKey, outputPath, { signal });
+    // Each attempt owns its object, even if an older job finishes after recovery.
+    const key = `videos/${edit.videoId}/edits/${edit.id}-${edit.renderAttempt}.mp4`;
+    await storeProcessedVideoFile({ key, localPath: outputPath, signal }, async (bytes) => {
+        await recordEditOutput(edit, { key, bytes }, signal);
+    });
+}
+
+async function recordEditOutput(
+    edit: Edit,
+    output: { key: string; bytes: number },
+    signal: AbortSignal,
+): Promise<void> {
     const finishedAt = new Date();
     const timings = await readEditTimings(edit, finishedAt);
+    const { key, bytes } = output;
 
-    await db.transaction(async (transaction) => {
-        const saved = await transaction
-            .update(edits)
-            .set({ status: "done", outputPath: outputKey, outputBytes })
-            .where(
-                and(
-                    eq(edits.id, edit.id),
-                    eq(edits.renderAttempt, edit.renderAttempt),
-                    eq(edits.status, "rendering"),
-                ),
-            )
-            .returning({ id: edits.id });
+    await runVideoStorageTransaction(
+        { userId: edit.userId, byteDelta: bytes },
+        async (transaction) => {
+            signal.throwIfAborted();
 
-        if (saved.length > 0) {
+            const saved = await transaction
+                .update(edits)
+                .set({ status: "done", outputPath: key, outputBytes: bytes })
+                .where(
+                    and(
+                        eq(edits.id, edit.id),
+                        eq(edits.renderAttempt, edit.renderAttempt),
+                        eq(edits.status, "rendering"),
+                    ),
+                )
+                .returning({ id: edits.id });
+
+            if (saved.length === 0) {
+                throw new Error("Edit is no longer waiting for this render attempt");
+            }
+
             await recordEditorMilestone(
                 { userId: edit.userId, milestone: "first_ready", occurredAt: finishedAt, timings },
                 transaction,
             );
-        }
-    });
+        },
+    );
 }
 
 function elapsedMs(start: Date | null, end: Date | null): number | null {
@@ -217,43 +240,57 @@ async function readEditTimings(edit: Edit, finishedAt: Date): Promise<EditTiming
     };
 }
 
-async function runClaimedEdit(edit: Edit): Promise<void> {
-    // A retry can start after the status changes while the previous attempt still cleans up.
-    const workDirectory = path.join(
-        getEnvironment().WORK_DIR,
-        EDITS_WORK_FOLDER,
-        `${edit.id}-${edit.renderAttempt}`,
-    );
+async function runClaimedEdit(edit: Edit, jobSignal: AbortSignal): Promise<void> {
+    const workDirectory = resolveEditWorkspace(edit.id, edit.renderAttempt);
     const startedAt = performance.now();
     try {
+        await assertStorageRoomLeft(edit.userId);
         await mkdir(workDirectory, { recursive: true });
-        await renderAndStore(edit, workDirectory, AbortSignal.timeout(RENDER_TIMEOUT_MS));
+        const signal = AbortSignal.any([jobSignal, AbortSignal.timeout(RENDER_TIMEOUT_MS)]);
+        await renderAndStore(edit, workDirectory, signal);
         logger.info({ durationMs: Math.round(performance.now() - startedAt) }, "Edit rendered");
     } catch (error) {
-        logger.error({ error }, "Edit render failed");
-        let errorMessage = RENDER_FAILED_MESSAGE;
-
-        if (edit.sessionId === null) {
-            errorMessage = STANDALONE_RENDER_FAILED_MESSAGE;
+        // The worker is stopping (a deploy) or lost the job: recovery starts this attempt again.
+        if (jobSignal.aborted === true) {
+            logger.warn({ error }, "Edit render interrupted");
+            return;
         }
 
-        await db
-            .update(edits)
-            .set({ status: "failed", errorMessage })
-            .where(
-                and(
-                    eq(edits.id, edit.id),
-                    eq(edits.renderAttempt, edit.renderAttempt),
-                    eq(edits.status, "rendering"),
-                ),
-            );
+        logger.error({ error }, "Edit render failed");
+        await recordRenderFailure(edit, error);
     } finally {
         await rm(workDirectory, { recursive: true, force: true });
     }
 }
 
+async function recordRenderFailure(edit: Edit, error: unknown): Promise<void> {
+    let errorMessage = RENDER_FAILED_MESSAGE;
+
+    if (edit.sessionId === null) {
+        errorMessage = STANDALONE_RENDER_FAILED_MESSAGE;
+    }
+
+    if (error instanceof UserFacingError) {
+        errorMessage = error.message;
+    }
+
+    await db
+        .update(edits)
+        .set({ status: "failed", errorMessage })
+        .where(
+            and(
+                eq(edits.id, edit.id),
+                eq(edits.renderAttempt, edit.renderAttempt),
+                eq(edits.status, "rendering"),
+            ),
+        );
+}
+
 /** One render job: a failure is recorded on the edit, so the job itself completes. */
-export async function runEditRender(payload: unknown): Promise<void> {
+export async function runEditRender(
+    payload: unknown,
+    signal = new AbortController().signal,
+): Promise<void> {
     const result = renderEditJobSchema.safeParse(payload);
 
     if (result.success === false) {
@@ -269,7 +306,7 @@ export async function runEditRender(payload: unknown): Promise<void> {
             return;
         }
 
-        await runClaimedEdit(edit);
+        await runClaimedEdit(edit, signal);
     });
 }
 
@@ -280,7 +317,7 @@ export async function startEditRenderWorker(): Promise<void> {
 
     await jobQueue.work(RENDER_EDIT_QUEUE, async (jobs) => {
         for (const job of jobs) {
-            await runEditRender(job.data);
+            await runEditRender(job.data, job.signal);
         }
     });
 }

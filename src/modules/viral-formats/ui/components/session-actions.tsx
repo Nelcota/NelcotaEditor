@@ -64,8 +64,11 @@ function QueuedForClaude({
     );
 }
 
+/** A failed edit sends its video back to Claude, so it counts as not edited yet. */
 function canSendMoreVideos(session: EditSessionView): boolean {
-    const editedVideoIds = new Set(session.edits.map((edit) => edit.videoId));
+    const editedVideoIds = new Set(
+        session.edits.filter((edit) => edit.status !== "failed").map((edit) => edit.videoId),
+    );
     return session.videos.some(
         (video) => video.hasFailed === false && editedVideoIds.has(video.id) === false,
     );

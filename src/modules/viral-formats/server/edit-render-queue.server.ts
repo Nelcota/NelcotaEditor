@@ -5,6 +5,7 @@ import { getJobQueue } from "#/shared/server/job-queue.server";
 export const RENDER_EDIT_QUEUE = "render-edit";
 
 const TWO_HOURS_IN_SECONDS = 2 * 60 * 60;
+const JOB_HEARTBEAT_SECONDS = 60;
 
 export const renderEditJobSchema = z.object({
     editId: z.uuid(),
@@ -57,6 +58,7 @@ export async function enqueueEditRender(
         {
             db: jobDatabase,
             singletonKey: `${editId}:${attempt}`,
+            heartbeatSeconds: JOB_HEARTBEAT_SECONDS,
         },
     );
 

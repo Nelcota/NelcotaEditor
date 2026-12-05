@@ -54,7 +54,12 @@ function EditState({
 }): ReactNode {
     if (edit.status === "failed") {
         return (
-            <RetrySessionEditButton editId={edit.id} title={edit.title} onQueued={onRetryQueued} />
+            <RetrySessionEditButton
+                editId={edit.id}
+                title={edit.title}
+                errorMessage={edit.errorMessage}
+                onQueued={onRetryQueued}
+            />
         );
     }
 

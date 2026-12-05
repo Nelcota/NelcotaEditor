@@ -24,6 +24,8 @@ import {
     findUserEditSession,
     listQueuedEditSessions,
 } from "#/modules/viral-formats/server/edit-session-queries.server";
+import { recoverInterruptedEdits } from "#/modules/viral-formats/server/recover-interrupted-edits.server";
+import { retrySessionEdit } from "#/modules/viral-formats/server/retry-session-edit.server";
 import { edits } from "#/modules/viral-formats/viral-formats.schema";
 
 // Runs against the test database from .env.test: bun run test:integration
@@ -53,6 +55,7 @@ async function createVideo(userId: string, purpose: VideoPurpose): Promise<strin
         requestedClipCount: CLIP_COUNTS[purpose],
         status: "done",
         sourcePath: `videos/${videoId}/source.mp4`,
+        sourceBytes: 1_000,
         durationSeconds: 30,
     });
     await db.insert(transcripts).values({
@@ -74,7 +77,8 @@ function planFor(videoId: string, sessionId: string): SplitScreenPlan {
 }
 
 async function createSplitScreenEdit(userId: string, plan: SplitScreenPlan): Promise<string> {
-    return await createFormatEdit(userId, { format: "split-screen", plan });
+    const { editId } = await createFormatEdit(userId, { format: "split-screen", plan });
+    return editId;
 }
 
 afterAll(async () => {
@@ -82,6 +86,77 @@ afterAll(async () => {
 });
 
 describe("edit sessions", () => {
+    it("starts an interrupted render again on its own while keeping queued jobs", async () => {
+        const userId = await createPerson();
+        const videoId = await createVideo(userId, "format");
+        const plan = planFor(videoId, randomUUID());
+        const [interrupted] = await db
+            .insert(edits)
+            .values({
+                userId,
+                videoId,
+                status: "rendering",
+                format: "split-screen",
+                title: plan.title,
+                plan: { ...plan, sessionId: undefined },
+                updatedAt: new Date(0),
+            })
+            .returning({ id: edits.id });
+
+        if (interrupted === undefined) {
+            throw new Error("Missing interrupted fixture");
+        }
+
+        await recoverInterruptedEdits();
+
+        const [resumed] = await db.select().from(edits).where(eq(edits.id, interrupted.id));
+        expect(resumed).toMatchObject({ status: "queued", renderAttempt: 2, errorMessage: null });
+    });
+
+    it("releases a render interrupted on every attempt for retry while keeping queued jobs", async () => {
+        const userId = await createPerson();
+        const videoId = await createVideo(userId, "format");
+        const sessionId = await createEditSession(userId, "split-screen");
+        const plan = planFor(videoId, sessionId);
+        await addSessionVideo(userId, { sessionId, videoId });
+        await queueEditSession(userId, sessionId, "");
+        const [interrupted] = await db
+            .insert(edits)
+            .values({
+                userId,
+                videoId,
+                sessionId,
+                status: "rendering",
+                format: "split-screen",
+                title: plan.title,
+                plan,
+                renderAttempt: 3,
+                updatedAt: new Date(0),
+            })
+            .returning({ id: edits.id });
+
+        if (interrupted === undefined) {
+            throw new Error("Missing interrupted fixture");
+        }
+
+        const liveEditId = await createSplitScreenEdit(
+            userId,
+            splitScreenPlanSchema.parse({
+                ...plan,
+                sessionId: undefined,
+            }),
+        );
+
+        await recoverInterruptedEdits();
+        const [live] = await db.select().from(edits).where(eq(edits.id, liveEditId));
+        const [failed] = await db.select().from(edits).where(eq(edits.id, interrupted.id));
+        expect(live?.status).toBe("queued");
+        expect(failed?.status).toBe("failed");
+
+        await expect(retrySessionEdit(userId, interrupted.id)).resolves.toBe(true);
+        const [retried] = await db.select().from(edits).where(eq(edits.id, interrupted.id));
+        expect(retried).toMatchObject({ status: "queued", renderAttempt: 4, plan });
+    });
     it("numbers each person's batches in a format from 1", async () => {
         const userId = await createPerson();
 
@@ -208,11 +283,82 @@ describe("edit sessions", () => {
             createFormatEdit(userId, request),
         ]);
 
-        expect(firstId).toBe(secondId);
+        expect([firstId?.isNewPlan, secondId?.isNewPlan]).toEqual(
+            expect.arrayContaining([true, false]),
+        );
+        expect(firstId?.editId).toBe(secondId?.editId);
         const session = await findUserEditSession(userId, sessionId);
         expect(session?.edits).toMatchObject([
-            { id: firstId, format: "this-or-that", status: "queued" },
+            { id: firstId?.editId, format: "this-or-that", status: "queued" },
         ]);
+    });
+
+    it("gives a video whose edit failed back to Claude for a corrected plan", async () => {
+        const userId = await createPerson();
+        const sessionId = await createEditSession(userId, "split-screen");
+        const videoId = await createVideo(userId, "format");
+        await addSessionVideo(userId, { sessionId, videoId });
+        await queueEditSession(userId, sessionId);
+        const failedEditId = await createSplitScreenEdit(userId, planFor(videoId, sessionId));
+        await db.update(edits).set({ status: "failed" }).where(eq(edits.id, failedEditId));
+
+        const [batch] = await listQueuedEditSessions(userId);
+        const correctedEditId = await createSplitScreenEdit(userId, planFor(videoId, sessionId));
+
+        expect(batch?.videos).toMatchObject([{ videoId, hasEdit: false }]);
+        expect(correctedEditId).not.toBe(failedEditId);
+    });
+
+    it("renders a new plan for a video whose edit is done", async () => {
+        const userId = await createPerson();
+        const sessionId = await createEditSession(userId, "split-screen");
+        const videoId = await createVideo(userId, "format");
+        await addSessionVideo(userId, { sessionId, videoId });
+        await queueEditSession(userId, sessionId);
+        const doneEditId = await createSplitScreenEdit(userId, planFor(videoId, sessionId));
+        await db
+            .update(edits)
+            .set({ status: "done", outputPath: `edits/${doneEditId}.mp4`, outputBytes: 1_000 })
+            .where(eq(edits.id, doneEditId));
+
+        const redo = await createFormatEdit(userId, {
+            format: "split-screen",
+            plan: planFor(videoId, sessionId),
+        });
+
+        expect(redo).toMatchObject({ status: "queued", isNewPlan: true });
+        expect(redo.editId).not.toBe(doneEditId);
+    });
+
+    it("tells Claude its plan was not used while the video is still rendering", async () => {
+        const userId = await createPerson();
+        const sessionId = await createEditSession(userId, "split-screen");
+        const videoId = await createVideo(userId, "format");
+        await addSessionVideo(userId, { sessionId, videoId });
+        await queueEditSession(userId, sessionId);
+        const renderingEditId = await createSplitScreenEdit(userId, planFor(videoId, sessionId));
+        await db.update(edits).set({ status: "rendering" }).where(eq(edits.id, renderingEditId));
+
+        const correction = await createFormatEdit(userId, {
+            format: "split-screen",
+            plan: planFor(videoId, sessionId),
+        });
+
+        expect(correction).toEqual({
+            editId: renderingEditId,
+            status: "rendering",
+            isNewPlan: false,
+        });
+    });
+
+    it("refuses to send a batch whose every video failed", async () => {
+        const userId = await createPerson();
+        const sessionId = await createEditSession(userId, "split-screen");
+        const failedVideoId = await createVideo(userId, "format");
+        await addSessionVideo(userId, { sessionId, videoId: failedVideoId });
+        await db.update(videos).set({ status: "failed" }).where(eq(videos.id, failedVideoId));
+
+        await expect(queueEditSession(userId, sessionId)).rejects.toThrow(EditSessionEmptyError);
     });
 
     it("leaves a failed raw video out of Claude's queue", async () => {

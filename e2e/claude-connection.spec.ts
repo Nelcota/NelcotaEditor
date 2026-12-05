@@ -133,7 +133,7 @@ test("signs a signed-out person in before asking for consent", async ({
     await signedOut.close();
 });
 
-const EDITABLE_FORMATS = ["Contraste", "Dinâmico gamificado", "Hacking", "Ranking"] as const;
+const EDITABLE_FORMATS = ["Contraste", "Dinâmico gamificado", "Ranking"] as const;
 const PREPARE_REQUEST_LABEL = "Preparar pedido para o Claude";
 const UPLOAD_FIXTURE = "public/viral-formats/contrast-example.mp4";
 
