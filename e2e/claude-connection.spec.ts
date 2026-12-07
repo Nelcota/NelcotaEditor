@@ -316,8 +316,14 @@ async function chooseEditFormat(page: Page, format: string): Promise<void> {
 
 async function openLessonWorkspace(page: Page, format: string): Promise<void> {
     await openPage(page, "/lessons");
-    await page.getByRole("radio", { name: format, exact: true }).check();
+    await page
+        .getByRole("group", { name: "Formato da aula" })
+        .getByText(format, { exact: true })
+        .click();
     const lesson = page.getByRole("article", { name: format, exact: true });
+    const nextStep = lesson.getByRole("button", { name: "Próximo passo" });
+    await nextStep.click();
+    await nextStep.click();
     await lesson.getByRole("button", { name: "Usar formato" }).click();
 }
 

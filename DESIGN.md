@@ -60,10 +60,11 @@ the owner's direct-to-camera video. Examples offer Portuguese captions through t
 showcase shows whether each format is available for editing before prompting anyone to connect
 Claude. The stock photos in the covers use the [Pexels license](https://www.pexels.com/license/).
 
-Aulas sits in the Editor group of the sidebar. A format picker sits beside the active
-lesson when the content pane is wide and above it when space is limited. The active lesson shows
-three recording steps and a portrait example with captions. The text and action come first when
-the example stacks below them. The action opens the same workspace in Minhas edições as the showcase
+Aulas sits in the Editor group of the sidebar. The formats sit above the lesson as pills (a radio
+group, so the arrow keys move between them). The lesson shows one recording step at a time, with
+"Passo 1 de 3", a three-part bar, Voltar and Próximo passo; focus moves to the new step. The action
+appears only on the last step. The portrait example with captions sits beside the steps when the
+content pane is wide and below them when space is limited. The action opens the same workspace in Minhas edições as the gallery
 or prompts the person to connect Claude.
 
 The subscription offer gives the monthly price its own space beside the benefit and uses the solid
@@ -413,3 +414,4 @@ Boards: `design/console/index.html`, `design/painel/4.0-painel.html`, `design/st
 | 2026-12-07 | Minhas edições becomes a timeline of batches by day, each opening on the videos edited from it, instead of one row per format above a flat list of edits | The owner picked "Por lote" from three directions (by stage, gallery, by batch) |
 | 2026-12-07 | Meus cortes leads with the library: the title is just "Meus cortes", "Gerar cortes" opens the clip maker in a dialog (the maker drops its own card there), videos at work show as rows with stage and progress above the clips, and Vídeos recentes leaves the page. The empty state offers Gerar cortes | The owner picked "Biblioteca primeiro" from three prototypes: people come back more to find and download clips than to make new ones |
 | 2026-12-07 | Suporte becomes an inbox: the conversations on the left (search, the last message's first line, number, area icon and date, a dot for a new answer) and the open conversation, or Nova conversa, on the right in one bordered frame. A narrow panel shows one side at a time, chosen by the URL, with "Suas conversas" to go back. The page title is "Suporte" with Nova conversa in the header; the area doors move into Nova conversa | The owner picked "Caixa de entrada" from three prototypes: people go back and forth between conversations, so reading and answering stays on one page |
+| 2026-12-07 | Aulas shows one recording step at a time with progress, Voltar and Próximo passo, and the formats as pills above the lesson; Usar formato waits for the last step | The owner picked "Passo a passo" from three directions (step by step, single page, recording mode) |
