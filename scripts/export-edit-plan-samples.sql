@@ -5,16 +5,17 @@
 --   psql "$DATABASE_URL" -qAt -v ON_ERROR_STOP=1 -f scripts/export-edit-plan-samples.sql > samples.json
 begin transaction read only;
 
-with ranked as (
-    select
+-- The transcript is the current one, so it reflects caption edits made after the plan was written.
+with latest_per_video as (
+    select distinct on (edits.video_id)
         edits.format,
         edits.plan,
+        edits.created_at,
         videos.duration_seconds,
         transcripts.words,
         edit_sessions.user_id as session_user_id,
         edit_sessions.format as session_format,
-        edit_sessions.number as session_number,
-        row_number() over (partition by edits.format order by edits.created_at desc) as format_rank
+        edit_sessions.number as session_number
     from edits
     join videos on videos.id = edits.video_id
     join transcripts on transcripts.video_id = edits.video_id
@@ -22,6 +23,22 @@ with ranked as (
     where edits.status = 'done'
         and edits.format in ('this-or-that', 'generic', 'yap', 'dynamic-captions', 'ranking')
         and videos.duration_seconds is not null
+    order by edits.video_id, edits.created_at desc
+),
+ranked as (
+    select
+        latest_per_video.format,
+        latest_per_video.plan,
+        latest_per_video.duration_seconds,
+        latest_per_video.words,
+        latest_per_video.session_user_id,
+        latest_per_video.session_format,
+        latest_per_video.session_number,
+        row_number() over (
+            partition by latest_per_video.format
+            order by latest_per_video.created_at desc
+        ) as format_rank
+    from latest_per_video
 )
 select coalesce(
     json_agg(
