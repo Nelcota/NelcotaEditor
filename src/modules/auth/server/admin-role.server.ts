@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { ADMIN_ROLE, USER_ROLE, user } from "#/modules/auth/auth.schema";
 import { LastAdminError } from "#/modules/auth/model/last-admin-error";
@@ -33,4 +33,14 @@ export async function removeAdminRole(userId: string): Promise<void> {
 
         await transaction.update(user).set({ role: USER_ROLE }).where(eq(user.id, userId));
     });
+}
+
+export async function hasAdminRole(userId: string): Promise<boolean> {
+    const rows = await db
+        .select({ id: user.id })
+        .from(user)
+        .where(and(eq(user.id, userId), eq(user.role, ADMIN_ROLE)))
+        .limit(1);
+
+    return rows.length > 0;
 }

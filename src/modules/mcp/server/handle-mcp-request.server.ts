@@ -1,12 +1,15 @@
 import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { assertOutsideMaintenance } from "#/modules/app-switches/server/app-switches.server";
+import { FeatureTurnedOffError } from "#/modules/app-switches/model/feature-turned-off-error";
+import { hasAdminRole } from "#/modules/auth/server/admin-role.server";
 import { MCP_RESOURCE, auth } from "#/modules/auth/server/auth.server";
 import { hasClaudeConsent } from "#/modules/auth/server/claude-connection.server";
 import { hasEditorAccess } from "#/modules/billing/server/editor-access.server";
 import { MissingTokenSubjectError } from "#/modules/mcp/model/mcp-errors";
 import { buildMcpServer } from "#/modules/mcp/server/build-mcp-server.server";
-import { HTTP_FORBIDDEN } from "#/shared/server/http-response";
+import { HTTP_FORBIDDEN, HTTP_SERVICE_UNAVAILABLE } from "#/shared/server/http-response";
 import { logger } from "#/shared/server/logger.server";
 
 /** The person the token was issued for and the client it was issued to; the provider sets both. */
@@ -34,6 +37,31 @@ function revokedConsentResponse(): Response {
     );
 }
 
+/** Like the app's server functions, Claude's calls stop during maintenance, except for admins. */
+async function isRefusedForMaintenance(userId: string): Promise<boolean> {
+    try {
+        await assertOutsideMaintenance(await hasAdminRole(userId));
+        return false;
+    } catch (error) {
+        if (error instanceof FeatureTurnedOffError) {
+            return true;
+        }
+
+        throw error;
+    }
+}
+
+function maintenanceResponse(): Response {
+    return Response.json(
+        {
+            jsonrpc: "2.0",
+            error: { code: -32002, message: "Editor Oculto is under maintenance. Try again soon." },
+            id: null,
+        },
+        { status: HTTP_SERVICE_UNAVAILABLE },
+    );
+}
+
 /**
  * /api/mcp: Better Auth checks the bearer token's signature, issuer, audience (this resource) and
  * expiry, and answers an unauthenticated request with the challenge that starts Claude's sign-in.
@@ -53,6 +81,10 @@ export const handleMcpRequest = requireMcpAuth(
         if ((await hasClaudeConsent(userId, result.data.azp)) === false) {
             logger.warn({ userId }, "MCP call without active account consent");
             return revokedConsentResponse();
+        }
+
+        if ((await isRefusedForMaintenance(userId)) === true) {
+            return maintenanceResponse();
         }
 
         if ((await hasEditorAccess(userId)) === false) {

@@ -3,6 +3,8 @@ import { eq } from "drizzle-orm";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { db } from "#/db/database.server";
+import { appSwitches } from "#/modules/app-switches/app-switches.schema";
+import { saveAppSwitch } from "#/modules/app-switches/server/app-switches.server";
 import { ADMIN_ROLE, user } from "#/modules/auth/auth.schema";
 import { MCP_RESOURCE, auth } from "#/modules/auth/server/auth.server";
 import { getClientIpHeaders } from "#/modules/auth/server/client-ip.server";
@@ -20,6 +22,7 @@ const APP_ORIGIN = new URL(MCP_RESOURCE).origin;
 const HTTP_FOUND = 302;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
+const HTTP_SERVICE_UNAVAILABLE = 503;
 const TRIAL_WINDOW_MILLISECONDS = 60_000;
 const RESET_TOKEN_LIFETIME_MILLISECONDS = 60_000;
 const SSE_DATA_PREFIX = "data: ";
@@ -507,4 +510,31 @@ describe("handleMcpRequest", () => {
             expect(JSON.parse(edit.text)).toMatchObject({ format, status: "queued" });
         });
     }
+});
+
+describe("handleMcpRequest during maintenance", () => {
+    afterEach(async () => {
+        await db.delete(appSwitches).where(eq(appSwitches.key, "maintenance-mode"));
+    });
+
+    it("refuses a connected Claude while maintenance is on", async () => {
+        const person = await signIn();
+        const accessToken = await connectClaude(person);
+        await saveAppSwitch({ key: "maintenance-mode", isEnabled: true, adminId: person.userId });
+
+        const response = await callTool(accessToken, "list_my_videos", {});
+
+        expect(response.status).toBe(HTTP_SERVICE_UNAVAILABLE);
+    });
+
+    it("lets an admin's Claude through while maintenance is on", async () => {
+        const person = await signIn();
+        await db.update(user).set({ role: ADMIN_ROLE }).where(eq(user.id, person.userId));
+        const accessToken = await connectClaude(person);
+        await saveAppSwitch({ key: "maintenance-mode", isEnabled: true, adminId: person.userId });
+
+        const answer = await readToolText(await callTool(accessToken, "list_my_videos", {}));
+
+        expect(answer.isError).toBe(false);
+    });
 });
