@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { db } from "#/db/database.server";
-import { user } from "#/modules/auth/auth.schema";
+import { ADMIN_ROLE, user } from "#/modules/auth/auth.schema";
 import { MCP_RESOURCE, auth } from "#/modules/auth/server/auth.server";
 import { getClientIpHeaders } from "#/modules/auth/server/client-ip.server";
 import { disconnectClaude } from "#/modules/auth/server/claude-connection.server";
@@ -126,6 +126,25 @@ async function signIn(): Promise<SignedInPerson> {
         password,
         cookies: toCookieHeaders(signedIn.headers),
     };
+}
+
+/** An admin's "Entrar como cliente" visit to the customer's account, signed in as the customer. */
+async function startAdminVisit(customerId: string): Promise<SignedInPerson> {
+    const admin = await signIn();
+    await db.update(user).set({ role: ADMIN_ROLE }).where(eq(user.id, admin.userId));
+    // Signs in again so the session cookie cache carries the admin role.
+    const adminSignIn = await auth.api.signInEmail({
+        body: { email: admin.email, password: admin.password },
+        headers: new Headers({ [CLIENT_IP_HEADER]: uniqueClientIp() }),
+        returnHeaders: true,
+    });
+    const visit = await auth.api.impersonateUser({
+        body: { userId: customerId },
+        headers: toCookieHeaders(adminSignIn.headers),
+        returnHeaders: true,
+    });
+
+    return { ...admin, userId: customerId, cookies: toCookieHeaders(visit.headers) };
 }
 
 async function registerClaude(): Promise<string> {
@@ -290,6 +309,27 @@ describe("connecting Claude", () => {
 
         expect(consent.status).toBe(HTTP_FOUND);
         expect(consent.pathname).toBe("/oauth/consent");
+    });
+
+    it("refuses to authorize or approve Claude while an admin visits the account", async () => {
+        const customer = await signIn();
+        const visit = await startAdminVisit(customer.userId);
+        const clientId = await registerClaude();
+        const customerConsent = await authorize(customer, clientId, "a".repeat(43));
+        const approveHeaders = new Headers(visit.cookies);
+        approveHeaders.set("content-type", "application/json");
+
+        const visitAuthorize = await authorize(visit, clientId, "a".repeat(43));
+        const visitApprove = await auth.handler(
+            new Request(`${APP_ORIGIN}/api/auth/oauth2/consent`, {
+                method: "POST",
+                headers: approveHeaders,
+                body: JSON.stringify({ accept: true, oauth_query: customerConsent.query }),
+            }),
+        );
+
+        expect(visitAuthorize.status).toBe(HTTP_FORBIDDEN);
+        expect(visitApprove.status).toBe(HTTP_FORBIDDEN);
     });
 });
 

@@ -56,6 +56,7 @@ import {
 } from "#/modules/auth/server/auth-email-callbacks.server";
 import { AUTH_RATE_LIMIT } from "#/modules/auth/server/auth-rate-limit.server";
 import { getClientIpHeaders } from "#/modules/auth/server/client-ip.server";
+import { rejectOAuthGrantWhileImpersonating } from "#/modules/auth/server/impersonation-oauth-guard.server";
 import { keepImpersonatedSessionExpiry } from "#/modules/auth/server/impersonation-session.server";
 import {
     isHoneypotFilledInRequest,
@@ -314,6 +315,8 @@ async function rejectSignUpWhileClosed(): Promise<void> {
 }
 
 const runBeforeAuthHooks = createAuthMiddleware(async (ctx) => {
+    await rejectOAuthGrantWhileImpersonating(ctx);
+
     if (ctx.path === DELETE_USER_PATH) {
         requirePasswordToDeleteUser(ctx.body);
     }
