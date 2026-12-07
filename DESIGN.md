@@ -13,8 +13,11 @@ Suporte and Conta, plus Admin for administrators. Each detail route keeps its ow
 active, including an open edit. One rounded panel holds the breadcrumb bar and page. Light stays
 available through the theme toggle.
 
-- **Início** is where people land ("/" redirects there). It links to both workflows and shows the
-  next unfinished setup step in the checklist.
+- **Início** is where people land ("/" redirects there). It shows one setup step at a time in a
+  large card, under a rail of the four steps (lime when done, ink for the one on screen; each opens
+  its step). The card leads with its claude.ai link, or with the welcome lesson, and "Já fiz este
+  passo" moves on to the next open step. Once all are done, Nel and "Escolher um formato" take the
+  card's place. A line below links to the formats and to Cortes for people already set up.
 - **Meus cortes** opens with the box to paste a YouTube link (it starts the video with the saved
   preferences, shown as pills; the plus opens the full form) and the last videos, over the clips.
 - **Vídeos** is a table (status pill, source, clips, progress with the stage, date), columns by a

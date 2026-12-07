@@ -1,46 +1,50 @@
-import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { GettingStartedChecklist } from "#/modules/shell/ui/components/getting-started-checklist";
-import { WELCOME_LESSON } from "#/modules/shell/model/getting-started";
-import { LessonPlayer } from "#/shared/ui/lesson-player";
+import type { ReactNode } from "react";
+import { SetupComplete } from "#/modules/shell/ui/components/setup-complete";
+import { SetupStepCard } from "#/modules/shell/ui/components/setup-step-card";
+import { SetupStepRail } from "#/modules/shell/ui/components/setup-step-rail";
 import { useGettingStartedChecklist } from "#/modules/shell/ui/hooks/use-getting-started-checklist";
-import { Button } from "#/shared/ui/button";
+import { useShownSetupStep } from "#/modules/shell/ui/hooks/use-shown-setup-step";
+
+const INLINE_LINK_CLASS =
+    "rounded-sm font-semibold text-primary-ink outline-none hover:underline focus-visible:ring-4 focus-visible:ring-ring";
 
 export function GettingStartedScreen(): ReactNode {
     const checklist = useGettingStartedChecklist();
+    const entries = checklist.entries;
+    const { shown, show, finish } = useShownSetupStep(entries);
 
     return (
-        <div className="grid gap-8">
-            <header className="grid max-w-2xl gap-2">
+        <div className="grid max-w-4xl gap-8">
+            <header className="grid gap-2">
                 <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
                     Início
                 </p>
                 <h1 className="text-title font-extrabold tracking-[-0.02em] sm:text-4xl">
-                    Boas-vindas ao Editor Oculto
+                    Falta pouco para sua primeira edição
                 </h1>
-                <p className="max-w-xl text-pretty text-muted-foreground">
-                    Edite um vídeo em um formato viral ou transforme um vídeo longo em cortes.
-                </p>
             </header>
-            <div className="flex flex-wrap gap-3">
-                <Button asChild size="lg">
-                    <Link to="/formats">Explorar formatos</Link>
-                </Button>
-                <Button asChild size="lg" variant="outline">
-                    <Link to="/clips-getting-started">Como fazer cortes</Link>
-                </Button>
-            </div>
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-                <LessonPlayer
-                    lesson={WELCOME_LESSON}
-                    onFinished={() => checklist.markDone("lesson")}
+            <SetupStepRail entries={entries} shownId={shown?.id ?? null} onShow={show} />
+            {shown === undefined && <SetupComplete />}
+            {shown !== undefined && (
+                <SetupStepCard
+                    key={shown.id}
+                    entry={shown}
+                    position={`Passo ${entries.indexOf(shown) + 1} de ${checklist.totalCount}`}
+                    onDone={() => finish(shown)}
                 />
-                <GettingStartedChecklist
-                    entries={checklist.entries}
-                    doneCount={checklist.doneCount}
-                    totalCount={checklist.totalCount}
-                />
-            </div>
+            )}
+            <p className="text-meta text-muted-foreground">
+                Já tem tudo configurado?{" "}
+                <Link to="/formats" className={INLINE_LINK_CLASS}>
+                    Ir para os formatos
+                </Link>{" "}
+                ou{" "}
+                <Link to="/clips-getting-started" className={INLINE_LINK_CLASS}>
+                    fazer cortes
+                </Link>
+                .
+            </p>
         </div>
     );
 }
