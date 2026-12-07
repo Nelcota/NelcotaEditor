@@ -47,22 +47,21 @@ available through the theme toggle.
 
 ## Format previews
 
-The featured format, gallery cards and format dialogs share the same stills. The gallery appears
-before the subscription and featured sections. Its covers show the full 9:16 frames
-from the owner's examples in a grid of two, three or six columns, according to the content width.
-Legenda Dinâmica uses a full-height portrait adapted from its sample video, with large white text
-that illustrates the word-by-word caption style.
-Yap is the last card and uses the owner's direct-to-camera video.
-The dialogs play the examples on demand and offer Portuguese captions. Every example, Dinâmico
-gamificado included, is a 9:16 video beside the details. The dialogs
-show whether each format is available for editing before prompting anyone to connect Claude. The
-stock photos in gallery captures use the
-[Pexels license](https://www.pexels.com/license/).
+Formatos Virais shows one format at a time in a showcase: its 9:16 example plays muted on a loop
+beside the tagline, name, description, highlights and the action; reduced motion leaves it on the
+poster. A strip of every cover sits below it, three columns on phones and six when the content is
+wide. Each cover is a link that keeps the chosen format in the URL (`?format=`), replacing the
+history entry, so a format can be shared without filling the back button. The subscription panel
+follows the strip. Legenda Dinâmica uses a full-height portrait adapted from its sample video, with
+large white text that illustrates the word-by-word caption style. Yap is the last cover and uses
+the owner's direct-to-camera video. Examples offer Portuguese captions through their controls. The
+showcase shows whether each format is available for editing before prompting anyone to connect
+Claude. The stock photos in the covers use the [Pexels license](https://www.pexels.com/license/).
 
 Aulas sits in the Editor group of the sidebar. A format picker sits beside the active
 lesson when the content pane is wide and above it when space is limited. The active lesson shows
 three recording steps and a portrait example with captions. The text and action come first when
-the example stacks below them. The action opens the same workspace in Minhas edições as the gallery
+the example stacks below them. The action opens the same workspace in Minhas edições as the showcase
 or prompts the person to connect Claude.
 
 The subscription offer gives the monthly price its own space beside the benefit and uses the solid

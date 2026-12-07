@@ -1,68 +1,30 @@
-import PlayIcon from "~icons/lucide/play";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 import type { ReactNode } from "react";
 import { claudeConnectionQueryOptions } from "#/modules/auth/model/claude-connection-queries";
 import { VIRAL_FORMATS } from "#/modules/viral-formats/model/viral-formats";
-import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
-import { FormatCard } from "#/modules/viral-formats/ui/components/format-card";
-import { FormatCover } from "#/modules/viral-formats/ui/components/format-cover";
-import { FormatDialog } from "#/modules/viral-formats/ui/components/format-dialog";
+import { FormatShowcase } from "#/modules/viral-formats/ui/components/format-showcase";
+import { FormatStrip } from "#/modules/viral-formats/ui/components/format-strip";
 import { Button } from "#/shared/ui/button";
 
-const FEATURED_INDEX = 0;
-
-interface FeaturedFormatProps {
-    format: ViralFormat;
-    onOpen: (format: ViralFormat) => void;
+interface FormatsScreenProps {
+    /** The format id from the URL; null or unknown shows the first format. */
+    shownFormatId: string | null;
+    /** Belongs to billing, so the route passes it in. */
+    subscriptionPanel: ReactNode;
 }
 
-function FeaturedFormat({ format, onOpen }: FeaturedFormatProps): ReactNode {
-    return (
-        <section
-            aria-labelledby="featured-format"
-            className="grid items-center gap-6 rounded-2xl border border-card-border bg-card p-6 md:grid-cols-[minmax(0,1fr)_12rem] md:p-8"
-        >
-            <div className="grid max-w-xl content-start gap-3">
-                <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
-                    Formato em destaque
-                </p>
-                <h2 id="featured-format" className="text-title font-extrabold tracking-[-0.02em]">
-                    {format.name}
-                </h2>
-                <p className="text-muted-foreground">{format.description}</p>
-                <div>
-                    <Button
-                        type="button"
-                        size="lg"
-                        className="font-bold"
-                        onClick={() => onOpen(format)}
-                    >
-                        <PlayIcon
-                            aria-hidden="true"
-                            className="size-4 fill-current *:fill-current"
-                        />
-                        Usar esse formato
-                    </Button>
-                </div>
-            </div>
-            <FormatCover format={format} className="max-md:hidden" />
-        </section>
-    );
-}
-
-/**
- * Formatos Virais: the formats Editor Oculto edits into, each opening its own details. The route
- * passes in the subscription panel, which belongs to billing.
- */
-export function FormatsScreen({ subscriptionPanel }: { subscriptionPanel: ReactNode }): ReactNode {
+/** Formatos Virais: one format on show with its example, and every format below to switch to. */
+export function FormatsScreen({ shownFormatId, subscriptionPanel }: FormatsScreenProps): ReactNode {
     const connectionQuery = useQuery(claudeConnectionQueryOptions());
-    const [openFormat, setOpenFormat] = useState<ViralFormat | null>(null);
-    const featured = VIRAL_FORMATS[FEATURED_INDEX];
+    const shown = VIRAL_FORMATS.find((format) => format.id === shownFormatId) ?? VIRAL_FORMATS[0];
+
+    if (shown === undefined) {
+        throw new Error("Formatos Virais needs at least one format");
+    }
 
     return (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+        <div className="@container/formats grid grid-cols-[minmax(0,1fr)] gap-6">
             <header className="grid max-w-2xl gap-2">
                 <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
                     Editor Oculto
@@ -71,38 +33,18 @@ export function FormatsScreen({ subscriptionPanel }: { subscriptionPanel: ReactN
                     Formatos Virais
                 </h1>
                 <p className="max-w-xl text-pretty text-muted-foreground">
-                    Suba um ou vários vídeos brutos e o Editor Oculto edita todos no formato
-                    escolhido.
+                    Escolha o formato e veja o exemplo antes de mandar seus vídeos.
                 </p>
                 <Button asChild variant="outline" className="justify-self-start md:hidden">
                     <Link to="/lessons">Aulas</Link>
                 </Button>
             </header>
-            <section
-                aria-labelledby="all-formats"
-                className="@container/gallery grid min-w-0 gap-4"
-            >
-                <h2 id="all-formats" className="flex items-baseline gap-2 text-lg font-bold">
-                    Todos os formatos
-                    <span className="text-meta font-normal text-muted-foreground">
-                        {VIRAL_FORMATS.length} modelos
-                    </span>
-                </h2>
-                <ul className="grid grid-cols-2 gap-x-3 gap-y-5 @lg/gallery:grid-cols-3 @4xl/gallery:grid-cols-6">
-                    {VIRAL_FORMATS.map((format) => (
-                        <FormatCard key={format.id} format={format} onOpen={setOpenFormat} />
-                    ))}
-                </ul>
-            </section>
+            <FormatShowcase
+                format={shown}
+                isClaudeConnected={typeof connectionQuery.data?.connectedAt === "string"}
+            />
+            <FormatStrip shownId={shown.id} />
             {subscriptionPanel}
-            {featured !== undefined && <FeaturedFormat format={featured} onOpen={setOpenFormat} />}
-            {openFormat !== null && (
-                <FormatDialog
-                    format={openFormat}
-                    isClaudeConnected={typeof connectionQuery.data?.connectedAt === "string"}
-                    onClose={() => setOpenFormat(null)}
-                />
-            )}
         </div>
     );
 }
