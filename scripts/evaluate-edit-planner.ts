@@ -1,16 +1,15 @@
-import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import OpenAI from "openai";
 import { z } from "zod";
 import { transcriptWordsSchema } from "#/modules/transcription/model/transcript-word";
-import {
-    PLAN_SCHEMAS,
-    plannableFormatSchema,
-} from "#/modules/viral-formats/model/edit-plan-guides";
+import { plannableFormatSchema } from "#/modules/viral-formats/model/edit-plan-guides";
 import type { PlannableFormat } from "#/modules/viral-formats/model/edit-plan-guides";
-import { buildEditPlanPrompt } from "#/modules/viral-formats/model/edit-plan-prompt";
+import {
+    buildEditPlanPrompt,
+    findPlanRejection,
+} from "#/modules/viral-formats/model/edit-plan-prompt";
 
 // Measures whether DeepSeek writes plans the renderer accepts, and how they compare with the plans
 // people's Claude wrote, before the server plans edits itself. Every call is billed, so the run
@@ -24,8 +23,6 @@ const DEEPSEEK_BASE_URL = "https://api.deepseek.com";
 const REQUEST_TIMEOUT_MILLISECONDS = 180_000;
 const MAX_ATTEMPTS = 2;
 const TOKENS_PER_MILLION = 1_000_000;
-/** The renderer accepts a take ending this far past the video, as create-format-edit does. */
-const DURATION_TOLERANCE_SECONDS = 0.05;
 const COUNTED_LISTS = ["comparisons", "highlights", "items", "keywords"] as const;
 
 const argumentsSchema = z.object({
@@ -163,31 +160,6 @@ function readGeneratedPlan(content: string): unknown {
     }
 }
 
-/** Null when the plan is one the server would accept; otherwise why it was refused. */
-function findRejection(sample: Sample, content: string): string | null {
-    let candidate: unknown;
-
-    try {
-        candidate = JSON.parse(content);
-    } catch {
-        return "The answer is not valid JSON.";
-    }
-
-    const result = PLAN_SCHEMAS[sample.format].safeParse(candidate);
-
-    if (result.success === false) {
-        return z.prettifyError(result.error);
-    }
-
-    const lastTakeEnd = Math.max(...result.data.takes.map((take) => take.end));
-
-    if (lastTakeEnd > sample.durationSeconds + DURATION_TOLERANCE_SECONDS) {
-        return `A take ends at ${lastTakeEnd} s, after the video ends at ${sample.durationSeconds} s.`;
-    }
-
-    return null;
-}
-
 async function requestPlan(
     client: OpenAI,
     messages: Array<OpenAI.Chat.Completions.ChatCompletionMessageParam>,
@@ -213,7 +185,7 @@ async function evaluateSample(
     sample: Sample,
     run: { model: string; arguments: Arguments; sampleIndex: number },
 ): Promise<SampleResult> {
-    const prompt = buildEditPlanPrompt({ ...sample, videoId: randomUUID() });
+    const prompt = buildEditPlanPrompt(sample);
     const messages: Array<OpenAI.Chat.Completions.ChatCompletionMessageParam> = [
         { role: "system", content: prompt.system },
         { role: "user", content: prompt.user },
@@ -228,7 +200,7 @@ async function evaluateSample(
         attempts += 1;
         costDollars += attempt.costDollars;
         content = attempt.content;
-        rejection = findRejection(sample, content);
+        rejection = findPlanRejection(sample, content);
 
         if (rejection === null) {
             break;
