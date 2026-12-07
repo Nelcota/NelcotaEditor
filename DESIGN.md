@@ -52,10 +52,11 @@ show whether each format is available for editing before prompting anyone to con
 stock photos in gallery captures use the
 [Pexels license](https://www.pexels.com/license/).
 
-Aulas sits in the Editor group of the sidebar. A format picker sits beside the active
-lesson when the content pane is wide and above it when space is limited. The active lesson shows
-three recording steps and a portrait example with captions. The text and action come first when
-the example stacks below them. The action opens the same workspace in Minhas edições as the gallery
+Aulas sits in the Editor group of the sidebar. The formats sit above the lesson as pills (a radio
+group, so the arrow keys move between them). The lesson shows one recording step at a time, with
+"Passo 1 de 3", a three-part bar, Voltar and Próximo passo; focus moves to the new step. The action
+appears only on the last step. The portrait example with captions sits beside the steps when the
+content pane is wide and below them when space is limited. The action opens the same workspace in Minhas edições as the gallery
 or prompts the person to connect Claude.
 
 The subscription offer gives the monthly price its own space beside the benefit and uses the solid
@@ -402,3 +403,4 @@ Boards: `design/console/index.html`, `design/painel/4.0-painel.html`, `design/st
 | 2026-11-25 | Etapa 1 connects the person's Claude for real: Editor Oculto is an MCP server at /api/mcp with Better Auth's MCP plugin as its OAuth provider (Claude registers itself; the person signs in at /oauth/sign-in and approves at /oauth/consent). Etapa 1 shows the address to paste into Claude's custom connectors, waits for the connection and then offers to disconnect; Formatos Virais drop the connect notice once Claude is in. The first tools only read: the formats, the person's videos and a video's transcript | The owner chose option A: Claude decides the edit and our worker renders; claude.ai offers no one-click install, so the address is copied |
 | 2026-11-25 | Minhas edições lists real edits: Claude sends a Tela dividida plan through the MCP tool `create_split_screen_edit` (takes to keep, top panels as examples from the person's own videos or full screen), the worker renders it with FFmpeg, and each row shows Na fila, Editando, Pronta or Não deu certo, with Assistir and Baixar once ready. The page polls every 5 s while an edit is in progress | The owner chose Tela dividida as the first format the server edits; music, effects, arrows and internet examples come later |
 | 2026-11-25 | Formatos Virais offer the Editor Oculto subscription in one row under the Claude notice: R$ 49,90 a month by card on Asaas's own checkout page, a new format each month for subscribers only (the current formats stay free). Subscribers see the next charge and Cancelar assinatura, which confirms first and keeps the paid days; the button is outline so the Claude step stays the filled action | The owner asked for a monthly plan that brings one new format a month; Asaas also covers the Pix tokens planned for Cortes |
+| 2026-12-07 | Aulas shows one recording step at a time with progress, Voltar and Próximo passo, and the formats as pills above the lesson; Usar formato waits for the last step | The owner picked "Passo a passo" from three directions (step by step, single page, recording mode) |
