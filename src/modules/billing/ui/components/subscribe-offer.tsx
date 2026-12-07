@@ -1,19 +1,14 @@
 import ArrowRightIcon from "~icons/lucide/arrow-right";
-import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import {
     CENTS_PER_REAL,
+    SUBSCRIPTION_CHECKOUT_URL,
     SUBSCRIPTION_PRICE_CENTS,
 } from "#/modules/billing/model/subscription-plan";
-import { startMySubscription } from "#/modules/billing/server/subscription-functions";
 import type { SubscriptionView } from "#/modules/billing/model/subscription-view";
 import { Button } from "#/shared/ui/button";
-import { FormAlert } from "#/shared/ui/form-alert";
 import { Spinner } from "#/shared/ui/spinner";
-import { toErrorMessage } from "#/shared/ui/to-error-message";
 
-const FALLBACK_ERROR_MESSAGE =
-    "Não foi possível abrir o pagamento. Confira sua conexão e tente de novo.";
 const MONTHLY_PRICE = new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
@@ -27,17 +22,12 @@ function isWaitingForPayment(subscription: SubscriptionView | null): boolean {
     return new Date(subscription.checkoutExpiresAt).getTime() > Date.now();
 }
 
-/** For someone without the subscription: what it gives and the way to Asaas's payment page. */
+/** For someone without the subscription: what it gives and the way to Hubla's payment page. */
 export function SubscribeOffer({
     subscription,
 }: {
     subscription: SubscriptionView | null;
 }): ReactNode {
-    const checkout = useMutation({
-        mutationFn: async () => await startMySubscription(),
-        onSuccess: ({ checkoutUrl }) => window.location.assign(checkoutUrl),
-    });
-
     return (
         <div className="grid gap-3">
             <div className="grid items-center gap-4 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:gap-6">
@@ -58,20 +48,14 @@ export function SubscribeOffer({
                             <span className="text-meta text-muted-foreground">por mês</span>
                         </p>
                         <p className="text-xs text-muted-foreground">
-                            No cartão. Cancele quando quiser.
+                            Cancele quando quiser. Pague com o e-mail desta conta.
                         </p>
                     </div>
-                    <Button
-                        type="button"
-                        size="lg"
-                        className="font-bold"
-                        aria-describedby="subscription-terms"
-                        isLoading={checkout.isPending}
-                        loadingLabel="Abrindo pagamento…"
-                        onClick={() => checkout.mutate()}
-                    >
-                        Assinar
-                        <ArrowRightIcon aria-hidden="true" className="size-4" />
+                    <Button asChild size="lg" className="font-bold">
+                        <a href={SUBSCRIPTION_CHECKOUT_URL} aria-describedby="subscription-terms">
+                            Assinar
+                            <ArrowRightIcon aria-hidden="true" className="size-4" />
+                        </a>
                     </Button>
                 </div>
             </div>
@@ -80,9 +64,6 @@ export function SubscribeOffer({
                     <Spinner className="size-4" />
                     Esperando o pagamento ser confirmado. Esta página atualiza sozinha.
                 </p>
-            )}
-            {checkout.isError === true && (
-                <FormAlert message={toErrorMessage(checkout.error, FALLBACK_ERROR_MESSAGE)} />
             )}
         </div>
     );

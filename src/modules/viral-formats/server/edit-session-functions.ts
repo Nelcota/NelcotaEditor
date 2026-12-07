@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { authMiddleware } from "#/modules/auth/server/auth-middleware";
 import { editorAccessMiddleware } from "#/modules/billing/server/editor-access-middleware";
 import {
@@ -8,10 +9,8 @@ import {
     sessionNoteInputSchema,
     sessionVideoInputSchema,
 } from "#/modules/viral-formats/model/edit-session";
-import type {
-    EditWorkspaceSummary,
-    EditWorkspace,
-} from "#/modules/viral-formats/model/edit-session";
+import type { EditHistory } from "#/modules/viral-formats/model/edit-history";
+import type { EditWorkspace } from "#/modules/viral-formats/model/edit-session";
 import {
     addSessionNote,
     addSessionVideo,
@@ -20,8 +19,19 @@ import {
 } from "#/modules/viral-formats/server/edit-session-commands.server";
 import {
     findUserEditWorkspace,
+    listUserEditHistory,
     listUserEditWorkspaces,
 } from "#/modules/viral-formats/server/edit-session-queries.server";
+import { retrySessionEdit } from "#/modules/viral-formats/server/retry-session-edit.server";
+
+const retryEditInputSchema = z.object({ editId: z.uuid() });
+
+export const retryMySessionEdit = createServerFn({ method: "POST" })
+    .middleware([authMiddleware])
+    .validator(retryEditInputSchema)
+    .handler(async ({ context, data }): Promise<boolean> =>
+        retrySessionEdit(context.user.id, data.editId),
+    );
 
 export const createMyEditSession = createServerFn({ method: "POST" })
     .middleware([editorAccessMiddleware])
@@ -45,11 +55,9 @@ export const openMyEditWorkspace = createServerFn({ method: "POST" })
         return { sessionId: await createEditSession(userId, data.format) };
     });
 
-export const listMyEditSessions = createServerFn({ method: "GET" })
+export const listMyEditHistory = createServerFn({ method: "GET" })
     .middleware([authMiddleware])
-    .handler(async ({ context }): Promise<Array<EditWorkspaceSummary>> =>
-        listUserEditWorkspaces(context.user.id),
-    );
+    .handler(async ({ context }): Promise<EditHistory> => listUserEditHistory(context.user.id));
 
 /** Null for a missing batch and for another person's: the route answers both with a 404. */
 export const getMyEditSession = createServerFn({ method: "GET" })

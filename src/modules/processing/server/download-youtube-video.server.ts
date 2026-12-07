@@ -18,6 +18,10 @@ const FORMAT_SORT = "vcodec:h264,res:1080,acodec:m4a";
 const CONCURRENT_FRAGMENTS = "4";
 const TITLE_MARKER = "NELCOTA_TITLE ";
 const FILE_MARKER = "NELCOTA_FILE ";
+const DURATION_MARKER = "NELCOTA_DURATION ";
+const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
+const MAX_VIDEO_HOURS = MAX_VIDEO_DURATION_SECONDS / (SECONDS_PER_MINUTE * MINUTES_PER_HOUR);
 const OUTPUT_FILE_TEMPLATE = "source.%(ext)s";
 const MERGE_OUTPUT_FORMAT = "mp4";
 const COOKIES_FILE_NAME = "youtube-cookies.txt";
@@ -78,6 +82,9 @@ export function buildYtDlpArguments(
         "--newline",
         "--progress-template",
         `download:${PROGRESS_MARKER}[%(info.format_id)j,%(progress._percent)j]`,
+        // pre_process runs before --match-filter, so a video it skips still reports its length.
+        "--print",
+        `pre_process:${DURATION_MARKER}%(duration)j`,
         "--print",
         `before_dl:${FORMATS_MARKER}%(requested_formats.:.format_id,format_id)j`,
         "--print",
@@ -139,6 +146,25 @@ function readMarkedLine(output: string, marker: string): string | null {
     return line.slice(marker.length).trim();
 }
 
+function formatHoursAndMinutes(durationSeconds: number): string {
+    const totalMinutes = Math.floor(durationSeconds / SECONDS_PER_MINUTE);
+    const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
+    const minutes = String(totalMinutes % MINUTES_PER_HOUR).padStart(2, "0");
+
+    return `${hours}h${minutes}min`;
+}
+
+/** yt-dlp exits cleanly without a file when --match-filter or --max-filesize skips the video. */
+export function describeSkippedDownload(output: string): string {
+    const durationSeconds = Number(readMarkedLine(output, DURATION_MARKER));
+
+    if (Number.isFinite(durationSeconds) === true && durationSeconds > MAX_VIDEO_DURATION_SECONDS) {
+        return `Este vídeo tem ${formatHoursAndMinutes(durationSeconds)} e o limite é de ${MAX_VIDEO_HOURS} horas. Corte o vídeo e envie o arquivo, ou escolha outro link.`;
+    }
+
+    return "O YouTube não liberou este vídeo para download. Confira se ele é público e não é uma transmissão ao vivo.";
+}
+
 export async function downloadYoutubeVideo(
     video: Video,
     options: DownloadOptions,
@@ -153,9 +179,7 @@ export async function downloadYoutubeVideo(
     const downloadedFile = readMarkedLine(output, FILE_MARKER);
 
     if (downloadedFile === null) {
-        throw new UserFacingError(
-            "O vídeo é longo demais (máximo 3 horas) ou não está disponível.",
-        );
+        throw new UserFacingError(describeSkippedDownload(output));
     }
 
     return {

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 import {
     EDIT_SESSION_REQUEST_LABEL,
+    EMPTY_SESSION_MESSAGE,
     MAX_SESSION_NOTE_LENGTH,
     MAX_SESSION_NOTES,
     sessionAdjustmentSchema,
@@ -38,7 +39,7 @@ function describeReadiness(videoCount: number, uploadsRunning: number): string {
     }
 
     if (videoCount === 0) {
-        return "Adicione pelo menos um vídeo para preparar o pedido.";
+        return EMPTY_SESSION_MESSAGE;
     }
 
     return "Depois, copie o pedido e envie no Claude.";
@@ -57,7 +58,8 @@ export function SessionRequestForm({
 }): ReactNode {
     const queryClient = useQueryClient();
     const track = useTrackPromise();
-    const videoCount = session.videos.length;
+    // A raw video that failed can never be edited, so it does not make the request worth sending.
+    const videoCount = session.videos.filter((video) => video.hasFailed === false).length;
     const hasPendingAssets = session.assets.some((asset) => asset.status === "pending");
     const canStart =
         videoCount > 0 &&

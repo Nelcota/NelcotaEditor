@@ -20,7 +20,7 @@ test("creates an account and lands on the getting started page", async ({ page }
     await signUp(page, account);
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-        "Boas-vindas ao Editor Oculto",
+        "Falta pouco para sua primeira edição",
     );
     await expectNoAccessibilityViolations(page);
 });

@@ -56,7 +56,7 @@ export function ClipsGettingStartedScreen(): ReactNode {
                     Cortes
                 </p>
                 <h1 className="text-title font-extrabold tracking-[-0.02em] sm:text-4xl">
-                    Comece por aqui
+                    Como fazer cortes
                 </h1>
                 <p className="max-w-xl text-pretty text-muted-foreground">
                     Veja como transformar um vídeo longo em vários cortes prontos para postar.

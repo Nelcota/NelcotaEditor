@@ -4,7 +4,6 @@ import { db } from "#/db/database.server";
 import {
     RENDER_EDIT_QUEUE,
     enqueueEditRender,
-    ensureRenderEditQueue,
 } from "#/modules/viral-formats/server/edit-render-queue.server";
 import { edits } from "#/modules/viral-formats/viral-formats.schema";
 import { getJobQueue } from "#/shared/server/job-queue.server";
@@ -13,14 +12,25 @@ import { logger } from "#/shared/server/logger.server";
 const RECOVERY_QUEUE = "recover-interrupted-edits";
 const EVERY_FIVE_MINUTES = "*/5 * * * *";
 const RECOVERY_BATCH_SIZE = 100;
-const MAX_RENDER_ATTEMPTS = 2;
-const INTERRUPTED_MESSAGE = "A edição foi interrompida. Peça ao Claude para tentar de novo.";
+/**
+ * A deploy or a worker crash stops a render midway; it starts again on its own up to this many
+ * attempts in all. A render that kills its worker every time stops there.
+ */
+const MAX_RESUMED_ATTEMPTS = 3;
+const INTERRUPTED_MESSAGE = "A edição foi interrompida. Tente novamente.";
+const STANDALONE_INTERRUPTED_MESSAGE =
+    "A edição foi interrompida. Peça ao Claude para tentar de novo.";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-type InterruptedEdit = Pick<typeof edits.$inferSelect, "id" | "renderAttempt">;
 
-function findInterruptedEdits(transaction: Transaction): Promise<Array<InterruptedEdit>> {
-    return transaction
+interface InterruptedEdit {
+    id: string;
+    renderAttempt: number;
+}
+
+/** Edits waiting or rendering with no live job: their worker stopped or the job was lost. */
+async function lockInterruptedEdits(transaction: Transaction): Promise<Array<InterruptedEdit>> {
+    return await transaction
         .select({ id: edits.id, renderAttempt: edits.renderAttempt })
         .from(edits)
         .where(
@@ -42,45 +52,55 @@ function findInterruptedEdits(transaction: Transaction): Promise<Array<Interrupt
         .for("update", { skipLocked: true });
 }
 
-async function recoverEdit(transaction: Transaction, edit: InterruptedEdit): Promise<void> {
-    if (edit.renderAttempt >= MAX_RENDER_ATTEMPTS) {
-        await transaction
-            .update(edits)
-            .set({
-                status: "failed",
-                errorMessage: INTERRUPTED_MESSAGE,
-            })
-            .where(eq(edits.id, edit.id));
-        return;
-    }
-
+/** The first queue time stays, so the time to the first ready edit counts the lost attempt. */
+async function resumeEdit(transaction: Transaction, edit: InterruptedEdit): Promise<void> {
     const nextAttempt = edit.renderAttempt + 1;
     await transaction
         .update(edits)
         .set({
             status: "queued",
             errorMessage: null,
+            renderStartedAt: null,
             renderAttempt: nextAttempt,
         })
-        .where(eq(edits.id, edit.id));
+        .where(and(eq(edits.id, edit.id), eq(edits.renderAttempt, edit.renderAttempt)));
     await enqueueEditRender(edit.id, fromDrizzle(transaction, sql), nextAttempt);
 }
 
-/** A job lost to a crash gets one new attempt; repeated interruptions become a visible failure. */
-export async function recoverInterruptedEdits(): Promise<void> {
-    await ensureRenderEditQueue();
-    const recoveredCount = await db.transaction(async (transaction) => {
-        const interrupted = await findInterruptedEdits(transaction);
+async function failEdits(transaction: Transaction, editIds: Array<string>): Promise<void> {
+    if (editIds.length === 0) {
+        return;
+    }
 
-        for (const edit of interrupted) {
-            await recoverEdit(transaction, edit);
+    await transaction
+        .update(edits)
+        .set({
+            status: "failed",
+            errorMessage: sql`case when ${edits.sessionId} is null then ${STANDALONE_INTERRUPTED_MESSAGE} else ${INTERRUPTED_MESSAGE} end`,
+        })
+        .where(inArray(edits.id, editIds));
+}
+
+/** Starts an interrupted render again, or releases it as failed so the owner can retry it. */
+export async function recoverInterruptedEdits(): Promise<void> {
+    const outcome = await db.transaction(async (transaction) => {
+        const interrupted = await lockInterruptedEdits(transaction);
+        const resumable = interrupted.filter((edit) => edit.renderAttempt < MAX_RESUMED_ATTEMPTS);
+        const exhaustedIds = interrupted
+            .filter((edit) => edit.renderAttempt >= MAX_RESUMED_ATTEMPTS)
+            .map((edit) => edit.id);
+
+        // One after the other on the same transaction; the batch is capped above.
+        for (const edit of resumable) {
+            await resumeEdit(transaction, edit);
         }
 
-        return interrupted.length;
+        await failEdits(transaction, exhaustedIds);
+        return { resumedCount: resumable.length, failedCount: exhaustedIds.length };
     });
 
-    if (recoveredCount > 0) {
-        logger.warn({ editCount: recoveredCount }, "Recovered interrupted edit renders");
+    if (outcome.resumedCount > 0 || outcome.failedCount > 0) {
+        logger.warn(outcome, "Recovered interrupted edits");
     }
 }
 

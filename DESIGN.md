@@ -5,29 +5,39 @@ videos in a format with the person's Claude, and Cortes, which turn long videos 
 clips with captions. Since 2026-11-23 the app follows the owner's second reference (a creators
 platform): a dark window by default, with greys that carry no hue (the owner asked for nothing
 bluish) and lime as the one action colour (since 2026-11-25). The frame holds the sidebar: the Editor
-Oculto logo, the bell (videos being cut) and the collapse button; three labelled groups, Editor Oculto
-(Comece por aqui with the checklist count, Etapa 1 · Conectar Claude, Formatos Virais, Minhas
-edições), Cortes (Comece por aqui, Meus cortes, Painel) and Geral (Conta, Suporte, and the Admin
-folder for admins); the person with a menu. Storage lives in Conta. One rounded panel holds the
-breadcrumb bar (theme toggle trailing) and the page. The Editor Oculto pages and both "Comece por
-aqui" show a visible eyebrow and title, as in the prototype; the older pages keep the title in the
-breadcrumb and for screen readers only. Light stays available through the toggle.
+Oculto logo, the bell for videos being cut, the collapse button and a stable set of destinations.
+Início comes first, followed by Editor (Formatos Virais, Minhas edições, Aulas) and Cortes (Meus
+cortes). Suporte and the account menu sit at the bottom. The account menu links to Admin for
+administrators. The phone bar has Início, Formatos, Edições, Cortes and Mais. Mais opens Aulas,
+Suporte and Conta, plus Admin for administrators. Each detail route keeps its owning section
+active, including an open edit. One rounded panel holds the breadcrumb bar and page. Light stays
+available through the theme toggle.
 
-- **Comece por aqui** is where people land ("/" redirects there): each area has its own.
-- **Meus cortes** opens with the box to paste a YouTube link (it starts the video with the saved
-  preferences, shown as pills; the plus opens the full form) and the last videos, over the clips.
+- **Início** is where people land ("/" redirects there). It shows one setup step at a time in a
+  large card, under a rail of the four steps (lime when done, ink for the one on screen; each opens
+  its step). The card leads with its claude.ai link, or with the welcome lesson, and "Já fiz este
+  passo" moves on to the next open step. Once all are done, Nel and "Escolher um formato" take the
+  card's place. A line below links to the formats and to Cortes for people already set up.
+- **Meus cortes** opens on the clip library (search, order, grid or table). "Gerar cortes" in the
+  header opens the box to paste a YouTube link in a dialog (it starts the video with the saved
+  preferences; Enviar arquivo opens the full form). Videos still at work sit above the clips as
+  rows with their stage and progress.
 - **Vídeos** is a table (status pill, source, clips, progress with the stage, date), columns by a
   container query so a narrow panel falls back to compact rows.
-- **Painel** opens with the results card: totals, the clips ranked by score with bars, clips per day.
+- **Resultados** opens from Meus cortes and shows totals, clips ranked by score and clips per day.
+- **Minhas edições** owns active batches and history: a timeline of batches by day (Hoje, Ontem, then
+  the date), each a disclosure with its stage, how many videos came back and the latest edit of each
+  video, with Assistir, Baixar and a link to the batch. Finished batches start closed. Edits Claude
+  made without a batch follow under "Feitas direto no Claude". Individual batches do not appear in
+  the sidebar.
+- **Conta** holds storage and integrations. Claude also prompts for connection when someone chooses
+  a format to edit.
 - **Clips** are cards with the primary download button; a finished video's page opens with the summary
   bubble and its settings as tags.
-- **Entrar:** a single centered column up to 32rem wide holds the brand, form, and account and
-  support links. The form uses large labels and controls with a 3.75rem minimum height for the
-  sign-in button.
-- **Criar conta:** the form and sign-up states follow the app theme. On wide windows they sit beside
-  captures of the Studio and the Formatos Virais gallery from a local demo account. The Studio uses
-  the credited generic-format photo and demo captions. On phones the form and account states take
-  the full width.
+- **Entrar and Criar conta:** one centered column up to 28rem wide: the brand, a short row of
+  five format covers (the middle one larger), then a card holding the title, the form and the link
+  to the other door, and "Fale com o suporte" below the card. The covers are decoration
+  (`aria-hidden`). Password reset and email confirmation use the same card without the covers.
 - On narrow screens, the entry forms start at the top with tighter spacing and remain scrollable
   above the on-screen keyboard. Autofilled fields use the themed card fill, a thicker inner border
   and a separate outer focus outline.
@@ -36,13 +46,23 @@ breadcrumb and for screen readers only. Light stays available through the toggle
 
 ## Format previews
 
-The featured format, gallery cards and format dialogs share the same stills. The covers use frames
-from the owner's examples. Yap is the last gallery card and uses the owner's direct-to-camera video.
-The dialogs play the examples on demand and offer Portuguese captions. Dinâmico gamificado uses a
-wide 16:9 cover and a 16:9 player above the format details. Playback preserves the entire source
-frame. The dialogs show whether each format is available for editing before prompting anyone to connect Claude. The
-stock photos in gallery captures use the
-[Pexels license](https://www.pexels.com/license/).
+Formatos Virais shows one format at a time in a showcase: its 9:16 example plays muted on a loop
+beside the tagline, name, description, highlights and the action; reduced motion leaves it on the
+poster. A strip of every cover sits below it, three columns on phones and six when the content is
+wide. Each cover is a link that keeps the chosen format in the URL (`?format=`), replacing the
+history entry, so a format can be shared without filling the back button. The subscription panel
+follows the strip. Legenda Dinâmica uses a full-height portrait adapted from its sample video, with
+large white text that illustrates the word-by-word caption style. Yap is the last cover and uses
+the owner's direct-to-camera video. Examples offer Portuguese captions through their controls. The
+showcase shows whether each format is available for editing before prompting anyone to connect
+Claude. The stock photos in the covers use the [Pexels license](https://www.pexels.com/license/).
+
+Aulas sits in the Editor group of the sidebar. The formats sit above the lesson as pills (a radio
+group, so the arrow keys move between them). The lesson shows one recording step at a time, with
+"Passo 1 de 3", a three-part bar, Voltar and Próximo passo; focus moves to the new step. The action
+appears only on the last step. The portrait example with captions sits beside the steps when the
+content pane is wide and below them when space is limited. The action opens the same workspace in Minhas edições as the gallery
+or prompts the person to connect Claude.
 
 The subscription offer gives the monthly price its own space beside the benefit and uses the solid
 lime button for checkout. The price and payment terms stack below the benefit in narrow containers,
@@ -59,6 +79,15 @@ conversation.
 The video and Claude panels share their top and bottom edges when they are beside each other and
 stack in narrow containers. On desktop, the workspace scrolls within the main pane only when its
 content exceeds the available height. The main pane does not pass overscroll to the browser.
+
+The batch badge
+distinguishes a request still to be sent, receipt by Claude, rendering, a complete batch and videos
+that need attention. Each result offers a download in its own video card. A failed render can be
+retried from that card using the original plan and source.
+
+Admin's overview groups first-edit activation separately from Cortes. It counts the Editor Oculto
+milestones observed in the first 24 hours of tracked registrations and reports median waits for the
+Claude handoff, the render queue and the render itself through storage.
 
 Use the unmodified Claude Spark in Clay from the [Anthropic press kit](https://www.anthropic.com/press-kit)
 to identify Claude in the integration, connection prompts and batch handoff. The same mark stays
@@ -79,6 +108,14 @@ card. The board can be cleared for the closing while the captions continue.
 Ranking renders a vertical list of up to ten positions. The positions are
 visible before their labels, which are uncovered in the order the presenter speaks. The current
 row uses lime and a marker at its trailing edge. Captions sit above the list while it is visible.
+
+Yap keeps the presenter in a vertical frame, puts short white captions with lime words near the
+top, and pairs animated callouts with a punch-in and a short chime. Captions move below a visual
+insert while it is on screen.
+
+Legenda Dinâmica places the presenter in a centred horizontal strip within the vertical frame.
+It reframes at each cut, carries short voice tails across cuts, and builds white captions one
+word at a time with occasional bold emphasis.
 
 | Preview      | Photo credits                                                                                                                                                                                  |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -231,8 +268,8 @@ Based on the 8-point grid (Material, IBM Carbon), WCAG 2.5.8 target size and lin
 - **Shell:** top bar 56px; sidebar 288px on the frame; the panel fills the rest with 8px of frame on
   its trailing and bottom sides, 14px corners. Plain pages pad 32px inside the panel (16px on phones);
   the video page pads its column 32px and its inspector 24px.
-- **Desktop sidebar:** spans the window from top to bottom. Editor Oculto and Cortes stay near the
-  top, and Geral sits by the account menu at the bottom. On short windows the links scroll within
+- **Desktop sidebar:** spans the window from top to bottom. Início, Editor and Cortes stay near the
+  top, and Suporte sits by the account menu at the bottom. On short windows the links scroll within
   the sidebar, with the brand controls and the expanded account menu outside the scrolling area.
 - **Reading width:** paragraphs (page descriptions, clip reasons, empty states) stop at about 65
   characters (`max-w-prose`).
@@ -260,6 +297,10 @@ Based on the 8-point grid (Material, IBM Carbon), WCAG 2.5.8 target size and lin
       edge and spans both inset edges when stacked. The empty drop area stays centred, and the
       Claude mark leads the title row. The delete confirmation title and description start on the
       inner leading edge at every width.
+    - Aulas (2026-12-02, set by Codex at the owner's request): the picker legend starts on the
+      radio column's leading edge, 12px inside the picker. When the example sits beside the text,
+      the primary action ends on the same bottom line as the video if the recording steps fit.
+      When stacked, the text, action and video share the lesson's leading and trailing edges.
     - Inspector: cards 24px in; rows 16px in on both sides with a 20px icon and the label 12px after
       it (56px rows); field labels and group titles 4px in from the cards, as in the reference.
     - Clip list: rows 16px in on both sides; the number badge is the icon column, the open row's
@@ -367,3 +408,8 @@ Boards: `design/console/index.html`, `design/painel/4.0-painel.html`, `design/st
 | 2026-11-25 | Etapa 1 connects the person's Claude for real: Editor Oculto is an MCP server at /api/mcp with Better Auth's MCP plugin as its OAuth provider (Claude registers itself; the person signs in at /oauth/sign-in and approves at /oauth/consent). Etapa 1 shows the address to paste into Claude's custom connectors, waits for the connection and then offers to disconnect; Formatos Virais drop the connect notice once Claude is in. The first tools only read: the formats, the person's videos and a video's transcript | The owner chose option A: Claude decides the edit and our worker renders; claude.ai offers no one-click install, so the address is copied |
 | 2026-11-25 | Minhas edições lists real edits: Claude sends a Tela dividida plan through the MCP tool `create_split_screen_edit` (takes to keep, top panels as examples from the person's own videos or full screen), the worker renders it with FFmpeg, and each row shows Na fila, Editando, Pronta or Não deu certo, with Assistir and Baixar once ready. The page polls every 5 s while an edit is in progress | The owner chose Tela dividida as the first format the server edits; music, effects, arrows and internet examples come later |
 | 2026-11-25 | Formatos Virais offer the Editor Oculto subscription in one row under the Claude notice: R$ 49,90 a month by card on Asaas's own checkout page, a new format each month for subscribers only (the current formats stay free). Subscribers see the next charge and Cancelar assinatura, which confirms first and keeps the paid days; the button is outline so the Claude step stays the filled action | The owner asked for a monthly plan that brings one new format a month; Asaas also covers the Pix tokens planned for Cortes |
+| 2026-12-07 | Minhas edições becomes a timeline of batches by day, each opening on the videos edited from it, instead of one row per format above a flat list of edits | The owner picked "Por lote" from three directions (by stage, gallery, by batch) |
+| 2026-12-07 | Meus cortes leads with the library: the title is just "Meus cortes", "Gerar cortes" opens the clip maker in a dialog (the maker drops its own card there), videos at work show as rows with stage and progress above the clips, and Vídeos recentes leaves the page. The empty state offers Gerar cortes | The owner picked "Biblioteca primeiro" from three prototypes: people come back more to find and download clips than to make new ones |
+| 2026-12-07 | Suporte becomes an inbox: the conversations on the left (search, the last message's first line, number, area icon and date, a dot for a new answer) and the open conversation, or Nova conversa, on the right in one bordered frame. A narrow panel shows one side at a time, chosen by the URL, with "Suas conversas" to go back. The page title is "Suporte" with Nova conversa in the header; the area doors move into Nova conversa | The owner picked "Caixa de entrada" from three prototypes: people go back and forth between conversations, so reading and answering stays on one page |
+| 2026-12-07 | Aulas shows one recording step at a time with progress, Voltar and Próximo passo, and the formats as pills above the lesson; Usar formato waits for the last step | The owner picked "Passo a passo" from three directions (step by step, single page, recording mode) |
+| 2026-12-07 | Entrar and Criar conta become one centered card under a row of format covers, titled "Entrar no Editor Oculto" and "Criar conta no Editor Oculto"; the other entry screens share the card | The owner picked "Fileira de formatos" from five centered directions: the product shows on the way in without moving the form off center |

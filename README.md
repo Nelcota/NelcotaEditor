@@ -56,7 +56,7 @@ The first transcription downloads the Whisper model (about 500 MB), so it takes 
 | ------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `WHISPER_MODEL`    | `Systran/faster-whisper-small` | `Systran/faster-whisper-base` is ~35% faster but makes many more mistakes in Portuguese; `Systran/faster-whisper-medium` is more accurate and slower |
 | `WHISPER_LANGUAGE` | `pt`                           | Spoken language; empty means auto-detect                                                                                                             |
-| `DEEPSEEK_MODEL`   | `deepseek-chat`                |                                                                                                                                                      |
+| `DEEPSEEK_MODEL`   | `deepseek-flash`               |                                                                                                                                                      |
 | `STORAGE_DIR`      | `./storage`                    | Uploaded videos and rendered clips                                                                                                                   |
 | `WORK_DIR`         | system temp folder             | The worker's scratch folder (downloads, audio, renders before they are stored); wiped when the worker starts                                         |
 | `STORAGE_DRIVER`   | `disk`                         | `disk` keeps files in `STORAGE_DIR`; `r2` keeps them in the Cloudflare R2 bucket below (see "Stored files")                                          |
@@ -191,30 +191,22 @@ Set these in the service's environment: `POSTGRES_PASSWORD`, `APP_DATABASE_PASSW
 `TURNSTILE_SECRET_KEY` (the web server refuses to start in production without them). Optional:
 `WHISPER_MODEL`, `WHISPER_LANGUAGE`, `WORKER_CONCURRENCY` (default 1)
 and `STORAGE_QUOTA_GIGABYTES`. Generate passwords and the secret with `openssl rand -hex 32`.
+To enable Asaas checkout, set `ASAAS_API_KEY` and `ASAAS_WEBHOOK_TOKEN`. Production defaults to
+`https://api.asaas.com`. Set `ASAAS_API_URL` to use the sandbox with its keys. Configure Asaas to send
+checkout, subscription, and payment events to `/api/webhooks/asaas`.
+
+For deployments from `main`, configure the Dokploy Compose service with GitHub or custom Git as
+its source, disable Dokploy's automatic trigger, and remove the old GitHub push webhook. Set the
+GitHub Actions variables `DOKPLOY_URL` and `DOKPLOY_COMPOSE_ID`, and the secret `DOKPLOY_API_KEY`
+with access to read and update the service, start deployments, and read their status. After the
+checks, the deploy job pins the service to a protected `deploy/production/<commit>` tag and verifies
+the deployed commit.
 
 The app reads the client address from `CF-Connecting-IP`, so web traffic reaches the server only
 through a Cloudflare Tunnel: a `cloudflared` container on `dokploy-network` forwards the app's
 hostname to Traefik over HTTP (the Dokploy domain has HTTPS off; Cloudflare serves the
 certificate). Docker publishes Traefik on 80/443 past ufw, so the `block-direct-web` systemd unit
 drops new connections to those ports in the `DOCKER-USER` chain. Only SSH is open.
-
-### Deploying an exact commit
-
-Configure the Dokploy Compose service with GitHub or custom Git as its source. Disable automatic
-deployments and remove the old GitHub push webhook to keep deployments behind the CI checks. Set
-the GitHub Actions variables `DOKPLOY_URL` and `DOKPLOY_COMPOSE_ID`, and the secret
-`DOKPLOY_API_KEY` with access to read and update the service, start deployments, and read their
-status. The deploy job creates a
-`deploy/production/<commit>` tag, pins the service to it, and verifies the deployed SHA. Protect
-the release tag namespace from updates and deletions. Automatic deployment waits for this
-configuration.
-
-### Asaas subscriptions
-
-To enable Asaas in the web service, set `ASAAS_API_KEY` and `ASAAS_WEBHOOK_TOKEN`. Send checkout,
-subscription, and payment events to `POST <BETTER_AUTH_URL>/api/webhooks/asaas`. The production
-API URL defaults to `https://api.asaas.com`. Set `ASAAS_API_URL` when using sandbox credentials.
-The web service can also run with only Hubla configured.
 
 ### Hubla external membership
 
@@ -238,6 +230,13 @@ An approved purchase can arrive before the account exists. The buyer signs in or
 account with the email used at checkout. A full refund revokes access from its own invoice. Other
 valid purchases and existing paid Asaas access still count. Each invoice is recorded once, so a
 late approval cannot restore a refunded purchase.
+
+The monthly subscription (R$ 49,90) is also sold through Hubla: the subscribe button opens the
+checkout link in `SUBSCRIPTION_CHECKOUT_URL` (`src/modules/billing/model/subscription-plan.ts`).
+Set `HUBLA_SUBSCRIPTION_PRODUCT_ID` to that product's ID and select it in the same webhook rule.
+Each paid invoice, the first one and every renewal, gives access for one month plus the grace
+days, so a canceled or unpaid subscription ends on its own. Asaas still renews and cancels the
+subscriptions opened there before.
 
 ### Editor Oculto trial access
 

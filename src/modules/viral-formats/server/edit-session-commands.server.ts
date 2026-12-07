@@ -1,7 +1,13 @@
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, notInArray, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
+import { recordEditorMilestone } from "#/modules/auth/server/record-editor-milestone.server";
 import { videos } from "#/modules/video-records/video-records.schema";
-import { MAX_SESSION_NOTES, MAX_SESSION_VIDEOS } from "#/modules/viral-formats/model/edit-session";
+import {
+    MAX_SESSION_NOTES,
+    MAX_SESSION_VIDEOS,
+    EMPTY_SESSION_MESSAGE,
+    UNUSABLE_VIDEO_STATUSES,
+} from "#/modules/viral-formats/model/edit-session";
 import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
 import {
     editFormatAssets,
@@ -53,7 +59,7 @@ export class EditSessionNotesFullError extends UserFacingError {
 
 export class EditSessionEmptyError extends UserFacingError {
     constructor() {
-        super("Adicione pelo menos um vídeo para preparar o pedido.");
+        super(EMPTY_SESSION_MESSAGE);
         this.name = "EditSessionEmptyError";
     }
 }
@@ -104,6 +110,25 @@ async function countSessionVideos(transaction: Transaction, sessionId: string): 
         .select({ total: count() })
         .from(editSessionVideos)
         .where(eq(editSessionVideos.sessionId, sessionId));
+
+    return row?.total ?? 0;
+}
+
+/** Videos that failed or were cancelled can never be edited, so they do not fill a request. */
+async function countUsableSessionVideos(
+    transaction: Transaction,
+    sessionId: string,
+): Promise<number> {
+    const [row] = await transaction
+        .select({ total: count() })
+        .from(editSessionVideos)
+        .innerJoin(videos, eq(videos.id, editSessionVideos.videoId))
+        .where(
+            and(
+                eq(editSessionVideos.sessionId, sessionId),
+                notInArray(videos.status, [...UNUSABLE_VIDEO_STATUSES]),
+            ),
+        );
 
     return row?.total ?? 0;
 }
@@ -169,10 +194,15 @@ export async function addSessionVideo(userId: string, input: SessionVideoInput):
         }
 
         // A video already in this batch (a retried request) stays as it is.
-        await transaction
+        const inserted = await transaction
             .insert(editSessionVideos)
             .values({ sessionId, videoId })
-            .onConflictDoNothing();
+            .onConflictDoNothing()
+            .returning({ id: editSessionVideos.id });
+
+        if (inserted.length > 0) {
+            await recordEditorMilestone({ userId, milestone: "first_upload" }, transaction);
+        }
     });
 }
 
@@ -266,7 +296,7 @@ export async function queueEditSession(
     adjustment = "",
 ): Promise<void> {
     await withOpenSession(userId, sessionId, async (transaction, format) => {
-        if ((await countSessionVideos(transaction, sessionId)) === 0) {
+        if ((await countUsableSessionVideos(transaction, sessionId)) === 0) {
             throw new EditSessionEmptyError();
         }
 
@@ -278,7 +308,7 @@ export async function queueEditSession(
 
         await transaction
             .update(editSessions)
-            .set({ status: "queued" })
+            .set({ status: "queued", requestPreparedAt: sql`now()` })
             .where(eq(editSessions.id, sessionId));
     });
     logger.info({ userId, sessionId }, "edit session queued for claude");

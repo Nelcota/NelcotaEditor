@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { EDIT_SESSION_STATUS_LABELS } from "#/modules/viral-formats/model/edit-session";
 import type { EditWorkspace } from "#/modules/viral-formats/model/edit-session";
+import { EditSessionStatusBadge } from "#/modules/viral-formats/ui/components/edit-session-status-badge";
 import { buttonVariants } from "#/shared/ui/button";
 import { formatDate } from "#/shared/ui/format";
 import { pluralize } from "#/shared/ui/pluralize";
@@ -19,7 +19,7 @@ export function SessionBatchHistory({ workspace }: { workspace: EditWorkspace })
                 Outros lotes deste formato
             </h2>
             <ul className="grid gap-2">
-                {previousBatches.map(({ id, title, videoCount, status, createdAt }) => (
+                {previousBatches.map(({ id, title, videoCount, stage, createdAt }) => (
                     <li key={id}>
                         <Link
                             to="/edits/$sessionId"
@@ -34,8 +34,9 @@ export function SessionBatchHistory({ workspace }: { workspace: EditWorkspace })
                             {title}
                             <span className="text-xs text-muted-foreground">
                                 {videoCount} {pluralize(videoCount, "vídeo", "vídeos")} ·{" "}
-                                {formatDate(createdAt)} · {EDIT_SESSION_STATUS_LABELS[status]}
+                                {formatDate(createdAt)}
                             </span>
+                            <EditSessionStatusBadge stage={stage} />
                         </Link>
                     </li>
                 ))}

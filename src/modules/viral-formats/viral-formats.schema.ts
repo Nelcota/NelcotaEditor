@@ -23,6 +23,7 @@ import {
 } from "#/modules/viral-formats/model/edit-format-asset";
 import { EDIT_FORMATS, EDIT_STATUSES } from "#/modules/viral-formats/model/edit-status";
 import type { ContrastPlan } from "#/modules/viral-formats/model/contrast-plan";
+import type { DynamicCaptionsPlan } from "#/modules/viral-formats/model/dynamic-captions-plan";
 import type { GamifiedPlan } from "#/modules/viral-formats/model/gamified-plan";
 import type { HackingPlan } from "#/modules/viral-formats/model/hacking-plan";
 import { MAX_EDIT_TITLE_LENGTH } from "#/modules/viral-formats/model/presenter-plan";
@@ -50,6 +51,8 @@ export const editSessions = pgTable(
         format: text("format", { enum: EDIT_FORMATS }).notNull(),
         number: integer("number").notNull(),
         status: text("status", { enum: EDIT_SESSION_STATUSES }).notNull().default("collecting"),
+        requestPreparedAt: timestamp("request_prepared_at", { withTimezone: true }),
+        claudeReceivedAt: timestamp("claude_received_at", { withTimezone: true }),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true })
             .defaultNow()
@@ -144,12 +147,21 @@ export const edits = pgTable(
         format: text("format", { enum: EDIT_FORMATS }).notNull(),
         status: text("status", { enum: EDIT_STATUSES }).notNull().default("queued"),
         plan: jsonb("plan")
-            .$type<SplitScreenPlan | ContrastPlan | GamifiedPlan | HackingPlan | RankingPlan>()
+            .$type<
+                | SplitScreenPlan
+                | ContrastPlan
+                | GamifiedPlan
+                | HackingPlan
+                | RankingPlan
+                | DynamicCaptionsPlan
+            >()
             .notNull(),
         outputPath: text("output_path"),
         outputBytes: bigint("output_bytes", { mode: "number" }),
-        renderAttempt: integer("render_attempt").default(1).notNull(),
         errorMessage: text("error_message"),
+        renderAttempt: integer("render_attempt").default(1).notNull(),
+        renderQueuedAt: timestamp("render_queued_at", { withTimezone: true }).defaultNow(),
+        renderStartedAt: timestamp("render_started_at", { withTimezone: true }),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true })
             .defaultNow()

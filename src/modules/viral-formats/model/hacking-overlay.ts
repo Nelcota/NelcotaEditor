@@ -85,7 +85,7 @@ export function buildHackingOverlay(
     words: ReadonlyArray<TranscriptWord>,
 ): string {
     const captions = toPresenterCaptions(plan, words).map((cue) =>
-        dialogue(cue, { style: "Caption", text: cue.words.join(" ") }),
+        dialogue(cue, { style: "Caption", text: cue.words.map((word) => word.text).join(" ") }),
     );
     return buildAssOverlay(STYLES, [...buildBoard(plan), ...captions]);
 }

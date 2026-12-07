@@ -1,11 +1,14 @@
 import { mkdir, rm } from "node:fs/promises";
-import path from "node:path";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { storeProcessedVideoFile } from "#/modules/processing/server/store-processed-video-file.server";
 import { runVideoStorageTransaction } from "#/modules/processing/server/video-storage-transaction.server";
+import { UserFacingError } from "#/shared/server/user-facing-error";
+import { recordEditorMilestone } from "#/modules/auth/server/record-editor-milestone.server";
+import type { EditTimings } from "#/modules/auth/model/editor-milestone";
 import type { TranscriptWord } from "#/modules/transcription/model/transcript-word";
 import { contrastPlanSchema } from "#/modules/viral-formats/model/contrast-plan";
+import { dynamicCaptionsPlanSchema } from "#/modules/viral-formats/model/dynamic-captions-plan";
 import {
     InvalidEditJobError,
     MissingEditSourceError,
@@ -25,30 +28,31 @@ import {
     renderEditJobSchema,
 } from "#/modules/viral-formats/server/edit-render-queue.server";
 import { renderContrast } from "#/modules/viral-formats/server/render-contrast.server";
+import { renderDynamicCaptions } from "#/modules/viral-formats/server/render-dynamic-captions.server";
 import { renderEditVisuals } from "#/modules/viral-formats/server/render-edit-visuals.server";
 import { renderGamified } from "#/modules/viral-formats/server/render-gamified.server";
 import { renderHacking } from "#/modules/viral-formats/server/render-hacking.server";
 import { renderRanking } from "#/modules/viral-formats/server/render-ranking.server";
 import { renderSplitScreen } from "#/modules/viral-formats/server/render-split-screen.server";
+import { renderYap } from "#/modules/viral-formats/server/render-yap.server";
 import type { Edit } from "#/modules/viral-formats/viral-formats.schema";
-import { edits } from "#/modules/viral-formats/viral-formats.schema";
-import { getEnvironment } from "#/shared/server/env.server";
+import { edits, editSessions } from "#/modules/viral-formats/viral-formats.schema";
+import { assertStorageRoomLeft } from "#/modules/viral-formats/server/assert-storage-room-left.server";
+import { resolveEditWorkspace } from "#/modules/viral-formats/server/edit-workspace.server";
 import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
 import { getJobQueue } from "#/shared/server/job-queue.server";
 import { logger, withLogContext } from "#/shared/server/logger.server";
-import { UserFacingError } from "#/shared/server/user-facing-error";
 
 /** The person reads this; what went wrong goes to the log. */
-const RENDER_FAILED_MESSAGE =
-    "Não foi possível montar o vídeo. Peça ao Claude para tentar de novo.";
+const RENDER_FAILED_MESSAGE = "Não foi possível montar o vídeo.";
+const STANDALONE_RENDER_FAILED_MESSAGE = `${RENDER_FAILED_MESSAGE} Peça ao Claude para tentar de novo.`;
 const RENDER_TIMEOUT_MS = 2 * 60 * 60 * 1000;
-const EDITS_WORK_FOLDER = "edits";
 
 /** Takes the edit only while it waits, so a second delivery of the job renders nothing twice. */
 async function claimEdit(editId: string, attempt: number): Promise<Edit | null> {
     const rows = await db
         .update(edits)
-        .set({ status: "rendering", errorMessage: null })
+        .set({ status: "rendering", errorMessage: null, renderStartedAt: sql`now()` })
         .where(
             and(eq(edits.id, editId), eq(edits.status, "queued"), eq(edits.renderAttempt, attempt)),
         )
@@ -111,29 +115,41 @@ async function renderEdit(edit: Edit, workDirectory: string, signal: AbortSignal
     });
     const rawVideoPath = requireLocalVideo(localPaths, videoId);
 
+    if (format === "this-or-that") {
+        const plan = contrastPlanSchema.parse(edit.plan);
+
+        return await renderContrast({ plan, rawVideoPath, workDirectory, signal });
+    }
+
+    const words = await requireTranscript(videoId);
+    const input = { words, rawVideoPath, workDirectory, signal };
+
     if (format === "generic") {
         const plan = gamifiedPlanSchema.parse(edit.plan);
-        const words = await requireTranscript(videoId);
 
-        return await renderGamified({ plan, words, rawVideoPath, workDirectory, signal });
+        return await renderGamified({ ...input, plan });
+    }
+
+    if (format === "yap") {
+        const plan = gamifiedPlanSchema.parse(edit.plan);
+
+        return await renderYap({ ...input, plan });
     }
 
     if (format === "hacking") {
         const plan = hackingPlanSchema.parse(edit.plan);
-        const words = await requireTranscript(videoId);
 
-        return await renderHacking({ plan, words, rawVideoPath, workDirectory, signal });
+        return await renderHacking({ ...input, plan });
     }
 
     if (format === "ranking") {
         const plan = rankingPlanSchema.parse(edit.plan);
-        const words = await requireTranscript(videoId);
 
-        return await renderRanking({ plan, words, rawVideoPath, workDirectory, signal });
+        return await renderRanking({ ...input, plan });
     }
 
-    const plan = contrastPlanSchema.parse(edit.plan);
-    return await renderContrast({ plan, rawVideoPath, workDirectory, signal });
+    const plan = dynamicCaptionsPlanSchema.parse(edit.plan);
+    return await renderDynamicCaptions({ ...input, plan });
 }
 
 async function requireTranscript(videoId: string): Promise<ReadonlyArray<TranscriptWord>> {
@@ -163,18 +179,20 @@ async function renderAndStore(
 ): Promise<void> {
     const outputPath = await renderEdit(edit, workDirectory, signal);
     const finalPath = await renderEditVisuals(edit, { outputPath, workDirectory, signal });
-    // A late worker must never overwrite the new attempt's output.
+    // Each attempt owns its object, even if an older job finishes after recovery.
     const key = `videos/${edit.videoId}/edits/${edit.id}-${edit.renderAttempt}.mp4`;
     await storeProcessedVideoFile({ key, localPath: finalPath, signal }, async (bytes) => {
-        await recordOutput(edit, { key, bytes }, signal);
+        await recordEditOutput(edit, { key, bytes }, signal);
     });
 }
 
-async function recordOutput(
+async function recordEditOutput(
     edit: Edit,
     output: { key: string; bytes: number },
     signal: AbortSignal,
 ): Promise<void> {
+    const finishedAt = new Date();
+    const timings = await readEditTimings(edit, finishedAt);
     const { key, bytes } = output;
 
     await runVideoStorageTransaction(
@@ -197,12 +215,77 @@ async function recordOutput(
             if (saved.length === 0) {
                 throw new Error("Edit is no longer waiting for this render attempt");
             }
+
+            await recordEditorMilestone(
+                { userId: edit.userId, milestone: "first_ready", occurredAt: finishedAt, timings },
+                transaction,
+            );
         },
     );
 }
 
-async function markRenderFailed(edit: Edit, error: unknown): Promise<void> {
+function elapsedMs(start: Date | null, end: Date | null): number | null {
+    if (start === null || end === null || end < start) {
+        return null;
+    }
+
+    return end.getTime() - start.getTime();
+}
+
+async function readHandoffWait(sessionId: string): Promise<number | null> {
+    const [session] = await db
+        .select({
+            preparedAt: editSessions.requestPreparedAt,
+            receivedAt: editSessions.claudeReceivedAt,
+        })
+        .from(editSessions)
+        .where(eq(editSessions.id, sessionId));
+    return elapsedMs(session?.preparedAt ?? null, session?.receivedAt ?? null);
+}
+
+async function readEditTimings(edit: Edit, finishedAt: Date): Promise<EditTimings> {
+    let handoffWaitMs: number | null = null;
+
+    if (edit.sessionId !== null) {
+        handoffWaitMs = await readHandoffWait(edit.sessionId);
+    }
+
+    return {
+        handoffWaitMs,
+        queueWaitMs: elapsedMs(edit.renderQueuedAt, edit.renderStartedAt),
+        renderDurationMs: elapsedMs(edit.renderStartedAt, finishedAt),
+    };
+}
+
+async function runClaimedEdit(edit: Edit, jobSignal: AbortSignal): Promise<void> {
+    const workDirectory = resolveEditWorkspace(edit.id, edit.renderAttempt);
+    const startedAt = performance.now();
+    try {
+        await assertStorageRoomLeft(edit.userId);
+        await mkdir(workDirectory, { recursive: true });
+        const signal = AbortSignal.any([jobSignal, AbortSignal.timeout(RENDER_TIMEOUT_MS)]);
+        await renderAndStore(edit, workDirectory, signal);
+        logger.info({ durationMs: Math.round(performance.now() - startedAt) }, "Edit rendered");
+    } catch (error) {
+        // The worker is stopping (a deploy) or lost the job: recovery starts this attempt again.
+        if (jobSignal.aborted === true) {
+            logger.warn({ error }, "Edit render interrupted");
+            return;
+        }
+
+        logger.error({ error }, "Edit render failed");
+        await recordRenderFailure(edit, error);
+    } finally {
+        await rm(workDirectory, { recursive: true, force: true });
+    }
+}
+
+async function recordRenderFailure(edit: Edit, error: unknown): Promise<void> {
     let errorMessage = RENDER_FAILED_MESSAGE;
+
+    if (edit.sessionId === null) {
+        errorMessage = STANDALONE_RENDER_FAILED_MESSAGE;
+    }
 
     if (error instanceof UserFacingError) {
         errorMessage = error.message;
@@ -218,32 +301,6 @@ async function markRenderFailed(edit: Edit, error: unknown): Promise<void> {
                 eq(edits.status, "rendering"),
             ),
         );
-}
-
-async function runClaimedEdit(edit: Edit, jobSignal: AbortSignal): Promise<void> {
-    const workDirectory = path.join(
-        getEnvironment().WORK_DIR,
-        EDITS_WORK_FOLDER,
-        `${edit.id}-${edit.renderAttempt}`,
-    );
-    const startedAt = performance.now();
-
-    try {
-        await mkdir(workDirectory, { recursive: true });
-        const signal = AbortSignal.any([jobSignal, AbortSignal.timeout(RENDER_TIMEOUT_MS)]);
-        await renderAndStore(edit, workDirectory, signal);
-        logger.info({ durationMs: Math.round(performance.now() - startedAt) }, "Edit rendered");
-    } catch (error) {
-        logger.error({ error }, "Edit render failed");
-
-        if (jobSignal.aborted === true) {
-            throw error;
-        }
-
-        await markRenderFailed(edit, error);
-    } finally {
-        await rm(workDirectory, { recursive: true, force: true });
-    }
 }
 
 /** One render job: a failure is recorded on the edit, so the job itself completes. */

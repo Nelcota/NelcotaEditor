@@ -6,10 +6,11 @@ import {
 } from "#/modules/overview/model/overview-period";
 import { overviewQueryOptions } from "#/modules/overview/model/overview-queries";
 import { OverviewScreen } from "#/modules/overview/ui/screens/overview-screen";
+import { ClipsSectionNav } from "#/modules/shell/ui/components/clips-section-nav";
 import { FirstVideoEmptyState } from "#/modules/videos/ui/components/video-list-states";
 
 export const Route = createFileRoute("/_app/overview")({
-    head: () => ({ meta: [{ title: "Painel · Editor Oculto" }] }),
+    head: () => ({ meta: [{ title: "Resultados · Editor Oculto" }] }),
     validateSearch: overviewSearchSchema,
     loaderDeps: ({ search }) => ({ period: search.period }),
     loader: async ({ context, deps }): Promise<void> => {
@@ -24,5 +25,10 @@ export const Route = createFileRoute("/_app/overview")({
 });
 
 function OverviewRoute(): ReactNode {
-    return <OverviewScreen firstVideoEmptyState={<FirstVideoEmptyState />} />;
+    return (
+        <div className="grid min-w-0 gap-6">
+            <ClipsSectionNav />
+            <OverviewScreen firstVideoEmptyState={<FirstVideoEmptyState />} />
+        </div>
+    );
 }

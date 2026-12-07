@@ -11,6 +11,8 @@ const SECURE_PROTOCOL = "https:";
 export const BYTES_PER_GIBIBYTE = 1024 ** 3;
 const HEADER_NAME_PATTERN = /^[a-z0-9-]+$/;
 const DEFAULT_WORK_DIRECTORY = path.join(os.tmpdir(), "nelcota-work");
+const DEFAULT_DEEPSEEK_MODEL = "deepseek-flash";
+const RETIRED_DEEPSEEK_CHAT_MODEL = "deepseek-chat";
 const STORAGE_DRIVERS = ["disk", "r2"] as const;
 // The account id goes into the endpoint host, so it must be exactly what Cloudflare issues.
 const R2_ACCOUNT_ID_PATTERN = /^[a-f0-9]{32}$/;
@@ -35,6 +37,15 @@ const optionalTextSchema = z.string().trim().optional().transform(toUndefinedWhe
 const editorTrialEmailsSchema = optionalTextSchema
     .transform((emails) => emails?.split(","))
     .pipe(z.array(z.string().trim().toLowerCase().pipe(z.email())).min(1).optional());
+
+function resolveDeepSeekModel(model: string): string {
+    // Existing deployments may still explicitly set the retired alias.
+    if (model === RETIRED_DEEPSEEK_CHAT_MODEL) {
+        return DEFAULT_DEEPSEEK_MODEL;
+    }
+
+    return model;
+}
 
 const baseEnvironmentSchema = z.object({
     NODE_ENV: z.string().optional(),
@@ -69,15 +80,21 @@ const baseEnvironmentSchema = z.object({
     WHISPER_LANGUAGE: z.string().default(""),
     TRANSCRIPTION_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(3),
     DEEPSEEK_API_KEY: z.string().default(""),
-    DEEPSEEK_MODEL: z.string().min(1).default("deepseek-chat"),
-    // Asaas sells the Editor Oculto subscription. Unset: the subscribe button explains it is not
-    // on sale and webhooks are refused. The sandbox URL is the default so a test key never charges.
+    DEEPSEEK_MODEL: z
+        .string()
+        .min(1)
+        .transform(resolveDeepSeekModel)
+        .default(DEFAULT_DEEPSEEK_MODEL),
+    // Asaas sold the Editor Oculto subscription before Hubla; it still renews and cancels the
+    // subscriptions opened there. The sandbox URL is the default so a test key never charges.
     ASAAS_API_URL: z.url().default("https://api-sandbox.asaas.com"),
     ASAAS_API_KEY: optionalTextSchema,
     // The token Asaas sends back in the asaas-access-token header (32 to 255 characters).
     ASAAS_WEBHOOK_TOKEN: optionalTextSchema.pipe(z.string().min(32).max(255).optional()),
     HUBLA_WEBHOOK_TOKEN: optionalTextSchema.pipe(z.string().max(512).optional()),
     HUBLA_PRODUCT_ID: optionalTextSchema.pipe(z.string().max(255).optional()),
+    // The monthly subscription sold through Hubla; its webhook uses the same token.
+    HUBLA_SUBSCRIPTION_PRODUCT_ID: optionalTextSchema.pipe(z.string().max(255).optional()),
     EDITOR_TRIAL_EMAILS: editorTrialEmailsSchema,
     EDITOR_TRIAL_EXPIRES_AT: optionalTextSchema.pipe(
         z.iso.datetime({ offset: true }).transform(Date.parse).pipe(z.number()).optional(),
@@ -182,6 +199,18 @@ const environmentSchema = baseEnvironmentSchema.superRefine((environment, contex
             code: "custom",
             path: ["HUBLA_PRODUCT_ID"],
             message: "Set both HUBLA_PRODUCT_ID and HUBLA_WEBHOOK_TOKEN or neither",
+        });
+    }
+
+    if (
+        environment.HUBLA_SUBSCRIPTION_PRODUCT_ID !== undefined &&
+        environment.HUBLA_PRODUCT_ID === undefined
+    ) {
+        context.addIssue({
+            code: "custom",
+            path: ["HUBLA_SUBSCRIPTION_PRODUCT_ID"],
+            message:
+                "Set HUBLA_PRODUCT_ID and HUBLA_WEBHOOK_TOKEN with HUBLA_SUBSCRIPTION_PRODUCT_ID",
         });
     }
 

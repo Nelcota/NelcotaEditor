@@ -1,6 +1,6 @@
 import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
 
-export type ViralFormatId = EditFormat | "yap";
+export type ViralFormatId = Exclude<EditFormat, "hacking">;
 
 export const FORMAT_EXAMPLE_WIDTH = 720;
 export const FORMAT_EXAMPLE_HEIGHT = 1280;
@@ -12,7 +12,6 @@ export type FormatAccess = "free" | "subscriber";
 export interface FormatExample {
     videoUrl: string;
     posterUrl: string;
-    frame?: "horizontal";
     /** WebVTT captions of what is said, in Portuguese. */
     captionsUrl: string;
 }
@@ -97,8 +96,25 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
         example: {
             videoUrl: "/viral-formats/dynamic-gamified-example.mp4",
             posterUrl: "/viral-formats/dynamic-gamified-example-poster.webp",
-            frame: "horizontal",
             captionsUrl: "/viral-formats/dynamic-gamified-example.vtt",
+        },
+    },
+    {
+        id: "dynamic-captions",
+        access: "free",
+        name: "Legenda Dinâmica",
+        tagline: "Faixa horizontal com legendas no ritmo da fala.",
+        description:
+            "A imagem fica numa faixa horizontal no centro do vídeo vertical. As legendas brancas acompanham a fala e destacam palavras importantes.",
+        highlights: [
+            "Legenda sincronizada palavra por palavra",
+            "Cortes secos com mudanças de enquadramento",
+            "Trilha instrumental baixa para preservar a voz",
+        ],
+        example: {
+            videoUrl: "/viral-formats/dynamic-captions-example.mp4",
+            posterUrl: "/viral-formats/dynamic-captions-gallery-poster.webp",
+            captionsUrl: "/viral-formats/dynamic-captions-example.vtt",
         },
     },
     {

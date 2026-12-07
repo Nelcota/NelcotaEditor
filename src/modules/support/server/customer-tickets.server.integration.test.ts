@@ -227,6 +227,21 @@ describe("an answer from the team", () => {
         expect(await hasUnreadSupportReply(userId)).toBe(false);
     });
 
+    it("shows the last message in the list", async () => {
+        const userId = await createTestAccount();
+        const ticketId = await openSimpleTicket(userId);
+        const adminId = await createTestAccount("Ana");
+        await db.transaction((transaction) =>
+            replyAsStaff({ adminId, ticketId, body: "Já refizemos o vídeo." }, transaction),
+        );
+
+        const page = await listCustomerTickets(userId, { cursor: null, query: "" });
+
+        expect(page.rows).toMatchObject([
+            { lastMessageAuthorKind: "staff", lastMessagePreview: "Já refizemos o vídeo." },
+        ]);
+    });
+
     it("shows the admin by first name", async () => {
         const userId = await createTestAccount();
         const ticketId = await openSimpleTicket(userId);

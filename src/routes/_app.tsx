@@ -1,9 +1,10 @@
-import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { AccountMenuButton } from "#/modules/auth/ui/components/account-menu-button";
 import { ImpersonationBanner } from "#/modules/auth/ui/components/impersonation-banner";
 import { MascotAnimationScope } from "#/modules/shell/ui/components/mascot-animation-scope";
 import { AppLayout } from "#/modules/shell/ui/screens/app-layout";
+import { isAccountNavigationActive } from "#/modules/shell/model/nav-sections";
 import { appSwitchStatesQueryOptions } from "#/modules/app-switches/model/app-switch-queries";
 import { currentUserQueryOptions } from "#/modules/auth/model/current-user-query";
 import { preferencesQueryOptions } from "#/modules/preferences/model/preferences-queries";
@@ -63,10 +64,14 @@ export const Route = createFileRoute("/_app")({
 });
 
 function AppLayoutRoute(): ReactNode {
+    const pathname = useLocation({ select: (location) => location.pathname });
+    const isAccountActive = isAccountNavigationActive(pathname);
+
     return (
         <MascotAnimationScope>
             <AppLayout
-                accountMenu={<AccountMenuButton />}
+                accountMenu={<AccountMenuButton isCurrent={isAccountActive} />}
+                compactAccountMenu={<AccountMenuButton compact isCurrent={isAccountActive} />}
                 impersonationBanner={<ImpersonationBanner />}
                 videoProgressWatcher={<VideoProgressWatcher />}
             />

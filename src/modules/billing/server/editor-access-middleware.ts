@@ -14,7 +14,7 @@ export const editorAccessMiddleware = createMiddleware({ type: "function" })
             }
 
             throw new UserFacingError(
-                "Seu acesso ao Editor Oculto está inativo. Entre com o e-mail verificado da compra ou do teste.",
+                "Seu acesso ao Editor Oculto está inativo. Assine em Formatos Virais pagando com o e-mail desta conta.",
             );
         }
 

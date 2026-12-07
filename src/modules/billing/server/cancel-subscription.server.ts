@@ -1,7 +1,9 @@
+import { addMinutes } from "date-fns";
 import { eq } from "drizzle-orm";
 import type { db } from "#/db/database.server";
 import { subscriptions } from "#/modules/billing/billing.schema";
 import { AsaasRequestError } from "#/modules/billing/model/billing-errors";
+import { CHECKOUT_PAYMENT_LAG_MINUTES } from "#/modules/billing/model/subscription-plan";
 import {
     cancelAsaasCheckout,
     deleteAsaasSubscription,
@@ -32,28 +34,33 @@ async function tryCancelCheckout(checkoutId: string): Promise<boolean> {
     }
 }
 
-async function stopCheckoutOrSubscription(row: Subscription): Promise<void> {
+/** Returns the Asaas subscription that was stopped, or null when only an unpaid checkout was. */
+async function stopCheckoutOrSubscription(row: Subscription): Promise<string | null> {
     const { asaasSubscriptionId, checkoutId, checkoutExpiresAt, status } = row;
 
     if (asaasSubscriptionId !== null) {
         await deleteAsaasSubscription(asaasSubscriptionId);
-        return;
+        return asaasSubscriptionId;
     }
 
     if ((status === "pending" || status === "canceled") && (await tryCancelCheckout(checkoutId))) {
-        return;
+        return null;
     }
 
     const subscriptionId = await findAsaasCheckoutSubscription(checkoutId);
 
     if (subscriptionId !== null) {
         await deleteAsaasSubscription(subscriptionId);
-        return;
+        return subscriptionId;
     }
 
-    if ((status !== "pending" && status !== "canceled") || checkoutExpiresAt > new Date()) {
+    const paymentMayStillShow = addMinutes(checkoutExpiresAt, CHECKOUT_PAYMENT_LAG_MINUTES);
+
+    if ((status !== "pending" && status !== "canceled") || paymentMayStillShow > new Date()) {
         throw new UserFacingError(WAITING_FOR_PAYMENT_MESSAGE);
     }
+
+    return null;
 }
 
 /** The caller holds the account's billing lock until the account or subscription change commits. */
@@ -71,10 +78,11 @@ export async function stopSubscriptionRenewal(
         return false;
     }
 
-    await stopCheckoutOrSubscription(row);
+    const stoppedSubscriptionId = await stopCheckoutOrSubscription(row);
+    // Keeping the id lets a late CHECKOUT_PAID see that this paid checkout was canceled.
     await database
         .update(subscriptions)
-        .set({ status: "canceled" })
+        .set({ status: "canceled", asaasSubscriptionId: stoppedSubscriptionId ?? undefined })
         .where(eq(subscriptions.id, row.id));
     logger.info({ userId }, "Subscription canceled");
     return true;

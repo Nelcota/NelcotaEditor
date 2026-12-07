@@ -1,7 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { FRAME_HEIGHT, FRAME_WIDTH } from "#/modules/viral-formats/model/ass-overlay";
-import type { PresenterPlan } from "#/modules/viral-formats/model/presenter-plan";
+import type { PresenterPlan, PresenterTake } from "#/modules/viral-formats/model/presenter-plan";
 import { localFileInput } from "#/shared/server/local-media-input.server";
 import { runCommand } from "#/shared/server/run-command.server";
 
@@ -36,9 +36,12 @@ export interface PresenterRenderInput extends RenderWorkspace {
     rawVideoPath: string;
 }
 
-interface PresenterEffects {
+export interface PresenterEffects {
     videoFilter?: string;
     soundSource?: string;
+    frameFilter?: string;
+    takeVideoFilter?: (index: number) => string;
+    audioTailSeconds?: number;
 }
 
 export function toRenderSeconds(value: number): string {
@@ -68,9 +71,8 @@ function buildAudioFilters(soundSource: string | undefined): Array<string> {
 }
 
 function buildVideoFilters(effects: PresenterEffects | null): string {
-    const filters = [
-        `[cv]crop=w='min(iw,ih*9/16)':h='min(ih,iw*16/9)',scale=${FRAME_WIDTH}:${FRAME_HEIGHT},fps=${FRAMES_PER_SECOND},setsar=1`,
-    ];
+    const crop = `crop=w='min(iw,ih*9/16)':h='min(ih,iw*16/9)',scale=${FRAME_WIDTH}:${FRAME_HEIGHT}`;
+    const filters = [`[cv]${effects?.frameFilter ?? crop},fps=${FRAMES_PER_SECOND},setsar=1`];
 
     if (effects?.videoFilter !== undefined) {
         filters.push(effects.videoFilter);
@@ -83,13 +85,53 @@ function buildVideoFilters(effects: PresenterEffects | null): string {
     return `${filters.join(",")}[v]`;
 }
 
+function buildTakeAudio(
+    takes: ReadonlyArray<PresenterTake>,
+    index: number,
+    tailLimit: number,
+): string {
+    const take = takes[index];
+
+    if (take === undefined) {
+        throw new Error("Missing presenter take");
+    }
+
+    const audio = `[0:a]atrim=start=${toRenderSeconds(take.start)}:end=${toRenderSeconds(take.end)},asetpts=PTS-STARTPTS`;
+    const previous = takes[index - 1];
+
+    if (tailLimit === 0 || previous === undefined) {
+        return `${audio}[a${index}]`;
+    }
+
+    const tail = Math.min(tailLimit, take.start - previous.end, (take.end - take.start) / 2);
+
+    if (tail < 0.001) {
+        return `${audio}[a${index}]`;
+    }
+
+    const tailStart = toRenderSeconds(previous.end);
+    const tailEnd = toRenderSeconds(previous.end + tail);
+
+    // Fade the end of the previous take under the next picture without shifting its words.
+    return [
+        `${audio}[voice${index}]`,
+        `[0:a]atrim=start=${tailStart}:end=${tailEnd},asetpts=PTS-STARTPTS,afade=t=out:st=0:d=${toRenderSeconds(tail)}[tail${index}]`,
+        `[voice${index}][tail${index}]amix=inputs=2:duration=first:normalize=0[a${index}]`,
+    ].join(";");
+}
+
 function buildPresenterFilter(plan: PresenterPlan, effects: PresenterEffects | null): string {
     const takes = plan.takes;
-    const trims = takes.map(
-        (take, index) =>
-            `[0:v]trim=start=${toRenderSeconds(take.start)}:end=${toRenderSeconds(take.end)},setpts=PTS-STARTPTS[v${index}];` +
-            `[0:a]atrim=start=${toRenderSeconds(take.start)}:end=${toRenderSeconds(take.end)},asetpts=PTS-STARTPTS[a${index}]`,
-    );
+    const trims = takes.flatMap((take, index) => {
+        const video = `[0:v]trim=start=${toRenderSeconds(take.start)}:end=${toRenderSeconds(take.end)},setpts=PTS-STARTPTS`;
+        const crop = effects?.takeVideoFilter?.(index);
+        const videoFilters = [video, crop].filter((filter) => filter !== undefined);
+
+        return [
+            `${videoFilters.join(",")}[v${index}]`,
+            buildTakeAudio(takes, index, effects?.audioTailSeconds ?? 0),
+        ];
+    });
     const concatInputs = takes.map((_take, index) => `[v${index}][a${index}]`).join("");
     return [
         ...trims,

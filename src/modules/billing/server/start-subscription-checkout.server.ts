@@ -1,22 +1,23 @@
 import { addMinutes } from "date-fns";
-import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { db } from "#/db/database.server";
 import { subscriptions } from "#/modules/billing/billing.schema";
 import {
     CENTS_PER_REAL,
     CHECKOUT_LIFETIME_MINUTES,
+    CHECKOUT_PAYMENT_LAG_MINUTES,
     SUBSCRIPTION_ITEM_NAME,
     SUBSCRIPTION_PRICE_CENTS,
 } from "#/modules/billing/model/subscription-plan";
-import { hasPaidAccess } from "#/modules/billing/model/subscription-view";
+import { findNextChargeDate, hasPaidAccess } from "#/modules/billing/model/subscription-view";
 import {
     buildAsaasCheckoutLink,
     cancelAsaasCheckout,
     createAsaasCheckout,
     findAsaasCheckoutSubscription,
 } from "#/modules/billing/server/asaas-client.server";
-import { hasHublaAccess } from "#/modules/billing/server/hubla-purchases.server";
 import { withSubscriptionChange } from "#/modules/billing/server/with-subscription-change.server";
+import { hasHublaAccess } from "#/modules/billing/server/hubla-purchases.server";
 import { InvalidEnvironmentError, getEnvironment } from "#/shared/server/env.server";
 import { logger } from "#/shared/server/logger.server";
 import { UserFacingError } from "#/shared/server/user-facing-error";
@@ -24,6 +25,8 @@ import { UserFacingError } from "#/shared/server/user-facing-error";
 const RETURN_PATH = "/formats";
 const ALREADY_SUBSCRIBED_MESSAGE =
     "Você já tem uma assinatura. Confira o pagamento em Formatos Virais.";
+const PAYMENT_MAY_BE_CONFIRMING_MESSAGE =
+    "Seu último pagamento ainda pode estar sendo confirmado. Tente de novo em alguns minutos.";
 const BRAZIL_DATE_FORMAT = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
 
 type CheckoutDatabase = Pick<typeof db, "select" | "insert" | "update">;
@@ -40,12 +43,13 @@ function readAppOrigin(): string {
 }
 
 async function reuseExistingCheckout(current: Subscription, now: Date): Promise<string | null> {
-    const { status, asaasSubscriptionId, checkoutId, checkoutExpiresAt, paidUntil } = current;
+    const { status, asaasSubscriptionId, checkoutId, checkoutExpiresAt } = current;
 
-    if (hasPaidAccess(paidUntil, now) || status === "active" || status === "overdue") {
+    if (status === "active" || status === "overdue") {
         throw new UserFacingError(ALREADY_SUBSCRIBED_MESSAGE);
     }
 
+    // Someone who cancelled may come back while paid days remain; the charges start when they end.
     if (status === "canceled") {
         return null;
     }
@@ -63,7 +67,23 @@ async function reuseExistingCheckout(current: Subscription, now: Date): Promise<
         throw new UserFacingError(ALREADY_SUBSCRIBED_MESSAGE);
     }
 
+    // Asaas may not list that payment yet; a second checkout now could charge the person twice.
+    if (addMinutes(checkoutExpiresAt, CHECKOUT_PAYMENT_LAG_MINUTES) > now) {
+        throw new UserFacingError(PAYMENT_MAY_BE_CONFIRMING_MESSAGE);
+    }
+
     return null;
+}
+
+/** Today, or for someone coming back after cancelling, the day the paid month runs out. */
+function findFirstChargeDate(previous: Subscription | undefined, now: Date): Date {
+    const paidUntil = previous?.paidUntil ?? null;
+
+    if (paidUntil === null || hasPaidAccess(paidUntil, now) === false) {
+        return now;
+    }
+
+    return findNextChargeDate(paidUntil, now);
 }
 
 async function createAndStoreCheckout(
@@ -76,7 +96,7 @@ async function createAndStoreCheckout(
         externalReference: userId,
         valueInReais: SUBSCRIPTION_PRICE_CENTS / CENTS_PER_REAL,
         itemName: SUBSCRIPTION_ITEM_NAME,
-        firstDueDate: BRAZIL_DATE_FORMAT.format(new Date()),
+        firstDueDate: BRAZIL_DATE_FORMAT.format(findFirstChargeDate(previous, new Date())),
         successUrl: returnUrl,
         cancelUrl: returnUrl,
         minutesToExpire: CHECKOUT_LIFETIME_MINUTES,
@@ -112,7 +132,8 @@ async function storeCheckout(
         return;
     }
 
-    // An Asaas webhook can change the old checkout while the provider creates the new one.
+    // An Asaas webhook can change the old checkout while the provider creates the new one; a
+    // payment always changes its status or subscription, so the update then matches nothing.
     const rows = await database
         .update(subscriptions)
         .set(fields)
@@ -122,7 +143,6 @@ async function storeCheckout(
                 eq(subscriptions.checkoutId, previous.checkoutId),
                 eq(subscriptions.status, previous.status),
                 sql`${subscriptions.asaasSubscriptionId} is not distinct from ${previous.asaasSubscriptionId}::text`,
-                or(isNull(subscriptions.paidUntil), lte(subscriptions.paidUntil, new Date())),
             ),
         )
         .returning({ id: subscriptions.id });

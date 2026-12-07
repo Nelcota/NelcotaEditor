@@ -1,5 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
+import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { z } from "zod";
@@ -9,13 +11,33 @@ import { createTestAccount, openPage, signUp, useOwnClientAddress } from "./supp
 const CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
 const CLAUDE_CALLBACK_HEADING = "Claude callback received";
 const registeredClientSchema = z.object({ client_id: z.string() });
+const tokenSchema = z.object({ access_token: z.string().min(1) });
+const batchSchema = z
+    .array(
+        z.object({ sessionId: z.uuid(), videos: z.array(z.object({ videoId: z.uuid() })).min(1) }),
+    )
+    .min(1);
+const queuedEditSchema = z.object({ editId: z.uuid() });
+const toolResultSchema = z.object({
+    result: z.object({
+        content: z.array(z.object({ text: z.string() })).min(1),
+        isError: z.boolean().optional(),
+    }),
+});
+const runFixture = promisify(execFile);
+
+interface ClaudeAuthorization {
+    url: string;
+    clientId: string;
+    verifier: string;
+}
 
 /** What claude.ai does on "Add custom connector": register itself, then send the person here. */
 async function startClaudeAuthorization(
     request: APIRequestContext,
     origin: string,
     clientAddress: string,
-): Promise<string> {
+): Promise<ClaudeAuthorization> {
     const registration = await request.post(`${origin}/api/auth/oauth2/register`, {
         headers: { "x-real-ip": clientAddress },
         data: {
@@ -40,7 +62,7 @@ async function startClaudeAuthorization(
         resource: `${origin}/api/mcp`,
     });
 
-    return `${origin}/api/auth/oauth2/authorize?${query}`;
+    return { url: `${origin}/api/auth/oauth2/authorize?${query}`, clientId, verifier };
 }
 
 /** claude.ai stands in for itself: the callback is answered here, never sent out. */
@@ -63,13 +85,17 @@ async function approveClaudeConnection(page: Page): Promise<void> {
     await expect(page.getByRole("heading", { name: CLAUDE_CALLBACK_HEADING })).toBeVisible();
 }
 
-test("connects Claude after consent and disconnects it from Etapa 1", async ({ page, request }) => {
+test("connects Claude after consent and disconnects it from Integrations", async ({
+    page,
+    request,
+}) => {
     const clientAddress = await useOwnClientAddress(page);
     await signUp(page, createTestAccount());
     const origin = new URL(page.url()).origin;
     const callbacks = await catchClaudeCallbacks(page);
 
-    await page.goto(await startClaudeAuthorization(request, origin, clientAddress), {
+    const authorization = await startClaudeAuthorization(request, origin, clientAddress);
+    await page.goto(authorization.url, {
         waitUntil: "networkidle",
     });
     await expect(page.getByRole("heading", { name: "Conectar o Claude" })).toBeVisible();
@@ -77,7 +103,8 @@ test("connects Claude after consent and disconnects it from Etapa 1", async ({ p
     await approveClaudeConnection(page);
     expect(callbacks[0]).toContain("code=");
 
-    await openPage(page, "/claude");
+    await openPage(page, "/account");
+    await page.getByRole("link", { name: "Gerenciar integração com Claude" }).click();
     await expect(page.getByText("Claude conectado")).toBeVisible();
     await expectNoAccessibilityViolations(page);
     await page.getByRole("button", { name: "Desconectar" }).click();
@@ -98,7 +125,8 @@ test("signs a signed-out person in before asking for consent", async ({
     const signedOutPage = await signedOut.newPage();
     const clientAddress = await useOwnClientAddress(signedOutPage);
 
-    await signedOutPage.goto(await startClaudeAuthorization(request, origin, clientAddress), {
+    const authorization = await startClaudeAuthorization(request, origin, clientAddress);
+    await signedOutPage.goto(authorization.url, {
         waitUntil: "networkidle",
     });
     await expect(
@@ -113,9 +141,117 @@ test("signs a signed-out person in before asking for consent", async ({
     await signedOut.close();
 });
 
-const EDITABLE_FORMATS = ["Contraste", "Dinâmico gamificado", "Ranking"] as const;
+const EDITABLE_FORMATS = ["Contraste", "Dinâmico gamificado", "Ranking", "Yap", "Legenda Dinâmica"];
+const FORMATS_TESTED_FROM_LESSONS = new Set(["Yap", "Legenda Dinâmica"]);
 const PREPARE_REQUEST_LABEL = "Preparar pedido para o Claude";
 const UPLOAD_FIXTURE = "public/viral-formats/contrast-example.mp4";
+
+async function exchangeClaudeToken(
+    request: APIRequestContext,
+    authorization: ClaudeAuthorization,
+    callback: string,
+): Promise<string> {
+    const { url, clientId, verifier } = authorization;
+    const origin = new URL(url).origin;
+    const code = z.string().min(1).parse(new URL(callback).searchParams.get("code"));
+    const response = await request.post(`${origin}/api/auth/oauth2/token`, {
+        form: {
+            grant_type: "authorization_code",
+            code,
+            redirect_uri: CLAUDE_CALLBACK,
+            client_id: clientId,
+            code_verifier: verifier,
+            resource: `${origin}/api/mcp`,
+        },
+    });
+    await expect(response).toBeOK();
+    return tokenSchema.parse(await response.json()).access_token;
+}
+
+async function callClaudeTool(
+    request: APIRequestContext,
+    connection: { url: string; token: string },
+    tool: { name: string; arguments: Record<string, unknown> },
+): Promise<unknown> {
+    const response = await request.post(connection.url, {
+        headers: {
+            accept: "application/json, text/event-stream",
+            authorization: `Bearer ${connection.token}`,
+        },
+        data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: tool },
+    });
+    await expect(response).toBeOK();
+    const body = await response.text();
+    let json = body;
+
+    if (body.startsWith("{") === false) {
+        const event = body.split("\n").find((line) => line.startsWith("data: "));
+        json = z.string().parse(event).slice(6);
+    }
+    const { result } = toolResultSchema.parse(JSON.parse(z.string().parse(json)));
+    const toolText = z.string().parse(result.content[0]?.text);
+    expect(result.isError, toolText).not.toBe(true);
+    return JSON.parse(toolText);
+}
+
+async function runEditFixture(task: string, id: string): Promise<void> {
+    await runFixture("bun", ["e2e/support/prepare-edit-fixture.ts", task, id], { timeout: 35_000 });
+}
+
+async function verifyRetryAndDownload(page: Page, editId: string): Promise<void> {
+    await expect(page.getByText("Editando", { exact: true })).toBeVisible();
+    await runEditFixture("fail-render", editId);
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByText("Precisa de atenção", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Tentar de novo: Contraste de teste" }).click();
+    await expect(page.getByText("Editando", { exact: true })).toBeVisible();
+    await runEditFixture("retry-render", editId);
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByText("Pronto para baixar", { exact: true })).toBeVisible();
+    const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("link", { name: "Baixar edição" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("Contraste de teste.mp4");
+    const bytes = await readFile(await download.path());
+    expect(bytes.byteLength).toBeGreaterThan(1_024);
+    expect(bytes.toString("ascii", 4, 8)).toBe("ftyp");
+    await runEditFixture("verify-milestones", editId);
+}
+
+async function finishContrastBatch(
+    page: Page,
+    request: APIRequestContext,
+    connection: { url: string; token: string },
+): Promise<void> {
+    const [batch] = batchSchema.parse(
+        await callClaudeTool(request, connection, { name: "list_edit_queue", arguments: {} }),
+    );
+    const video = batch?.videos[0];
+
+    if (batch === undefined || video === undefined) {
+        throw new Error("Claude did not receive the uploaded video");
+    }
+
+    await page.reload();
+    await expect(page.getByText("Recebido pelo Claude", { exact: true })).toBeVisible();
+    await runEditFixture("finish-transcription", video.videoId);
+    const { editId } = queuedEditSchema.parse(
+        await callClaudeTool(request, connection, {
+            name: "create_contrast_edit",
+            arguments: {
+                sessionId: batch.sessionId,
+                videoId: video.videoId,
+                title: "Contraste de teste",
+                takes: [{ start: 0, end: 1 }],
+                topic: "Exemplo",
+                comparisons: [{ start: 0, end: 1, label: "Primeira opção", verdict: "good" }],
+            },
+        }),
+    );
+    await page.reload();
+    await verifyRetryAndDownload(page, editId);
+}
 
 async function verifyFilePickerFocus(page: Page): Promise<void> {
     await page.emulateMedia({ forcedColors: "active" });
@@ -144,7 +280,7 @@ async function verifyVideoDeletion(page: Page): Promise<void> {
         buffer: await readFile(UPLOAD_FIXTURE),
     });
     const videoTitle = uploads.getByText(title, { exact: true });
-    await expect(videoTitle).toHaveCSS("overflow-wrap", "anywhere");
+    await expect(videoTitle).toHaveCSS("overflow-wrap", "anywhere", { timeout: 15_000 });
     expect(await videoTitle.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 
     await trigger.press("Enter");
@@ -161,25 +297,65 @@ async function verifyVideoDeletion(page: Page): Promise<void> {
     await expect(uploads.getByRole("heading", { name: "Vídeos do lote" })).toBeFocused();
 }
 
+async function chooseEditFormat(page: Page, format: string): Promise<void> {
+    if (FORMATS_TESTED_FROM_LESSONS.has(format) === true) {
+        await openLessonWorkspace(page, format);
+        return;
+    }
+
+    await openPage(page, "/formats");
+    await page
+        .getByRole("navigation", { name: "Formatos" })
+        .getByRole("link", { name: format, exact: true })
+        .click();
+    await page
+        .getByRole("region", { name: format })
+        .getByRole("button", { name: "Escolher formato" })
+        .click();
+}
+
+async function openLessonWorkspace(page: Page, format: string): Promise<void> {
+    await openPage(page, "/lessons");
+    await page
+        .getByRole("group", { name: "Formato da aula" })
+        .getByText(format, { exact: true })
+        .click();
+    const lesson = page.getByRole("article", { name: format, exact: true });
+    const nextStep = lesson.getByRole("button", { name: "Próximo passo" });
+    await nextStep.click();
+    await nextStep.click();
+    await lesson.getByRole("button", { name: "Usar formato" }).click();
+}
+
 for (const format of EDITABLE_FORMATS) {
     test(`opens a ${format} batch and sends its uploaded video to Claude`, async ({
         page,
         request,
     }) => {
+        if (format === "Contraste") {
+            test.setTimeout(90_000);
+        }
+
         const clientAddress = await useOwnClientAddress(page);
         await signUp(page, createTestAccount());
         const origin = new URL(page.url()).origin;
-        await catchClaudeCallbacks(page);
-        await page.goto(await startClaudeAuthorization(request, origin, clientAddress), {
+        const callbacks = await catchClaudeCallbacks(page);
+        const authorization = await startClaudeAuthorization(request, origin, clientAddress);
+        await page.goto(authorization.url, {
             waitUntil: "networkidle",
         });
         await approveClaudeConnection(page);
 
-        await openPage(page, "/formats");
-        await page.getByRole("button", { name: format, exact: true }).click();
-        await page.getByRole("button", { name: "Escolher formato" }).click();
+        await chooseEditFormat(page, format);
 
+        await expect(page).toHaveURL(/\/edits\/[^/?#]+\/?$/);
         await expect(page.getByRole("heading", { name: format, exact: true })).toBeVisible();
+        if (format === "Ranking") {
+            const workspaceUrl = page.url();
+            await openLessonWorkspace(page, format);
+            await expect(page).toHaveURL(workspaceUrl);
+        }
+
         if (format === "Contraste") {
             await page.setViewportSize({ width: 1440, height: 900 });
             const videoPanel = page.getByRole("region", { name: "Vídeos do lote" });
@@ -217,6 +393,16 @@ for (const format of EDITABLE_FORMATS) {
         await expect(page.getByLabel("Adicionar vídeos")).toBeVisible();
         await prepareRequest.click();
         await expect(page.getByRole("button", { name: "Copiar pedido" })).toBeVisible();
+        await expect(page.getByText("Envie o pedido no Claude", { exact: true })).toBeVisible();
+
+        if (format === "Contraste") {
+            const token = await exchangeClaudeToken(
+                request,
+                authorization,
+                z.string().parse(callbacks[0]),
+            );
+            await finishContrastBatch(page, request, { url: `${origin}/api/mcp`, token });
+        }
 
         if (format === "Dinâmico gamificado") {
             await expect(page.getByRole("heading", { name: "Continue no Claude" })).toBeFocused();
@@ -233,7 +419,12 @@ for (const format of EDITABLE_FORMATS) {
             await expect(page.getByText("contrast-example.mp4", { exact: true })).toBeVisible();
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
             await page.setViewportSize({ width: 1440, height: 900 });
-            await expect(page.getByRole("link", { name: format, exact: true })).toHaveCount(1);
+            const sidebar = page.getByRole("complementary", { name: "Barra lateral", exact: true });
+            await expect(sidebar.getByRole("link", { name: format, exact: true })).toHaveCount(0);
+            await expect(sidebar.getByRole("link", { name: "Minhas edições" })).toHaveAttribute(
+                "aria-current",
+                "location",
+            );
             await expectNoAccessibilityViolations(page);
         }
     });

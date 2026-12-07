@@ -76,16 +76,16 @@ function TicketHeader({ ticket }: { ticket: CustomerTicketDetails }): ReactNode 
         <header className="grid gap-3">
             <Link
                 to="/support"
-                className="inline-flex items-center gap-1 justify-self-start rounded-md text-meta text-muted-foreground outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring [&>svg]:size-4"
+                className="inline-flex items-center gap-1 justify-self-start rounded-md text-meta text-muted-foreground outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring @3xl/support:hidden [&>svg]:size-4"
             >
                 <ChevronLeftIcon aria-hidden="true" />
                 Suas conversas
             </Link>
             <TicketMeta ticket={ticket} />
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-title font-extrabold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]">
+                <h2 className="text-2xl font-extrabold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]">
                     {ticket.subject}
-                </h1>
+                </h2>
                 <div className="flex flex-wrap items-center gap-2">
                     <TicketStatusPill status={ticket.status} />
                     {ticket.status !== "closed" && <ResolveButton ticketId={ticket.id} />}
@@ -131,7 +131,10 @@ function TicketConversation({ ticket }: { ticket: CustomerTicketDetails }): Reac
     );
 }
 
-/** One ticket: the conversation and the answer box. A missing ticket is a 404 from the route. */
+/**
+ * One ticket in the inbox's right pane: the conversation and the answer box. A missing ticket is a
+ * 404 from the route.
+ */
 export function TicketScreen({ ticketId }: { ticketId: string }): ReactNode {
     const { data: ticket, refetch } = useQuery(myTicketQueryOptions(ticketId));
 

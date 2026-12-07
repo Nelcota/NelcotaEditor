@@ -59,7 +59,6 @@ function ConnectionLoadError({ onRetry }: { onRetry: () => Promise<unknown> }): 
     );
 }
 
-/** Etapa 1: connect the person's Claude, which the formats edit with, or see that it is. */
 export function ClaudeConnectionScreen(): ReactNode {
     const connectionQuery = useQuery(claudeConnectionQueryOptions());
     const connection = connectionQuery.data;
@@ -73,7 +72,7 @@ export function ClaudeConnectionScreen(): ReactNode {
             </p>
             <header className="grid max-w-2xl gap-2">
                 <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
-                    Etapa 1
+                    Integrações
                 </p>
                 <h1 className="text-title font-extrabold tracking-[-0.02em] sm:text-4xl">
                     Conecte o seu Claude

@@ -4,15 +4,15 @@ import type { ReactNode } from "react";
 import { ActivityBell } from "#/modules/shell/ui/components/activity-bell";
 import {
     SECTION_LINK_ACTIVE_OPTIONS,
+    SUPPORT_SECTION,
     WORK_NAV_SECTIONS,
+    getSectionAriaCurrent,
     getSectionState,
 } from "#/modules/shell/model/nav-sections";
 import type { NavSection } from "#/modules/shell/model/nav-sections";
-import { useGeneralNavSections } from "#/modules/shell/ui/hooks/use-general-nav-sections";
 import { BrandMark } from "#/shared/ui/brand-logo";
 import { Button } from "#/shared/ui/button";
 import { HintTooltip } from "#/shared/ui/hint-tooltip";
-import { toAriaCurrent } from "#/shared/ui/to-aria-current";
 
 const SHOW_LABEL = "Abrir a barra lateral";
 const RAIL_ITEM_CLASS =
@@ -28,7 +28,7 @@ function RailLink({ section, pathname }: { section: NavSection; pathname: string
                 to={section.path}
                 activeOptions={SECTION_LINK_ACTIVE_OPTIONS}
                 aria-label={section.label}
-                aria-current={toAriaCurrent(state === "current")}
+                aria-current={getSectionAriaCurrent(state)}
                 data-parent={state === "parent"}
                 className={RAIL_ITEM_CLASS}
             >
@@ -39,9 +39,13 @@ function RailLink({ section, pathname }: { section: NavSection; pathname: string
 }
 
 /** The collapsed sidebar (the reference's icon rail): the same sections as icons, with their names on hover. */
-export function SectionRail({ onExpand }: { onExpand: () => void }): ReactNode {
+interface SectionRailProps {
+    onExpand: () => void;
+    accountMenu: ReactNode;
+}
+
+export function SectionRail({ onExpand, accountMenu }: SectionRailProps): ReactNode {
     const pathname = useLocation({ select: (location) => location.pathname });
-    const generalSections = useGeneralNavSections();
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-3 pt-5 pb-4">
@@ -71,12 +75,11 @@ export function SectionRail({ onExpand }: { onExpand: () => void }): ReactNode {
                         ))}
                     </div>
                     <div className="grid justify-items-center gap-1">
-                        {generalSections.map((section) => (
-                            <RailLink key={section.path} section={section} pathname={pathname} />
-                        ))}
+                        <RailLink section={SUPPORT_SECTION} pathname={pathname} />
                     </div>
                 </nav>
             </div>
+            <div className="grid shrink-0 justify-items-center">{accountMenu}</div>
         </div>
     );
 }

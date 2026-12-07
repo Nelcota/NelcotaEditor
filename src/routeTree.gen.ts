@@ -27,8 +27,11 @@ import { Route as AppClipsRouteImport } from './routes/_app/clips'
 import { Route as AppClipsGettingStartedRouteImport } from './routes/_app/clips-getting-started'
 import { Route as AppFormatsRouteImport } from './routes/_app/formats'
 import { Route as AppGettingStartedRouteImport } from './routes/_app/getting-started'
+import { Route as AppLessonsRouteImport } from './routes/_app/lessons'
+import { Route as AppMoreRouteImport } from './routes/_app/more'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppPreferencesRouteImport } from './routes/_app/preferences'
+import { Route as AppSupportRouteRouteImport } from './routes/_app/support/route'
 import { Route as AppUsageRouteImport } from './routes/_app/usage'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as CTokenRouteImport } from './routes/c.$token'
@@ -152,6 +155,16 @@ const AppGettingStartedRoute = AppGettingStartedRouteImport.update({
   path: '/getting-started',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLessonsRoute = AppLessonsRouteImport.update({
+  id: '/lessons',
+  path: '/lessons',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoreRoute = AppMoreRouteImport.update({
+  id: '/more',
+  path: '/more',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppOverviewRoute = AppOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
@@ -160,6 +173,11 @@ const AppOverviewRoute = AppOverviewRouteImport.update({
 const AppPreferencesRoute = AppPreferencesRouteImport.update({
   id: '/preferences',
   path: '/preferences',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSupportRouteRoute = AppSupportRouteRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUsageRoute = AppUsageRouteImport.update({
@@ -218,19 +236,19 @@ const AppEditsSessionIdRoute = AppEditsSessionIdRouteImport.update({
   getParentRoute: () => AppRoute,
 } as any)
 const AppSupportIndexRoute = AppSupportIndexRouteImport.update({
-  id: '/support/',
-  path: '/support/',
-  getParentRoute: () => AppRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSupportRouteRoute,
 } as any)
 const AppSupportTicketIdRoute = AppSupportTicketIdRouteImport.update({
-  id: '/support/$ticketId',
-  path: '/support/$ticketId',
-  getParentRoute: () => AppRoute,
+  id: '/$ticketId',
+  path: '/$ticketId',
+  getParentRoute: () => AppSupportRouteRoute,
 } as any)
 const AppSupportNewRoute = AppSupportNewRouteImport.update({
-  id: '/support/new',
-  path: '/support/new',
-  getParentRoute: () => AppRoute,
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppSupportRouteRoute,
 } as any)
 const AppVideosIndexRoute = AppVideosIndexRouteImport.update({
   id: '/videos/',
@@ -341,6 +359,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/support': typeof AppSupportRouteRouteWithChildren
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/$': typeof AppSplatRoute
   '/account': typeof AppAccountRoute
@@ -350,6 +369,8 @@ export interface FileRoutesByFullPath {
   '/clips-getting-started': typeof AppClipsGettingStartedRoute
   '/formats': typeof AppFormatsRoute
   '/getting-started': typeof AppGettingStartedRoute
+  '/lessons': typeof AppLessonsRoute
+  '/more': typeof AppMoreRoute
   '/overview': typeof AppOverviewRoute
   '/preferences': typeof AppPreferencesRoute
   '/usage': typeof AppUsageRoute
@@ -402,6 +423,8 @@ export interface FileRoutesByTo {
   '/clips-getting-started': typeof AppClipsGettingStartedRoute
   '/formats': typeof AppFormatsRoute
   '/getting-started': typeof AppGettingStartedRoute
+  '/lessons': typeof AppLessonsRoute
+  '/more': typeof AppMoreRoute
   '/overview': typeof AppOverviewRoute
   '/preferences': typeof AppPreferencesRoute
   '/usage': typeof AppUsageRoute
@@ -448,6 +471,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/_app/support': typeof AppSupportRouteRouteWithChildren
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/_app/$': typeof AppSplatRoute
   '/_app/account': typeof AppAccountRoute
@@ -457,6 +481,8 @@ export interface FileRoutesById {
   '/_app/clips-getting-started': typeof AppClipsGettingStartedRoute
   '/_app/formats': typeof AppFormatsRoute
   '/_app/getting-started': typeof AppGettingStartedRoute
+  '/_app/lessons': typeof AppLessonsRoute
+  '/_app/more': typeof AppMoreRoute
   '/_app/overview': typeof AppOverviewRoute
   '/_app/preferences': typeof AppPreferencesRoute
   '/_app/usage': typeof AppUsageRoute
@@ -505,6 +531,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/sign-up'
+    | '/support'
     | '/.well-known/$'
     | '/$'
     | '/account'
@@ -514,6 +541,8 @@ export interface FileRouteTypes {
     | '/clips-getting-started'
     | '/formats'
     | '/getting-started'
+    | '/lessons'
+    | '/more'
     | '/overview'
     | '/preferences'
     | '/usage'
@@ -566,6 +595,8 @@ export interface FileRouteTypes {
     | '/clips-getting-started'
     | '/formats'
     | '/getting-started'
+    | '/lessons'
+    | '/more'
     | '/overview'
     | '/preferences'
     | '/usage'
@@ -611,6 +642,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/sign-up'
+    | '/_app/support'
     | '/.well-known/$'
     | '/_app/$'
     | '/_app/account'
@@ -620,6 +652,8 @@ export interface FileRouteTypes {
     | '/_app/clips-getting-started'
     | '/_app/formats'
     | '/_app/getting-started'
+    | '/_app/lessons'
+    | '/_app/more'
     | '/_app/overview'
     | '/_app/preferences'
     | '/_app/usage'
@@ -815,6 +849,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGettingStartedRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/lessons': {
+      id: '/_app/lessons'
+      path: '/lessons'
+      fullPath: '/lessons'
+      preLoaderRoute: typeof AppLessonsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/more': {
+      id: '/_app/more'
+      path: '/more'
+      fullPath: '/more'
+      preLoaderRoute: typeof AppMoreRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/overview': {
       id: '/_app/overview'
       path: '/overview'
@@ -827,6 +875,13 @@ declare module '@tanstack/react-router' {
       path: '/preferences'
       fullPath: '/preferences'
       preLoaderRoute: typeof AppPreferencesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/support': {
+      id: '/_app/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AppSupportRouteRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/usage': {
@@ -908,24 +963,24 @@ declare module '@tanstack/react-router' {
     }
     '/_app/support/': {
       id: '/_app/support/'
-      path: '/support'
+      path: '/'
       fullPath: '/support/'
       preLoaderRoute: typeof AppSupportIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppSupportRouteRoute
     }
     '/_app/support/$ticketId': {
       id: '/_app/support/$ticketId'
-      path: '/support/$ticketId'
+      path: '/$ticketId'
       fullPath: '/support/$ticketId'
       preLoaderRoute: typeof AppSupportTicketIdRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppSupportRouteRoute
     }
     '/_app/support/new': {
       id: '/_app/support/new'
-      path: '/support/new'
+      path: '/new'
       fullPath: '/support/new'
       preLoaderRoute: typeof AppSupportNewRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppSupportRouteRoute
     }
     '/_app/videos/': {
       id: '/_app/videos/'
@@ -1063,6 +1118,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppSupportRouteRouteChildren {
+  AppSupportTicketIdRoute: typeof AppSupportTicketIdRoute
+  AppSupportNewRoute: typeof AppSupportNewRoute
+  AppSupportIndexRoute: typeof AppSupportIndexRoute
+}
+
+const AppSupportRouteRouteChildren: AppSupportRouteRouteChildren = {
+  AppSupportTicketIdRoute: AppSupportTicketIdRoute,
+  AppSupportNewRoute: AppSupportNewRoute,
+  AppSupportIndexRoute: AppSupportIndexRoute,
+}
+
+const AppSupportRouteRouteWithChildren = AppSupportRouteRoute._addFileChildren(
+  AppSupportRouteRouteChildren,
+)
+
 interface AppAdminSupportRouteChildren {
   AppAdminSupportTicketIdRoute: typeof AppAdminSupportTicketIdRoute
   AppAdminSupportIndexRoute: typeof AppAdminSupportIndexRoute
@@ -1100,6 +1171,7 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppSupportRouteRoute: typeof AppSupportRouteRouteWithChildren
   AppSplatRoute: typeof AppSplatRoute
   AppAccountRoute: typeof AppAccountRoute
   AppAdminRoute: typeof AppAdminRouteWithChildren
@@ -1108,20 +1180,20 @@ interface AppRouteChildren {
   AppClipsGettingStartedRoute: typeof AppClipsGettingStartedRoute
   AppFormatsRoute: typeof AppFormatsRoute
   AppGettingStartedRoute: typeof AppGettingStartedRoute
+  AppLessonsRoute: typeof AppLessonsRoute
+  AppMoreRoute: typeof AppMoreRoute
   AppOverviewRoute: typeof AppOverviewRoute
   AppPreferencesRoute: typeof AppPreferencesRoute
   AppUsageRoute: typeof AppUsageRoute
   AppIndexRoute: typeof AppIndexRoute
   AppEditsSessionIdRoute: typeof AppEditsSessionIdRoute
-  AppSupportTicketIdRoute: typeof AppSupportTicketIdRoute
-  AppSupportNewRoute: typeof AppSupportNewRoute
   AppVideosVideoIdRoute: typeof AppVideosVideoIdRoute
   AppEditsIndexRoute: typeof AppEditsIndexRoute
-  AppSupportIndexRoute: typeof AppSupportIndexRoute
   AppVideosIndexRoute: typeof AppVideosIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppSupportRouteRoute: AppSupportRouteRouteWithChildren,
   AppSplatRoute: AppSplatRoute,
   AppAccountRoute: AppAccountRoute,
   AppAdminRoute: AppAdminRouteWithChildren,
@@ -1130,16 +1202,15 @@ const AppRouteChildren: AppRouteChildren = {
   AppClipsGettingStartedRoute: AppClipsGettingStartedRoute,
   AppFormatsRoute: AppFormatsRoute,
   AppGettingStartedRoute: AppGettingStartedRoute,
+  AppLessonsRoute: AppLessonsRoute,
+  AppMoreRoute: AppMoreRoute,
   AppOverviewRoute: AppOverviewRoute,
   AppPreferencesRoute: AppPreferencesRoute,
   AppUsageRoute: AppUsageRoute,
   AppIndexRoute: AppIndexRoute,
   AppEditsSessionIdRoute: AppEditsSessionIdRoute,
-  AppSupportTicketIdRoute: AppSupportTicketIdRoute,
-  AppSupportNewRoute: AppSupportNewRoute,
   AppVideosVideoIdRoute: AppVideosVideoIdRoute,
   AppEditsIndexRoute: AppEditsIndexRoute,
-  AppSupportIndexRoute: AppSupportIndexRoute,
   AppVideosIndexRoute: AppVideosIndexRoute,
 }
 

@@ -8,10 +8,10 @@ import { videoDetailsQueryOptions } from "#/modules/videos/model/video-queries";
 export type CrumbPath =
     | "/getting-started"
     | "/edits"
-    | "/clips-getting-started"
     | "/clips"
     | "/videos"
     | "/admin"
+    | "/account"
     | "/admin/users"
     | "/support"
     | "/admin/support";
@@ -22,9 +22,8 @@ export interface Crumb {
     to?: CrumbPath;
 }
 
-/** Each area's trail starts at its own "Comece por aqui". */
 const EDITOR_CRUMB: Crumb = { label: "Editor Oculto", to: "/getting-started" };
-const CLIPS_AREA_CRUMB: Crumb = { label: "Cortes", to: "/clips-getting-started" };
+const ACCOUNT_CRUMB: Crumb = { label: "Conta", to: "/account" };
 const MY_CLIPS_CRUMB: Crumb = { label: "Meus cortes", to: "/clips" };
 const VIDEOS_CRUMB: Crumb = { label: "Vídeos", to: "/videos" };
 const ADMIN_CRUMB: Crumb = { label: "Admin", to: "/admin" };
@@ -38,14 +37,16 @@ const EDIT_SESSION_PATTERN = /^\/edits\/[^/]+\/?$/;
 const ADMIN_USER_PATTERN = /^\/admin\/users\/[^/]+\/?$/;
 
 const FIXED_CRUMBS: Readonly<Record<string, ReadonlyArray<Crumb>>> = {
-    "/getting-started": [EDITOR_CRUMB, { label: "Comece por aqui" }],
-    "/claude": [EDITOR_CRUMB, { label: "Etapa 1 · Conectar Claude" }],
+    "/getting-started": [EDITOR_CRUMB, { label: "Início" }],
+    "/claude": [ACCOUNT_CRUMB, { label: "Integração com Claude" }],
     "/formats": [EDITOR_CRUMB, { label: "Formatos Virais" }],
+    "/lessons": [EDITOR_CRUMB, { label: "Aulas" }],
     "/edits": [EDITOR_CRUMB, { label: "Minhas edições" }],
-    "/clips-getting-started": [CLIPS_AREA_CRUMB, { label: "Comece por aqui" }],
-    "/clips": [CLIPS_AREA_CRUMB, { label: "Meus cortes" }],
-    "/videos": [CLIPS_AREA_CRUMB, MY_CLIPS_CRUMB, { label: "Vídeos" }],
-    "/overview": [CLIPS_AREA_CRUMB, { label: "Painel" }],
+    "/clips-getting-started": [MY_CLIPS_CRUMB, { label: "Como fazer cortes" }],
+    "/clips": [EDITOR_CRUMB, { label: "Meus cortes" }],
+    "/videos": [MY_CLIPS_CRUMB, { label: "Vídeos" }],
+    "/overview": [MY_CLIPS_CRUMB, { label: "Resultados" }],
+    "/more": [{ label: "Mais" }],
     "/account": [{ label: "Conta" }],
     // Old addresses that redirect to Conta; the trail names where they lead while that happens.
     "/preferences": [{ label: "Conta" }],

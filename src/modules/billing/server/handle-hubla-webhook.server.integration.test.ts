@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
+import { subDays } from "date-fns";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 const HUBLA = vi.hoisted(() => {
     const productId = "e6379181-0d67-4d2b-adc0-fe580bb0a06c";
+    const subscriptionProductId = "y3PkNjrIVMhCxWBcKLf1";
     const token = "test-hubla-webhook-token";
     process.env.HUBLA_PRODUCT_ID = productId;
+    process.env.HUBLA_SUBSCRIPTION_PRODUCT_ID = subscriptionProductId;
     process.env.HUBLA_WEBHOOK_TOKEN = token;
-    return { productId, token };
+    return { productId, subscriptionProductId, token };
 });
 
 import { db } from "#/db/database.server";
@@ -66,6 +69,17 @@ function refunded(invoiceId: string, parentInvoiceId: string | null = null): unk
             invoice: { id: invoiceId, parentInvoiceId, status: "refunded" },
         },
     };
+}
+
+function approvedMonth(invoiceId: string, email: string): unknown {
+    return approved(invoiceId, email, [HUBLA.subscriptionProductId]);
+}
+
+async function backdatePayment(invoiceId: string, days: number): Promise<void> {
+    await db
+        .update(hublaPurchases)
+        .set({ createdAt: subDays(new Date(), days) })
+        .where(eq(hublaPurchases.invoiceId, invoiceId));
 }
 
 afterAll(async () => {
@@ -191,6 +205,39 @@ describe("Hubla Editor Oculto access", () => {
                 })
             ).status,
         ).toBe(200);
+        expect(await hasEditorAccess(accountId)).toBe(true);
+    });
+});
+
+describe("Hubla monthly subscription access", () => {
+    it("grants access for a month after a paid subscription invoice", async () => {
+        const email = createBuyerEmail();
+        const accountId = await createAccount(email);
+        const invoiceId = randomUUID();
+
+        expect((await postEvent(approvedMonth(invoiceId, email))).status).toBe(200);
+        expect(await hasEditorAccess(accountId)).toBe(true);
+    });
+
+    it("ends access when no renewal was paid after the month and the grace days", async () => {
+        const email = createBuyerEmail();
+        const accountId = await createAccount(email);
+        const invoiceId = randomUUID();
+        await postEvent(approvedMonth(invoiceId, email));
+        await backdatePayment(invoiceId, 40);
+
+        expect(await hasEditorAccess(accountId)).toBe(false);
+    });
+
+    it("keeps access when a renewal invoice is paid", async () => {
+        const email = createBuyerEmail();
+        const accountId = await createAccount(email);
+        const firstInvoiceId = randomUUID();
+        await postEvent(approvedMonth(firstInvoiceId, email));
+        await backdatePayment(firstInvoiceId, 40);
+
+        await postEvent(approvedMonth(randomUUID(), email));
+
         expect(await hasEditorAccess(accountId)).toBe(true);
     });
 });
