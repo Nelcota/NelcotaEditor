@@ -34,13 +34,10 @@ available through the theme toggle.
   a format to edit.
 - **Clips** are cards with the primary download button; a finished video's page opens with the summary
   bubble and its settings as tags.
-- **Entrar:** a single centered column up to 32rem wide holds the brand, form, and account and
-  support links. The form uses large labels and controls with a 3.75rem minimum height for the
-  sign-in button.
-- **Criar conta:** the form and sign-up states follow the app theme. On wide windows they sit beside
-  captures of the Studio and the Formatos Virais gallery from a local demo account. The Studio uses
-  the credited generic-format photo and demo captions. On phones the form and account states take
-  the full width.
+- **Entrar and Criar conta:** one centered column up to 28rem wide: the brand, a short row of
+  five format covers (the middle one larger), then a card holding the title, the form and the link
+  to the other door, and "Fale com o suporte" below the card. The covers are decoration
+  (`aria-hidden`). Password reset and email confirmation use the same card without the covers.
 - On narrow screens, the entry forms start at the top with tighter spacing and remain scrollable
   above the on-screen keyboard. Autofilled fields use the themed card fill, a thicker inner border
   and a separate outer focus outline.
@@ -415,3 +412,4 @@ Boards: `design/console/index.html`, `design/painel/4.0-painel.html`, `design/st
 | 2026-12-07 | Meus cortes leads with the library: the title is just "Meus cortes", "Gerar cortes" opens the clip maker in a dialog (the maker drops its own card there), videos at work show as rows with stage and progress above the clips, and Vídeos recentes leaves the page. The empty state offers Gerar cortes | The owner picked "Biblioteca primeiro" from three prototypes: people come back more to find and download clips than to make new ones |
 | 2026-12-07 | Suporte becomes an inbox: the conversations on the left (search, the last message's first line, number, area icon and date, a dot for a new answer) and the open conversation, or Nova conversa, on the right in one bordered frame. A narrow panel shows one side at a time, chosen by the URL, with "Suas conversas" to go back. The page title is "Suporte" with Nova conversa in the header; the area doors move into Nova conversa | The owner picked "Caixa de entrada" from three prototypes: people go back and forth between conversations, so reading and answering stays on one page |
 | 2026-12-07 | Aulas shows one recording step at a time with progress, Voltar and Próximo passo, and the formats as pills above the lesson; Usar formato waits for the last step | The owner picked "Passo a passo" from three directions (step by step, single page, recording mode) |
+| 2026-12-07 | Entrar and Criar conta become one centered card under a row of format covers, titled "Entrar no Editor Oculto" and "Criar conta no Editor Oculto"; the other entry screens share the card | The owner picked "Fileira de formatos" from five centered directions: the product shows on the way in without moving the form off center |

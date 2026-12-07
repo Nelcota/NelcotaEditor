@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { cn } from "#/shared/ui/cn";
 import { BrandLogo } from "#/shared/ui/brand-logo";
 import { textLinkClass } from "#/shared/ui/button";
+import { FormatPosterStrip } from "#/modules/auth/ui/components/format-poster-strip";
 
 interface AuthEntryLayoutProps {
     title: string;
@@ -13,18 +15,20 @@ interface AuthEntryLayoutProps {
         label: string;
         to: "/sign-in" | "/sign-up" | "/forgot-password";
     };
+    /** The row of format covers above the card, on the screens a visitor meets first. */
+    hasFormatStrip?: boolean;
     children: ReactNode;
 }
 
 /**
  * The frame of every way into the app (sign in, sign up, password reset, email confirmation): one
- * centred column with
- * the logo, the title, the form and, below a rule, the way to support.
+ * centred column with the logo, the card holding the title and the form, and the way to support.
  */
 export function AuthEntryLayout({
     title,
     description,
     accountLink,
+    hasFormatStrip = false,
     children,
 }: AuthEntryLayoutProps): ReactNode {
     const layout = useRef<HTMLElement>(null);
@@ -57,18 +61,19 @@ export function AuthEntryLayout({
             ref={layout}
             className="auth-entry grid min-h-dvh items-start justify-items-center bg-frame px-6 py-6 text-foreground sm:items-center sm:py-10"
         >
-            <div className="grid w-full max-w-md justify-items-center gap-6 sm:gap-10">
+            <div className="grid w-full max-w-md justify-items-center gap-6 sm:gap-8">
                 <header className="min-w-0">
-                    <BrandLogo className="gap-3 whitespace-normal sm:text-3xl sm:[&>svg]:h-9" />
+                    <BrandLogo className="gap-3 whitespace-normal sm:text-2xl" />
                 </header>
+                {hasFormatStrip === true && <FormatPosterStrip />}
                 <section
                     aria-labelledby="auth-entry-title"
-                    className="grid w-full min-w-0 gap-6 sm:gap-8"
+                    className="grid w-full min-w-0 gap-6 rounded-2xl border border-card-border bg-card p-6 sm:p-8"
                 >
                     <div className="grid gap-3 text-center">
                         <h1
                             id="auth-entry-title"
-                            className="text-center text-title font-extrabold tracking-display text-balance sm:text-display"
+                            className="text-center text-2xl font-extrabold tracking-display text-balance"
                         >
                             {title}
                         </h1>
@@ -86,8 +91,8 @@ export function AuthEntryLayout({
                         </p>
                     )}
                 </section>
-                <footer className="w-full border-t border-border pt-5 text-center">
-                    <Link to="/contact" className={textLinkClass}>
+                <footer>
+                    <Link to="/contact" className={cn(textLinkClass, "text-sm")}>
                         Fale com o suporte
                     </Link>
                 </footer>

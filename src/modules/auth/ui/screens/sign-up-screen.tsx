@@ -111,7 +111,8 @@ export function SignUpScreen({
 
     return (
         <AuthEntryLayout
-            title="Criar conta"
+            title="Criar conta no Editor Oculto"
+            hasFormatStrip
             accountLink={{ text: "Já tem conta?", label: "Entrar", to: "/sign-in" }}
         >
             <form
