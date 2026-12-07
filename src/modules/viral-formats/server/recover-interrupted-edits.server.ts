@@ -108,12 +108,13 @@ export async function startInterruptedEditRecovery(): Promise<void> {
     const queue = await getJobQueue();
     await queue.createQueue(RECOVERY_QUEUE, { policy: "singleton", retryLimit: 0 });
     await queue.schedule(RECOVERY_QUEUE, EVERY_FIVE_MINUTES);
+    // Logged here and not rethrown: the next run comes in five minutes and retries nothing, so a
+    // failed job record would only repeat the log.
     await queue.work(RECOVERY_QUEUE, async () => {
         try {
             await recoverInterruptedEdits();
         } catch (error) {
             logger.error({ error }, "Could not recover interrupted edits");
-            throw error;
         }
     });
     await queue.send(RECOVERY_QUEUE);
