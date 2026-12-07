@@ -13,14 +13,21 @@ Suporte and Conta, plus Admin for administrators. Each detail route keeps its ow
 active, including an open edit. One rounded panel holds the breadcrumb bar and page. Light stays
 available through the theme toggle.
 
-- **Início** is where people land ("/" redirects there). It links to both workflows and shows the
-  next unfinished setup step in the checklist.
+- **Início** is where people land ("/" redirects there). It shows one setup step at a time in a
+  large card, under a rail of the four steps (lime when done, ink for the one on screen; each opens
+  its step). The card leads with its claude.ai link, or with the welcome lesson, and "Já fiz este
+  passo" moves on to the next open step. Once all are done, Nel and "Escolher um formato" take the
+  card's place. A line below links to the formats and to Cortes for people already set up.
 - **Meus cortes** opens with the box to paste a YouTube link (it starts the video with the saved
   preferences, shown as pills; the plus opens the full form) and the last videos, over the clips.
 - **Vídeos** is a table (status pill, source, clips, progress with the stage, date), columns by a
   container query so a narrow panel falls back to compact rows.
 - **Resultados** opens from Meus cortes and shows totals, clips ranked by score and clips per day.
-- **Minhas edições** owns active batches and history. Individual batches do not appear in the sidebar.
+- **Minhas edições** owns active batches and history: a timeline of batches by day (Hoje, Ontem, then
+  the date), each a disclosure with its stage, how many videos came back and the latest edit of each
+  video, with Assistir, Baixar and a link to the batch. Finished batches start closed. Edits Claude
+  made without a batch follow under "Feitas direto no Claude". Individual batches do not appear in
+  the sidebar.
 - **Conta** holds storage and integrations. Claude also prompts for connection when someone chooses
   a format to edit.
 - **Clips** are cards with the primary download button; a finished video's page opens with the summary
@@ -40,22 +47,21 @@ available through the theme toggle.
 
 ## Format previews
 
-The featured format, gallery cards and format dialogs share the same stills. The gallery appears
-before the subscription and featured sections. Its covers show the full 9:16 frames
-from the owner's examples in a grid of two, three or six columns, according to the content width.
-Legenda Dinâmica uses a full-height portrait adapted from its sample video, with large white text
-that illustrates the word-by-word caption style.
-Yap is the last card and uses the owner's direct-to-camera video.
-The dialogs play the examples on demand and offer Portuguese captions. Every example, Dinâmico
-gamificado included, is a 9:16 video beside the details. The dialogs
-show whether each format is available for editing before prompting anyone to connect Claude. The
-stock photos in gallery captures use the
-[Pexels license](https://www.pexels.com/license/).
+Formatos Virais shows one format at a time in a showcase: its 9:16 example plays muted on a loop
+beside the tagline, name, description, highlights and the action; reduced motion leaves it on the
+poster. A strip of every cover sits below it, three columns on phones and six when the content is
+wide. Each cover is a link that keeps the chosen format in the URL (`?format=`), replacing the
+history entry, so a format can be shared without filling the back button. The subscription panel
+follows the strip. Legenda Dinâmica uses a full-height portrait adapted from its sample video, with
+large white text that illustrates the word-by-word caption style. Yap is the last cover and uses
+the owner's direct-to-camera video. Examples offer Portuguese captions through their controls. The
+showcase shows whether each format is available for editing before prompting anyone to connect
+Claude. The stock photos in the covers use the [Pexels license](https://www.pexels.com/license/).
 
 Aulas sits in the Editor group of the sidebar. A format picker sits beside the active
 lesson when the content pane is wide and above it when space is limited. The active lesson shows
 three recording steps and a portrait example with captions. The text and action come first when
-the example stacks below them. The action opens the same workspace in Minhas edições as the gallery
+the example stacks below them. The action opens the same workspace in Minhas edições as the showcase
 or prompts the person to connect Claude.
 
 The subscription offer gives the monthly price its own space beside the benefit and uses the solid
@@ -402,4 +408,5 @@ Boards: `design/console/index.html`, `design/painel/4.0-painel.html`, `design/st
 | 2026-11-25 | Etapa 1 connects the person's Claude for real: Editor Oculto is an MCP server at /api/mcp with Better Auth's MCP plugin as its OAuth provider (Claude registers itself; the person signs in at /oauth/sign-in and approves at /oauth/consent). Etapa 1 shows the address to paste into Claude's custom connectors, waits for the connection and then offers to disconnect; Formatos Virais drop the connect notice once Claude is in. The first tools only read: the formats, the person's videos and a video's transcript | The owner chose option A: Claude decides the edit and our worker renders; claude.ai offers no one-click install, so the address is copied |
 | 2026-11-25 | Minhas edições lists real edits: Claude sends a Tela dividida plan through the MCP tool `create_split_screen_edit` (takes to keep, top panels as examples from the person's own videos or full screen), the worker renders it with FFmpeg, and each row shows Na fila, Editando, Pronta or Não deu certo, with Assistir and Baixar once ready. The page polls every 5 s while an edit is in progress | The owner chose Tela dividida as the first format the server edits; music, effects, arrows and internet examples come later |
 | 2026-11-25 | Formatos Virais offer the Editor Oculto subscription in one row under the Claude notice: R$ 49,90 a month by card on Asaas's own checkout page, a new format each month for subscribers only (the current formats stay free). Subscribers see the next charge and Cancelar assinatura, which confirms first and keeps the paid days; the button is outline so the Claude step stays the filled action | The owner asked for a monthly plan that brings one new format a month; Asaas also covers the Pix tokens planned for Cortes |
+| 2026-12-07 | Minhas edições becomes a timeline of batches by day, each opening on the videos edited from it, instead of one row per format above a flat list of edits | The owner picked "Por lote" from three directions (by stage, gallery, by batch) |
 | 2026-12-07 | Suporte becomes an inbox: the conversations on the left (search, the last message's first line, number, area icon and date, a dot for a new answer) and the open conversation, or Nova conversa, on the right in one bordered frame. A narrow panel shows one side at a time, chosen by the URL, with "Suas conversas" to go back. The page title is "Suporte" with Nova conversa in the header; the area doors move into Nova conversa | The owner picked "Caixa de entrada" from three prototypes: people go back and forth between conversations, so reading and answering stays on one page |

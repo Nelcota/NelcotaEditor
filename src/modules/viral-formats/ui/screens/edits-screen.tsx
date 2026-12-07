@@ -4,12 +4,11 @@ import RotateCwIcon from "~icons/lucide/rotate-cw";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { myEditsQueryOptions } from "#/modules/viral-formats/model/edit-queries";
-import type { EditWorkspaceSummary } from "#/modules/viral-formats/model/edit-session";
-import { myEditSessionsQueryOptions } from "#/modules/viral-formats/model/edit-session-queries";
+import type { EditHistory } from "#/modules/viral-formats/model/edit-history";
+import { myEditHistoryQueryOptions } from "#/modules/viral-formats/model/edit-session-queries";
 import type { EditView } from "#/modules/viral-formats/model/edit-view";
+import { EditBatchTimeline } from "#/modules/viral-formats/ui/components/edit-batch-timeline";
 import { EditList } from "#/modules/viral-formats/ui/components/edit-list";
-import { EditSessionList } from "#/modules/viral-formats/ui/components/edit-session-list";
 import { useFinishedEditsAnnouncement } from "#/modules/viral-formats/ui/hooks/use-finished-edits-announcement";
 import { AsyncButton } from "#/shared/ui/async-button";
 import { Button } from "#/shared/ui/button";
@@ -47,32 +46,29 @@ function NoEditsYet(): ReactNode {
     );
 }
 
-interface EditsListsProps {
-    sessions: ReadonlyArray<EditWorkspaceSummary>;
-    edits: ReadonlyArray<EditView>;
-}
+function EditsSections({ history }: { history: EditHistory }): ReactNode {
+    const { batches, looseEdits } = history;
 
-function EditsLists({ sessions, edits }: EditsListsProps): ReactNode {
-    if (sessions.length === 0 && edits.length === 0) {
+    if (batches.length === 0 && looseEdits.length === 0) {
         return <NoEditsYet />;
     }
 
     return (
         <div className="grid gap-8">
-            {sessions.length > 0 && (
-                <section aria-labelledby="edit-sessions" className="grid gap-3">
-                    <h2 id="edit-sessions" className="text-lg font-bold">
-                        Formatos
+            {batches.length > 0 && (
+                <section aria-labelledby="edit-batches" className="grid gap-3">
+                    <h2 id="edit-batches" className="text-lg font-bold">
+                        Lotes
                     </h2>
-                    <EditSessionList sessions={sessions} />
+                    <EditBatchTimeline batches={batches} />
                 </section>
             )}
-            {edits.length > 0 && (
-                <section aria-labelledby="edited-videos" className="grid gap-3">
-                    <h2 id="edited-videos" className="text-lg font-bold">
-                        Vídeos editados
+            {looseEdits.length > 0 && (
+                <section aria-labelledby="loose-edits" className="grid gap-3">
+                    <h2 id="loose-edits" className="text-lg font-bold">
+                        Feitas direto no Claude
                     </h2>
-                    <EditList edits={edits} />
+                    <EditList edits={looseEdits} />
                 </section>
             )}
         </div>
@@ -80,15 +76,10 @@ function EditsLists({ sessions, edits }: EditsListsProps): ReactNode {
 }
 
 function EditsContent(): ReactNode {
-    const editsQuery = useQuery(myEditsQueryOptions());
-    const sessionsQuery = useQuery(myEditSessionsQueryOptions());
-    const editList = editsQuery.data;
-    const sessions = sessionsQuery.data;
+    const historyQuery = useQuery(myEditHistoryQueryOptions());
+    const history = historyQuery.data;
 
-    if (
-        (editsQuery.isError === true && editList === undefined) ||
-        (sessionsQuery.isError === true && sessions === undefined)
-    ) {
+    if (historyQuery.isError === true && history === undefined) {
         return (
             <div className="grid justify-items-start gap-3">
                 <p className="text-muted-foreground">
@@ -97,7 +88,7 @@ function EditsContent(): ReactNode {
                 <AsyncButton
                     variant="secondary"
                     onAction={async () => {
-                        await Promise.all([editsQuery.refetch(), sessionsQuery.refetch()]);
+                        await historyQuery.refetch();
                     }}
                 >
                     <RotateCwIcon aria-hidden="true" />
@@ -107,17 +98,25 @@ function EditsContent(): ReactNode {
         );
     }
 
-    if (editList === undefined || sessions === undefined) {
+    if (history === undefined) {
         return <EditsLoading />;
     }
 
-    return <EditsLists sessions={sessions} edits={editList} />;
+    return <EditsSections history={history} />;
 }
 
-/** Minhas edições: what the person's Claude edited in the formats, while and after it renders. */
+function toAllEdits(history: EditHistory | undefined): Array<EditView> | undefined {
+    if (history === undefined) {
+        return undefined;
+    }
+
+    return [...history.batches.flatMap((batch) => batch.edits), ...history.looseEdits];
+}
+
+/** Minhas edições: each batch with what the person's Claude edited from it, while and after. */
 export function EditsScreen(): ReactNode {
-    const editsQuery = useQuery(myEditsQueryOptions());
-    const announcement = useFinishedEditsAnnouncement(editsQuery.data);
+    const historyQuery = useQuery(myEditHistoryQueryOptions());
+    const announcement = useFinishedEditsAnnouncement(toAllEdits(historyQuery.data));
 
     return (
         <div className="grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-8">
@@ -132,7 +131,7 @@ export function EditsScreen(): ReactNode {
                     Minhas edições
                 </h1>
                 <p className="max-w-xl text-pretty text-muted-foreground">
-                    Seus lotes de vídeos brutos e o que o seu Claude já editou ficam aqui.
+                    Cada lote com os vídeos que saíram dele, do mais novo ao mais antigo.
                 </p>
             </header>
             <EditsContent />

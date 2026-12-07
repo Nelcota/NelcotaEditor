@@ -5,26 +5,12 @@ import {
 } from "#/modules/viral-formats/model/viral-formats";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { FormatCover } from "#/modules/viral-formats/ui/components/format-cover";
-import { cn } from "#/shared/ui/cn";
 
-interface FormatPreviewProps {
-    format: ViralFormat;
-    layout?: "dialog" | "lesson";
-}
-
-export function FormatPreview({ format, layout = "dialog" }: FormatPreviewProps): ReactNode {
+export function FormatPreview({ format }: { format: ViralFormat }): ReactNode {
     const example = format.example;
 
     if (example === undefined) {
-        return (
-            <FormatCover
-                format={format}
-                className={cn(
-                    layout === "dialog" &&
-                        "rounded-none max-sm:hidden sm:aspect-auto sm:h-full sm:min-h-96",
-                )}
-            />
-        );
+        return <FormatCover format={format} />;
     }
 
     return (
@@ -37,11 +23,7 @@ export function FormatPreview({ format, layout = "dialog" }: FormatPreviewProps)
             playsInline
             preload="none"
             aria-label={`Exemplo de vídeo no formato ${format.name}`}
-            className={cn(
-                "h-auto w-full bg-stage object-contain",
-                layout === "dialog" && "aspect-clip-card sm:aspect-auto sm:h-full sm:min-h-96",
-                layout === "lesson" && "rounded-xl aspect-format-cover",
-            )}
+            className="aspect-format-cover h-auto w-full rounded-xl bg-stage object-contain"
         >
             <track kind="captions" src={example.captionsUrl} srcLang="pt-BR" label="Português" />
         </video>
