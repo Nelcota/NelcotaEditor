@@ -1,14 +1,13 @@
 import ArrowRightIcon from "~icons/lucide/arrow-right";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SUBSCRIPTION_CHECKOUT_URL } from "#/modules/billing/model/subscription-plan";
 import { myEditorAccessQueryOptions } from "#/modules/billing/model/subscription-queries";
-import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
 import type { NewBatchFormat } from "#/modules/viral-formats/model/edit-session";
 import { isNewBatchFormat } from "#/modules/viral-formats/model/edit-session";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
-import { openMyEditWorkspace } from "#/modules/viral-formats/server/edit-session-functions";
+import { useOpenFormatWorkspace } from "#/modules/viral-formats/ui/hooks/use-open-format-workspace";
 import { Button } from "#/shared/ui/button";
 import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { FormAlert } from "#/shared/ui/form-alert";
@@ -70,15 +69,7 @@ function OpenSessionButton(props: {
     children?: ReactNode;
 }): ReactNode {
     const { format, label, children } = props;
-    const queryClient = useQueryClient();
-    const navigate = useNavigate();
-    const open = useMutation({
-        mutationFn: async () => await openMyEditWorkspace({ data: { format } }),
-        onSuccess: async ({ sessionId }) => {
-            await invalidateEditSessionQueries(queryClient);
-            await navigate({ to: "/edits/$sessionId", params: { sessionId } });
-        },
-    });
+    const open = useOpenFormatWorkspace(format);
 
     return (
         <div className="grid gap-3">

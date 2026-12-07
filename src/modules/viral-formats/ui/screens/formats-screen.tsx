@@ -18,6 +18,7 @@ interface FormatsScreenProps {
 export function FormatsScreen({ shownFormatId, subscriptionPanel }: FormatsScreenProps): ReactNode {
     const connectionQuery = useQuery(claudeConnectionQueryOptions());
     const shown = VIRAL_FORMATS.find((format) => format.id === shownFormatId) ?? VIRAL_FORMATS[0];
+    const isClaudeConnected = typeof connectionQuery.data?.connectedAt === "string";
 
     if (shown === undefined) {
         throw new Error("Formatos Virais needs at least one format");
@@ -39,11 +40,8 @@ export function FormatsScreen({ shownFormatId, subscriptionPanel }: FormatsScree
                     <Link to="/lessons">Aulas</Link>
                 </Button>
             </header>
-            <FormatShowcase
-                format={shown}
-                isClaudeConnected={typeof connectionQuery.data?.connectedAt === "string"}
-            />
-            <FormatStrip shownId={shown.id} />
+            <FormatShowcase format={shown} isClaudeConnected={isClaudeConnected} />
+            <FormatStrip shownId={shown.id} isClaudeConnected={isClaudeConnected} />
             {subscriptionPanel}
         </div>
     );
