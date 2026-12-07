@@ -20,7 +20,8 @@ import {
     isAvatarSizeAllowed,
     readAvatarSize,
 } from "#/modules/auth/server/avatar-photo-size.server";
-import { getSessionUser } from "#/modules/auth/server/get-session-user.server";
+import { assertOutsideMaintenance } from "#/modules/app-switches/server/app-switches.server";
+import { getFreshSessionUser, getSessionUser } from "#/modules/auth/server/get-session-user.server";
 import {
     HTTP_BAD_REQUEST,
     HTTP_NOT_FOUND,
@@ -101,13 +102,18 @@ async function storeAvatar(userId: string, upload: Uint8Array): Promise<Response
     return Response.json({ image });
 }
 
-/** POST /api/account/avatar with the raw image as the body. */
+/**
+ * POST /api/account/avatar with the raw image as the body. It writes, so like the server
+ * functions it skips the session cookie cache and stops during maintenance.
+ */
 export async function handleAvatarUpload(request: Request): Promise<Response> {
-    const user = await getSessionUser(request.headers);
+    const user = await getFreshSessionUser(request.headers);
 
     if (user === null) {
         return errorResponse(HTTP_UNAUTHORIZED, "Entre na sua conta para trocar a foto.");
     }
+
+    await assertOutsideMaintenance(user.isAdmin);
 
     const declaredLength = Number(request.headers.get("content-length"));
 
