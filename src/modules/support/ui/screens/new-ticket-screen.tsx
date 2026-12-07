@@ -1,3 +1,5 @@
+import ChevronLeftIcon from "~icons/lucide/chevron-left";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { TicketTopic } from "#/modules/support/model/support-ticket";
 import { NewTicketForm } from "#/modules/support/ui/components/new-ticket-form";
@@ -9,18 +11,20 @@ interface NewTicketScreenProps {
     videoId: string | null;
 }
 
-/** Nova conversa: the area first, then what is happening. */
+/** Nova conversa in the inbox's right pane: the area first, then what is happening. */
 export function NewTicketScreen({ topic, videoId }: NewTicketScreenProps): ReactNode {
     return (
-        <div className="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-8">
-            <header className="grid max-w-2xl gap-2">
-                <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
-                    Nova conversa
-                </p>
-                <h1 className="text-title font-extrabold tracking-[-0.02em] sm:text-4xl">
-                    Conte o que está acontecendo
-                </h1>
-                <p className="max-w-xl text-pretty text-muted-foreground">
+        <div className="grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
+            <header className="grid gap-3">
+                <Link
+                    to="/support"
+                    className="inline-flex items-center gap-1 justify-self-start rounded-md text-meta text-muted-foreground outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring @3xl/support:hidden [&>svg]:size-4"
+                >
+                    <ChevronLeftIcon aria-hidden="true" />
+                    Suas conversas
+                </Link>
+                <h2 className="text-2xl font-extrabold tracking-[-0.02em]">Nova conversa</h2>
+                <p className="text-pretty text-muted-foreground">
                     A equipe responde aqui e avisa por e-mail.
                 </p>
             </header>
