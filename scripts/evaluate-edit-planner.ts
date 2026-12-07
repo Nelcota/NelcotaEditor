@@ -1,16 +1,15 @@
-import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import OpenAI from "openai";
 import { z } from "zod";
 import { transcriptWordsSchema } from "#/modules/transcription/model/transcript-word";
-import {
-    PLAN_SCHEMAS,
-    plannableFormatSchema,
-} from "#/modules/viral-formats/model/edit-plan-guides";
+import { plannableFormatSchema } from "#/modules/viral-formats/model/edit-plan-guides";
 import type { PlannableFormat } from "#/modules/viral-formats/model/edit-plan-guides";
-import { buildEditPlanPrompt } from "#/modules/viral-formats/model/edit-plan-prompt";
+import {
+    buildEditPlanPrompt,
+    findPlanRejection,
+} from "#/modules/viral-formats/model/edit-plan-prompt";
 
 // Measures whether DeepSeek writes plans the renderer accepts, and how they compare with the plans
 // people's Claude wrote, before the server plans edits itself. Every call is billed, so the run
@@ -18,13 +17,18 @@ import { buildEditPlanPrompt } from "#/modules/viral-formats/model/edit-plan-pro
 //   bun scripts/evaluate-edit-planner.ts --samples samples.json --out eval-out \
 //       --input-price 0.28 --output-price 0.42 --max-dollars 3
 // Prices are USD per million tokens; take them from DeepSeek's pricing page on the day you run it.
+// samples.json and eval-out/ hold production transcripts; .gitignore keeps them out of git.
 
 const DEEPSEEK_BASE_URL = "https://api.deepseek.com";
 const REQUEST_TIMEOUT_MILLISECONDS = 180_000;
 const MAX_ATTEMPTS = 2;
+/** The SDK retries connection errors, 429 and 5xx; set here so the run never depends on its default. */
+const MAX_REQUEST_RETRIES = 2;
 const TOKENS_PER_MILLION = 1_000_000;
-/** The renderer accepts a take ending this far past the video, as create-format-edit does. */
-const DURATION_TOLERANCE_SECONDS = 0.05;
+/** DeepSeek's documented max_tokens ceiling for deepseek-flash and deepseek-v4-pro (384K). */
+const MAX_OUTPUT_TOKENS = 393_216;
+const TRUNCATED_FINISH_REASON = "length";
+const TRUNCATED_REJECTION = "The answer was cut off at the output token limit.";
 const COUNTED_LISTS = ["comparisons", "highlights", "items", "keywords"] as const;
 
 const argumentsSchema = z.object({
@@ -74,6 +78,10 @@ interface SampleResult {
     isValid: boolean;
     attempts: number;
     rejection: string | null;
+    /** DeepSeek's finish_reason for the last answer; "length" means it was cut off. */
+    finishReason: string | null;
+    isTruncated: boolean;
+    isCappedBySpend: boolean;
     costDollars: number;
     generated: PlanSummary | null;
     reference: PlanSummary | null;
@@ -83,7 +91,40 @@ interface SampleResult {
 interface Attempt {
     content: string;
     costDollars: number;
+    finishReason: string | null;
+    /** Why the call failed, or null when DeepSeek answered. */
+    failure: string | null;
 }
+
+interface PlanningOutcome {
+    attempts: number;
+    costDollars: number;
+    content: string;
+    finishReason: string | null;
+    rejection: string | null;
+    canCorrect: boolean;
+    isCappedBySpend: boolean;
+}
+
+interface RunSettings {
+    model: string;
+    arguments: Arguments;
+}
+
+interface Budget {
+    run: RunSettings;
+    spentBefore: number;
+}
+
+const NO_ATTEMPT: PlanningOutcome = {
+    attempts: 0,
+    costDollars: 0,
+    content: "",
+    finishReason: null,
+    rejection: "No attempt was made.",
+    canCorrect: true,
+    isCappedBySpend: false,
+};
 
 class EvaluationSetupError extends Error {
     constructor(message: string) {
@@ -162,41 +203,19 @@ function readGeneratedPlan(content: string): unknown {
     }
 }
 
-/** Null when the plan is one the server would accept; otherwise why it was refused. */
-function findRejection(sample: Sample, content: string): string | null {
-    let candidate: unknown;
-
-    try {
-        candidate = JSON.parse(content);
-    } catch {
-        return "The answer is not valid JSON.";
-    }
-
-    const result = PLAN_SCHEMAS[sample.format].safeParse(candidate);
-
-    if (result.success === false) {
-        return z.prettifyError(result.error);
-    }
-
-    const lastTakeEnd = Math.max(...result.data.takes.map((take) => take.end));
-
-    if (lastTakeEnd > sample.durationSeconds + DURATION_TOLERANCE_SECONDS) {
-        return `A take ends at ${lastTakeEnd} s, after the video ends at ${sample.durationSeconds} s.`;
-    }
-
-    return null;
-}
-
 async function requestPlan(
     client: OpenAI,
     messages: Array<OpenAI.Chat.Completions.ChatCompletionMessageParam>,
-    run: { model: string; arguments: Arguments },
+    run: RunSettings,
 ): Promise<Attempt> {
     const completion = await client.chat.completions.create({
         model: run.model,
         response_format: { type: "json_object" },
+        // DeepSeek documents max_tokens, not the max_completion_tokens that replaced it at OpenAI.
+        max_tokens: MAX_OUTPUT_TOKENS,
         messages,
     });
+    const choice = completion.choices[0];
     const usage = completion.usage;
     const inputTokens = usage?.prompt_tokens ?? 0;
     const outputTokens = usage?.completion_tokens ?? 0;
@@ -204,60 +223,142 @@ async function requestPlan(
         (inputTokens * run.arguments.inputPrice + outputTokens * run.arguments.outputPrice) /
         TOKENS_PER_MILLION;
 
-    return { content: completion.choices[0]?.message.content ?? "", costDollars };
+    return {
+        content: choice?.message.content ?? "",
+        costDollars,
+        finishReason: choice?.finish_reason ?? null,
+        failure: null,
+    };
+}
+
+function describeFailure(error: unknown): string {
+    if (error instanceof Error) {
+        return `The call failed: ${error.message}`;
+    }
+
+    return "The call failed.";
+}
+
+/**
+ * A failed call becomes a rejection, so one bad sample does not end the run. DeepSeek returns no
+ * usage for it, so it adds nothing to the estimated spend.
+ */
+async function requestPlanOrFailure(
+    client: OpenAI,
+    messages: Array<OpenAI.Chat.Completions.ChatCompletionMessageParam>,
+    run: RunSettings,
+): Promise<Attempt> {
+    try {
+        return await requestPlan(client, messages, run);
+    } catch (error) {
+        return { content: "", costDollars: 0, finishReason: null, failure: describeFailure(error) };
+    }
+}
+
+function judgeAttempt(sample: Sample, attempt: Attempt): string | null {
+    if (attempt.failure !== null) {
+        return attempt.failure;
+    }
+
+    if (attempt.finishReason === TRUNCATED_FINISH_REASON) {
+        return TRUNCATED_REJECTION;
+    }
+
+    return findPlanRejection(sample, attempt.content);
+}
+
+/** Only a complete answer the server refused is worth a correction; the others would repeat. */
+function recordAttempt(
+    sample: Sample,
+    previous: PlanningOutcome,
+    attempt: Attempt,
+): PlanningOutcome {
+    const rejection = judgeAttempt(sample, attempt);
+
+    return {
+        attempts: previous.attempts + 1,
+        costDollars: previous.costDollars + attempt.costDollars,
+        content: attempt.content,
+        finishReason: attempt.finishReason,
+        rejection,
+        canCorrect:
+            rejection !== null &&
+            attempt.failure === null &&
+            attempt.finishReason !== TRUNCATED_FINISH_REASON,
+        isCappedBySpend: false,
+    };
+}
+
+function buildCorrection(
+    outcome: PlanningOutcome,
+): Array<OpenAI.Chat.Completions.ChatCompletionMessageParam> {
+    return [
+        { role: "assistant", content: outcome.content },
+        {
+            role: "user",
+            content: `The plan was refused: ${outcome.rejection}\nAnswer with the corrected JSON object.`,
+        },
+    ];
+}
+
+async function planSample(
+    client: OpenAI,
+    sample: Sample,
+    budget: Budget,
+): Promise<PlanningOutcome> {
+    const prompt = buildEditPlanPrompt(sample);
+    const messages: Array<OpenAI.Chat.Completions.ChatCompletionMessageParam> = [
+        { role: "system", content: prompt.system },
+        { role: "user", content: prompt.user },
+    ];
+    let outcome = NO_ATTEMPT;
+
+    while (outcome.canCorrect && outcome.attempts < MAX_ATTEMPTS) {
+        // Checked before every call, corrections included, so one sample cannot overshoot the cap.
+        if (budget.spentBefore + outcome.costDollars >= budget.run.arguments.maxDollars) {
+            return { ...outcome, isCappedBySpend: true };
+        }
+
+        const attempt = await requestPlanOrFailure(client, messages, budget.run);
+        outcome = recordAttempt(sample, outcome, attempt);
+
+        if (outcome.canCorrect) {
+            messages.push(...buildCorrection(outcome));
+        }
+    }
+
+    return outcome;
 }
 
 async function evaluateSample(
     client: OpenAI,
     sample: Sample,
-    run: { model: string; arguments: Arguments; sampleIndex: number },
+    budget: Budget & { sampleIndex: number },
 ): Promise<SampleResult> {
-    const prompt = buildEditPlanPrompt({ ...sample, videoId: randomUUID() });
-    const messages: Array<OpenAI.Chat.Completions.ChatCompletionMessageParam> = [
-        { role: "system", content: prompt.system },
-        { role: "user", content: prompt.user },
-    ];
-    let costDollars = 0;
-    let attempts = 0;
-    let rejection: string | null = "No attempt was made.";
-    let content = "";
+    const outcome = await planSample(client, sample, budget);
+    const generatedPlan = readGeneratedPlan(outcome.content);
 
-    while (attempts < MAX_ATTEMPTS && rejection !== null) {
-        const attempt = await requestPlan(client, messages, run);
-        attempts += 1;
-        costDollars += attempt.costDollars;
-        content = attempt.content;
-        rejection = findRejection(sample, content);
-
-        if (rejection === null) {
-            break;
-        }
-
-        messages.push(
-            { role: "assistant", content },
-            {
-                role: "user",
-                content: `The plan was refused: ${rejection}\nAnswer with the corrected JSON object.`,
-            },
-        );
-    }
-
-    const generatedPlan = readGeneratedPlan(content);
     return {
-        sampleIndex: run.sampleIndex,
+        sampleIndex: budget.sampleIndex,
         format: sample.format,
-        isValid: rejection === null,
-        attempts,
-        rejection,
-        costDollars,
+        isValid: outcome.rejection === null,
+        attempts: outcome.attempts,
+        rejection: outcome.rejection,
+        finishReason: outcome.finishReason,
+        isTruncated: outcome.finishReason === TRUNCATED_FINISH_REASON,
+        isCappedBySpend: outcome.isCappedBySpend,
+        costDollars: outcome.costDollars,
         generated: summarizePlan(generatedPlan),
         reference: summarizePlan(sample.referencePlan),
         generatedPlan,
     };
 }
 
+function sumCost(results: ReadonlyArray<SampleResult>): number {
+    return results.reduce((total, result) => total + result.costDollars, 0);
+}
+
 function printSummary(results: ReadonlyArray<SampleResult>): void {
-    const spent = results.reduce((total, result) => total + result.costDollars, 0);
     const validCount = results.filter((result) => result.isValid).length;
 
     console.table(
@@ -265,13 +366,16 @@ function printSummary(results: ReadonlyArray<SampleResult>): void {
             sample: result.sampleIndex,
             format: result.format,
             valid: result.isValid,
+            truncated: result.isTruncated,
             attempts: result.attempts,
             "edited s": result.generated?.editedSeconds.toFixed(1) ?? "-",
             "reference s": result.reference?.editedSeconds.toFixed(1) ?? "-",
             "cost $": result.costDollars.toFixed(4),
         })),
     );
-    console.info(`${validCount} of ${results.length} plans accepted, $${spent.toFixed(4)} spent.`);
+    console.info(
+        `${validCount} of ${results.length} plans accepted, $${sumCost(results).toFixed(4)} spent.`,
+    );
 }
 
 async function writeReport(
@@ -291,32 +395,34 @@ async function evaluate(): Promise<void> {
     }
 
     const samples = await readSamples(runArguments.samples);
+    const model = environment.data.DEEPSEEK_MODEL;
     const client = new OpenAI({
         apiKey: environment.data.DEEPSEEK_API_KEY,
         baseURL: DEEPSEEK_BASE_URL,
         timeout: REQUEST_TIMEOUT_MILLISECONDS,
+        maxRetries: MAX_REQUEST_RETRIES,
     });
+    const run = { model, arguments: runArguments };
     const results: Array<SampleResult> = [];
-    let spent = 0;
 
     // One at a time, so the spend is checked before every call.
     for (const [sampleIndex, sample] of samples.entries()) {
-        if (spent >= runArguments.maxDollars) {
+        const budget = { run, spentBefore: sumCost(results), sampleIndex };
+        const result = await evaluateSample(client, sample, budget);
+
+        if (result.attempts > 0) {
+            results.push(result);
+        }
+
+        // Written after every sample, so a run that stops early keeps what it paid for.
+        await writeReport(runArguments.out, { model, results });
+
+        if (result.isCappedBySpend) {
             console.info(`Stopped at sample ${sampleIndex}: the spend cap was reached.`);
             break;
         }
-
-        const run = {
-            model: environment.data.DEEPSEEK_MODEL,
-            arguments: runArguments,
-            sampleIndex,
-        };
-        const result = await evaluateSample(client, sample, run);
-        spent += result.costDollars;
-        results.push(result);
     }
 
-    await writeReport(runArguments.out, { model: environment.data.DEEPSEEK_MODEL, results });
     printSummary(results);
 }
 

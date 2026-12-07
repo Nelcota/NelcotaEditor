@@ -13,3 +13,6 @@ storage/
 storage-test/
 playwright-report/
 test-results/
+# Production data that scripts/evaluate-edit-planner.ts reads and writes
+/samples.json
+/eval-out/
