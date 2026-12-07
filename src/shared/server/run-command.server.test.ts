@@ -6,7 +6,9 @@ import { CommandFailedError, runCommand } from "#/shared/server/run-command.serv
 
 describe("runCommand", () => {
     it("returns after a command writes substantial stderr without a progress listener", async () => {
-        // The symptom occurs in Bun, even though the same command can finish in Node.
+        // The symptom occurs in Bun, even though the same command can finish in Node. A hang never
+        // ends, so the limits are generous: Windows timers tick every ~15 ms, which stretches the
+        // 250 writes to several seconds on a busy machine.
         const script = `
             import { runCommand } from "#/shared/server/run-command.server";
             const writeFrames = ${JSON.stringify(`
@@ -21,15 +23,15 @@ describe("runCommand", () => {
                 }, 2);
             `)};
             const output = await runCommand(process.execPath, ["-e", writeFrames], {
-                signal: AbortSignal.timeout(3_000),
+                signal: AbortSignal.timeout(15_000),
             });
             console.log(output);
         `;
 
-        const result = await execa("bun", ["-e", script], { timeout: 4_000 });
+        const result = await execa("bun", ["-e", script], { timeout: 20_000 });
 
         assert.equal(result.stdout, "completed");
-    }, 8_000);
+    }, 30_000);
 
     it("forwards both stdout and stderr when a progress listener is present", async () => {
         const script = 'console.log("metadata"); console.error("progress")';
