@@ -11,7 +11,7 @@ import { getEnvironment } from "#/shared/server/env.server";
 
 const SUBSCRIPTION_CYCLE_MONTHS = 1;
 
-function hashBuyerEmail(email: string): string {
+export function hashBuyerEmail(email: string): string {
     return createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
 }
 
