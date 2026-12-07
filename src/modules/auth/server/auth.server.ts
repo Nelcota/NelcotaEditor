@@ -42,6 +42,7 @@ import {
     recordImpersonationStop,
 } from "#/modules/admin/server/record-admin-action.server";
 import { buildCaptchaPlugins } from "#/modules/auth/server/auth-captcha.server";
+import { disconnectClaude } from "#/modules/auth/server/claude-connection.server";
 import {
     CLAUDE_CONNECT_PATH,
     CLAUDE_CONSENT_PATH,
@@ -55,6 +56,7 @@ import {
 } from "#/modules/auth/server/auth-email-callbacks.server";
 import { AUTH_RATE_LIMIT } from "#/modules/auth/server/auth-rate-limit.server";
 import { getClientIpHeaders } from "#/modules/auth/server/client-ip.server";
+import { rejectOAuthGrantWhileImpersonating } from "#/modules/auth/server/impersonation-oauth-guard.server";
 import { keepImpersonatedSessionExpiry } from "#/modules/auth/server/impersonation-session.server";
 import {
     isHoneypotFilledInRequest,
@@ -218,35 +220,116 @@ const signUpResponseSchema = z.object({
     }),
 });
 
-const normalizeSignUpResponse = createAuthMiddleware((context) => {
-    if (context.path !== SIGN_UP_PATH) {
-        return Promise.resolve(undefined);
-    }
+type SignedUpUser = z.infer<typeof signUpResponseSchema>["user"];
 
-    const result = signUpResponseSchema.safeParse(context.context.returned);
+interface NormalizedSignUpResponse {
+    token: null;
+    user: SignedUpUser & {
+        updatedAt: Date;
+        image: string | null;
+        emailVerified: false;
+        role: typeof USER_ROLE;
+        banned: false;
+        banReason: null;
+        banExpires: null;
+    };
+}
+
+/** A public sign-up exposes the same fields for a new, existing or rejected account. */
+function normalizeSignUpResponse(returned: unknown): NormalizedSignUpResponse | null {
+    const result = signUpResponseSchema.safeParse(returned);
 
     if (result.success === false) {
-        return Promise.resolve(undefined);
+        return null;
     }
 
-    // A public sign-up exposes the same fields for a new, existing or rejected account.
     const { user: signedUpUser } = result.data;
-    return Promise.resolve(
-        context.json({
-            token: null,
-            user: {
-                ...signedUpUser,
-                updatedAt: signedUpUser.createdAt,
-                name: signedUpUser.name.trim(),
-                image: signedUpUser.image ?? null,
-                emailVerified: false,
-                role: USER_ROLE,
-                banned: false,
-                banReason: null,
-                banExpires: null,
-            },
-        }),
-    );
+    return {
+        token: null,
+        user: {
+            ...signedUpUser,
+            updatedAt: signedUpUser.createdAt,
+            name: signedUpUser.name.trim(),
+            image: signedUpUser.image ?? null,
+            emailVerified: false,
+            role: USER_ROLE,
+            banned: false,
+            banReason: null,
+            banExpires: null,
+        },
+    };
+}
+
+const CHANGE_PASSWORD_PATH = "/change-password";
+const changedPasswordResponseSchema = z.object({ user: z.object({ id: z.string().min(1) }) });
+
+/**
+ * Revoking sessions leaves Claude's OAuth tokens alive (their session link is set to null), so a
+ * password changed because someone else got in would still let that person's Claude in.
+ * A failed change returns an error, which carries no user, and disconnects nothing.
+ */
+async function disconnectClaudeAfterPasswordChange(returned: unknown): Promise<void> {
+    const result = changedPasswordResponseSchema.safeParse(returned);
+
+    if (result.success === false) {
+        return;
+    }
+
+    await disconnectClaude(result.data.user.id);
+}
+
+/** A reset means the password may have leaked, so any Claude connected with it goes too. */
+async function disconnectClaudeAfterPasswordReset(reset: { user: User }): Promise<void> {
+    await disconnectClaude(reset.user.id);
+}
+
+const REVOKE_USER_SESSIONS_PATH = "/admin/revoke-user-sessions";
+const revokedSessionsResponseSchema = z.object({ success: z.literal(true) });
+const revokeUserSessionsBodySchema = z.object({ userId: z.string().min(1) });
+
+/**
+ * An admin ends a person's sessions when the account looks taken over; Claude's tokens are not
+ * sessions, so they are cut off here too. A refused revoke returns an error and cuts nothing.
+ */
+async function disconnectClaudeAfterSessionsRevoked(revoke: {
+    body: unknown;
+    returned: unknown;
+}): Promise<void> {
+    const response = revokedSessionsResponseSchema.safeParse(revoke.returned);
+    const body = revokeUserSessionsBodySchema.safeParse(revoke.body);
+
+    if (response.success === false || body.success === false) {
+        return;
+    }
+
+    await disconnectClaude(body.data.userId);
+}
+
+const runAfterAuthHooks = createAuthMiddleware(async (context) => {
+    if (context.path === CHANGE_PASSWORD_PATH) {
+        await disconnectClaudeAfterPasswordChange(context.context.returned);
+        return undefined;
+    }
+
+    if (context.path === REVOKE_USER_SESSIONS_PATH) {
+        await disconnectClaudeAfterSessionsRevoked({
+            body: context.body,
+            returned: context.context.returned,
+        });
+        return undefined;
+    }
+
+    if (context.path !== SIGN_UP_PATH) {
+        return undefined;
+    }
+
+    const signUpResponse = normalizeSignUpResponse(context.context.returned);
+
+    if (signUpResponse === null) {
+        return undefined;
+    }
+
+    return context.json(signUpResponse);
 });
 
 /**
@@ -262,6 +345,8 @@ async function rejectSignUpWhileClosed(): Promise<void> {
 }
 
 const runBeforeAuthHooks = createAuthMiddleware(async (ctx) => {
+    await rejectOAuthGrantWhileImpersonating(ctx);
+
     if (ctx.path === DELETE_USER_PATH) {
         requirePasswordToDeleteUser(ctx.body);
     }
@@ -352,6 +437,7 @@ export const auth = betterAuth({
         autoSignIn: false,
         sendResetPassword: queueResetPasswordEmail,
         revokeSessionsOnPasswordReset: true,
+        onPasswordReset: disconnectClaudeAfterPasswordReset,
         onExistingUserSignUp: notifyOwnerOfSignUpAttempt,
     },
     emailVerification: {
@@ -376,7 +462,7 @@ export const auth = betterAuth({
     },
     hooks: {
         before: runBeforeAuthHooks,
-        after: normalizeSignUpResponse,
+        after: runAfterAuthHooks,
     },
     rateLimit: AUTH_RATE_LIMIT,
     advanced: {

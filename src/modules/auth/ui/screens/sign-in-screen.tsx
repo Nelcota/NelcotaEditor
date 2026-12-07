@@ -67,9 +67,11 @@ function useSignInForm({
                 return;
             }
 
+            // The form validators check the typed value; the parse gives the trimmed, lowercase email.
+            const credentials = signInSchema.parse(value);
             const fetchOptions = { headers: buildCaptchaHeaders(captcha.readToken()) };
             const failure = await runAuthRequest(() =>
-                authClient.signIn.email({ ...value, fetchOptions }),
+                authClient.signIn.email({ ...credentials, fetchOptions }),
             );
 
             if (failure !== null) {

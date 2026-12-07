@@ -62,10 +62,12 @@ export function ForgotPasswordScreen({ captchaSiteKey }: ForgotPasswordScreenPro
                 return;
             }
 
+            // The form validators check the typed value; the parse gives the trimmed, lowercase email.
+            const { email } = forgotPasswordSchema.parse(value);
             const fetchOptions = { headers: buildCaptchaHeaders(captcha.readToken()) };
             const failure = await runAuthRequest(() =>
                 authClient.requestPasswordReset({
-                    email: value.email,
+                    email,
                     redirectTo: RESET_PASSWORD_PATH,
                     fetchOptions,
                 }),
@@ -77,7 +79,7 @@ export function ForgotPasswordScreen({ captchaSiteKey }: ForgotPasswordScreenPro
                 return;
             }
 
-            setSentToEmail(value.email);
+            setSentToEmail(email);
         },
     });
 

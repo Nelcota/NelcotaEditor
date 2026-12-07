@@ -4,7 +4,7 @@ import { z } from "zod";
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_NAME_LENGTH = 80;
 
-const emailSchema = z.email("Digite um email válido.");
+const emailSchema = z.string().trim().toLowerCase().pipe(z.email("Digite um email válido."));
 const nameSchema = z
     .string()
     .trim()

@@ -70,15 +70,17 @@ export function SignUpScreen({
                 return;
             }
 
+            // The form validators check the typed value; the parse gives the trimmed, lowercase email.
+            const signUp = signUpSchema.parse(value);
             const fetchOptions = { headers: buildCaptchaHeaders(captcha.readToken()) };
             // The link signs the person in and lands on /sign-in, which forwards a session to the
             // app; a failed link lands there with ?error.
             const failure = await runAuthRequest(() =>
-                authClient.signUp.email({ ...value, callbackURL: SIGN_IN_PATH, fetchOptions }),
+                authClient.signUp.email({ ...signUp, callbackURL: SIGN_IN_PATH, fetchOptions }),
             );
 
             if (failure === null) {
-                setSentToEmail(value.email);
+                setSentToEmail(signUp.email);
                 return;
             }
 

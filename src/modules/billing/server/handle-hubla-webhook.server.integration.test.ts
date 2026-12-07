@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { subDays } from "date-fns";
 import { eq } from "drizzle-orm";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 const HUBLA = vi.hoisted(() => {
     const productId = "e6379181-0d67-4d2b-adc0-fe580bb0a06c";
@@ -22,6 +22,7 @@ import {
 } from "#/modules/billing/model/hubla-event";
 import { hasEditorAccess } from "#/modules/billing/server/editor-access.server";
 import { handleHublaWebhook } from "#/modules/billing/server/handle-hubla-webhook.server";
+import { logger } from "#/shared/server/logger.server";
 
 function createBuyerEmail(): string {
     return `hubla-${randomUUID()}@example.com`;
@@ -81,6 +82,10 @@ async function backdatePayment(invoiceId: string, days: number): Promise<void> {
         .set({ createdAt: subDays(new Date(), days) })
         .where(eq(hublaPurchases.invoiceId, invoiceId));
 }
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
 
 afterAll(async () => {
     await db.$client.end();
@@ -185,6 +190,22 @@ describe("Hubla Editor Oculto access", () => {
         expect((await postEvent(approved(invoiceId, email, [randomUUID()]))).status).toBe(200);
         expect((await postEvent({ type: "invoice.payment_failed" })).status).toBe(200);
         expect(await hasEditorAccess(accountId)).toBe(false);
+    });
+
+    it("logs each refused delivery without its payload", async () => {
+        const warn = vi.spyOn(logger, "warn");
+        const email = createBuyerEmail();
+        const event = approved(randomUUID(), email);
+
+        await postEvent(event, { "x-hubla-token": "incorrect" });
+        await postEvent(event, { "x-hubla-delivery-mode": "compatibility" });
+        await postEvent({ type: HUBLA_PAYMENT_SUCCEEDED, event: { secret: email } });
+
+        expect(warn.mock.calls).toEqual([
+            ["hubla webhook refused: wrong token"],
+            ["hubla webhook refused: unexpected delivery headers"],
+            [{ type: HUBLA_PAYMENT_SUCCEEDED }, "hubla webhook refused: unexpected purchase body"],
+        ]);
     });
 
     it("acknowledges rule tests and ignores partial refunds without changing access", async () => {

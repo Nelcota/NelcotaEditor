@@ -14,6 +14,7 @@ import {
     HTTP_SERVICE_UNAVAILABLE,
     HTTP_UNAUTHORIZED,
 } from "#/shared/server/http-response";
+import { logger } from "#/shared/server/logger.server";
 
 function tokenDigest(value: string): Buffer {
     return createHash("sha256").update(value).digest();
@@ -35,6 +36,7 @@ async function processPurchase(
     const envelope = hublaEnvelopeSchema.safeParse(body);
 
     if (envelope.success === false) {
+        logger.warn("hubla webhook refused: unexpected body");
         return new Response(null, { status: HTTP_BAD_REQUEST });
     }
 
@@ -47,6 +49,7 @@ async function processPurchase(
     const purchase = hublaPurchaseEventSchema.safeParse(body);
 
     if (purchase.success === false) {
+        logger.warn({ type }, "hubla webhook refused: unexpected purchase body");
         return new Response(null, { status: HTTP_BAD_REQUEST });
     }
 
@@ -70,6 +73,7 @@ export async function handleHublaWebhook(request: Request): Promise<Response> {
     const { headers } = request;
 
     if (expectedToken === undefined || productId === undefined) {
+        logger.error("hubla webhook arrived without a configured token");
         return new Response(null, { status: HTTP_SERVICE_UNAVAILABLE });
     }
 
@@ -79,6 +83,7 @@ export async function handleHublaWebhook(request: Request): Promise<Response> {
         token === null ||
         timingSafeEqual(tokenDigest(token), tokenDigest(expectedToken)) === false
     ) {
+        logger.warn("hubla webhook refused: wrong token");
         return new Response(null, { status: HTTP_UNAUTHORIZED });
     }
 
@@ -88,6 +93,7 @@ export async function handleHublaWebhook(request: Request): Promise<Response> {
     });
 
     if (delivery.success === false) {
+        logger.warn("hubla webhook refused: unexpected delivery headers");
         return new Response(null, { status: HTTP_BAD_REQUEST });
     }
 

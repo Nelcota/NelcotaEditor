@@ -3,7 +3,9 @@ import { eq } from "drizzle-orm";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { db } from "#/db/database.server";
-import { user } from "#/modules/auth/auth.schema";
+import { appSwitches } from "#/modules/app-switches/app-switches.schema";
+import { saveAppSwitch } from "#/modules/app-switches/server/app-switches.server";
+import { ADMIN_ROLE, user } from "#/modules/auth/auth.schema";
 import { MCP_RESOURCE, auth } from "#/modules/auth/server/auth.server";
 import { getClientIpHeaders } from "#/modules/auth/server/client-ip.server";
 import { disconnectClaude } from "#/modules/auth/server/claude-connection.server";
@@ -20,7 +22,9 @@ const APP_ORIGIN = new URL(MCP_RESOURCE).origin;
 const HTTP_FOUND = 302;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
+const HTTP_SERVICE_UNAVAILABLE = 503;
 const TRIAL_WINDOW_MILLISECONDS = 60_000;
+const RESET_TOKEN_LIFETIME_MILLISECONDS = 60_000;
 const SSE_DATA_PREFIX = "data: ";
 // randomInt excludes its upper bound, so 255 is never drawn.
 const LAST_HOST_OCTET = 255;
@@ -37,6 +41,7 @@ function uniqueClientIp(): string {
 interface SignedInPerson {
     userId: string;
     email: string;
+    password: string;
     cookies: Headers;
 }
 
@@ -93,11 +98,23 @@ const EDIT_TOOL_CASES = [
     },
 ] as const;
 
+/** Like a browser: a later Set-Cookie replaces an earlier one, and an empty value clears it. */
 function toCookieHeaders(setCookieHeaders: Headers): Headers {
-    const cookie = setCookieHeaders
-        .getSetCookie()
-        .map((setCookie) => setCookie.split(";")[0] ?? "")
-        .join("; ");
+    const cookies = new Map<string, string>();
+
+    for (const setCookie of setCookieHeaders.getSetCookie()) {
+        const pair = setCookie.split(";")[0] ?? "";
+        const separatorIndex = pair.indexOf("=");
+        const name = pair.slice(0, separatorIndex);
+        const value = pair.slice(separatorIndex + 1);
+        cookies.delete(name);
+
+        if (value.length > 0) {
+            cookies.set(name, value);
+        }
+    }
+
+    const cookie = [...cookies].map(([name, value]) => `${name}=${value}`).join("; ");
 
     return new Headers({ cookie, origin: APP_ORIGIN, [CLIENT_IP_HEADER]: uniqueClientIp() });
 }
@@ -118,7 +135,37 @@ async function signIn(): Promise<SignedInPerson> {
         returnHeaders: true,
     });
 
-    return { userId: signedUp.user.id, email, cookies: toCookieHeaders(signedIn.headers) };
+    return {
+        userId: signedUp.user.id,
+        email,
+        password,
+        cookies: toCookieHeaders(signedIn.headers),
+    };
+}
+
+/** An admin's "Entrar como cliente" visit to the customer's account, signed in as the customer. */
+async function signInAsAdmin(): Promise<SignedInPerson> {
+    const admin = await signIn();
+    await db.update(user).set({ role: ADMIN_ROLE }).where(eq(user.id, admin.userId));
+    // Signs in again so the session cookie cache carries the admin role.
+    const adminSignIn = await auth.api.signInEmail({
+        body: { email: admin.email, password: admin.password },
+        headers: new Headers({ [CLIENT_IP_HEADER]: uniqueClientIp() }),
+        returnHeaders: true,
+    });
+
+    return { ...admin, cookies: toCookieHeaders(adminSignIn.headers) };
+}
+
+async function startAdminVisit(customerId: string): Promise<SignedInPerson> {
+    const admin = await signInAsAdmin();
+    const visit = await auth.api.impersonateUser({
+        body: { userId: customerId },
+        headers: admin.cookies,
+        returnHeaders: true,
+    });
+
+    return { ...admin, userId: customerId, cookies: toCookieHeaders(visit.headers) };
 }
 
 async function registerClaude(): Promise<string> {
@@ -284,6 +331,27 @@ describe("connecting Claude", () => {
         expect(consent.status).toBe(HTTP_FOUND);
         expect(consent.pathname).toBe("/oauth/consent");
     });
+
+    it("refuses to authorize or approve Claude while an admin visits the account", async () => {
+        const customer = await signIn();
+        const visit = await startAdminVisit(customer.userId);
+        const clientId = await registerClaude();
+        const customerConsent = await authorize(customer, clientId, "a".repeat(43));
+        const approveHeaders = new Headers(visit.cookies);
+        approveHeaders.set("content-type", "application/json");
+
+        const visitAuthorize = await authorize(visit, clientId, "a".repeat(43));
+        const visitApprove = await auth.handler(
+            new Request(`${APP_ORIGIN}/api/auth/oauth2/consent`, {
+                method: "POST",
+                headers: approveHeaders,
+                body: JSON.stringify({ accept: true, oauth_query: customerConsent.query }),
+            }),
+        );
+
+        expect(visitAuthorize.status).toBe(HTTP_FORBIDDEN);
+        expect(visitApprove.status).toBe(HTTP_FORBIDDEN);
+    });
 });
 
 describe("handleMcpRequest", () => {
@@ -350,6 +418,57 @@ describe("handleMcpRequest", () => {
         const accessToken = await connectClaude(person);
         await db.update(user).set({ banned: true }).where(eq(user.id, person.userId));
 
+        const response = await callTool(accessToken, "list_my_videos", {});
+
+        expect(response.status).toBe(HTTP_UNAUTHORIZED);
+    });
+
+    it("stops answering Claude after the person changes the password", async () => {
+        const person = await signIn();
+        const accessToken = await connectClaude(person);
+
+        await auth.api.changePassword({
+            body: {
+                currentPassword: person.password,
+                newPassword: `nova-${randomUUID()}`,
+                revokeOtherSessions: true,
+            },
+            headers: person.cookies,
+        });
+        const response = await callTool(accessToken, "list_my_videos", {});
+
+        expect(response.status).toBe(HTTP_UNAUTHORIZED);
+    });
+
+    it("stops answering Claude after the person resets the password", async () => {
+        const person = await signIn();
+        const accessToken = await connectClaude(person);
+        const resetToken = randomUUID();
+        const authContext = await auth.$context;
+        await authContext.internalAdapter.createVerificationValue({
+            identifier: `reset-password:${resetToken}`,
+            value: person.userId,
+            expiresAt: new Date(Date.now() + RESET_TOKEN_LIFETIME_MILLISECONDS),
+        });
+
+        await auth.api.resetPassword({
+            body: { newPassword: `nova-${randomUUID()}`, token: resetToken },
+            headers: new Headers({ [CLIENT_IP_HEADER]: uniqueClientIp() }),
+        });
+        const response = await callTool(accessToken, "list_my_videos", {});
+
+        expect(response.status).toBe(HTTP_UNAUTHORIZED);
+    });
+
+    it("stops answering Claude after an admin ends the person's sessions", async () => {
+        const person = await signIn();
+        const accessToken = await connectClaude(person);
+        const admin = await signInAsAdmin();
+
+        await auth.api.revokeUserSessions({
+            body: { userId: person.userId },
+            headers: admin.cookies,
+        });
         const response = await callTool(accessToken, "list_my_videos", {});
 
         expect(response.status).toBe(HTTP_UNAUTHORIZED);
@@ -423,4 +542,31 @@ describe("handleMcpRequest", () => {
             expect(JSON.parse(edit.text)).toMatchObject({ format, status: "queued" });
         });
     }
+});
+
+describe("handleMcpRequest during maintenance", () => {
+    afterEach(async () => {
+        await db.delete(appSwitches).where(eq(appSwitches.key, "maintenance-mode"));
+    });
+
+    it("refuses a connected Claude while maintenance is on", async () => {
+        const person = await signIn();
+        const accessToken = await connectClaude(person);
+        await saveAppSwitch({ key: "maintenance-mode", isEnabled: true, adminId: person.userId });
+
+        const response = await callTool(accessToken, "list_my_videos", {});
+
+        expect(response.status).toBe(HTTP_SERVICE_UNAVAILABLE);
+    });
+
+    it("lets an admin's Claude through while maintenance is on", async () => {
+        const person = await signIn();
+        await db.update(user).set({ role: ADMIN_ROLE }).where(eq(user.id, person.userId));
+        const accessToken = await connectClaude(person);
+        await saveAppSwitch({ key: "maintenance-mode", isEnabled: true, adminId: person.userId });
+
+        const answer = await readToolText(await callTool(accessToken, "list_my_videos", {}));
+
+        expect(answer.isError).toBe(false);
+    });
 });

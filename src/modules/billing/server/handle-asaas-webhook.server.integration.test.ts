@@ -10,7 +10,7 @@ const WEBHOOK_TOKEN = vi.hoisted(() => {
 
 import { db } from "#/db/database.server";
 import { user } from "#/modules/auth/auth.schema";
-import { subscriptions } from "#/modules/billing/billing.schema";
+import { asaasWebhookEvents, subscriptions } from "#/modules/billing/billing.schema";
 import { deleteAsaasSubscription } from "#/modules/billing/server/asaas-client.server";
 import { handleAsaasWebhook } from "#/modules/billing/server/handle-asaas-webhook.server";
 
@@ -224,6 +224,45 @@ describe("handleAsaasWebhook", () => {
         });
 
         expect(response.status).toBe(503);
+        expect((await readSubscription(userId))?.status).toBe("pending");
+    });
+
+    it("records and drops a payment that carries no reference to this app", async () => {
+        const event = {
+            id: `evt_${randomUUID()}`,
+            event: "PAYMENT_CONFIRMED",
+            dateCreated: "2099-01-10 12:00:00",
+            payment: { subscription: `sub_${randomUUID()}`, dueDate: "2099-01-10" },
+        };
+
+        const response = await postEvent(event);
+
+        expect(response.status).toBe(200);
+        const [receipt] = await db
+            .select()
+            .from(asaasWebhookEvents)
+            .where(eq(asaasWebhookEvents.id, event.id));
+        expect(receipt?.event).toBe("PAYMENT_CONFIRMED");
+    });
+
+    it("drops an unmatched payment once it is over an hour old", async () => {
+        const { userId } = await createSubscriber();
+        await db
+            .update(subscriptions)
+            .set({ asaasSubscriptionId: `sub_${randomUUID()}` })
+            .where(eq(subscriptions.userId, userId));
+
+        const response = await postEvent({
+            event: "PAYMENT_CONFIRMED",
+            dateCreated: "2000-01-01 12:00:00",
+            payment: {
+                subscription: `sub_${randomUUID()}`,
+                externalReference: userId,
+                dueDate: "2099-01-10",
+            },
+        });
+
+        expect(response.status).toBe(200);
         expect((await readSubscription(userId))?.status).toBe("pending");
     });
 

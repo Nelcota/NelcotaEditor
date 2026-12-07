@@ -9,32 +9,12 @@ import { UserFacingError } from "#/shared/server/user-facing-error";
 
 const REQUEST_TIMEOUT_MILLISECONDS = 15_000;
 const USER_AGENT = "EditorOculto/1.0";
-const SANDBOX_API_HOST = "api-sandbox.asaas.com";
 const HTTP_NOT_FOUND = 404;
-const CHECKOUT_PATH = "/checkoutSession/show";
 const UNAVAILABLE_MESSAGE = "A assinatura não está disponível agora. Tente de novo mais tarde.";
 
-const checkoutResponseSchema = z.object({ id: z.string().trim().min(1) });
 const checkoutPaymentsSchema = z.object({
     data: z.array(z.object({ subscription: z.string().trim().min(1).nullish() })),
 });
-
-export interface AsaasCheckoutRequest {
-    /** Ours, so the subscription and its charges can be traced back to the person. */
-    externalReference: string;
-    valueInReais: number;
-    itemName: string;
-    /** YYYY-MM-DD, the day of the first charge. */
-    firstDueDate: string;
-    successUrl: string;
-    cancelUrl: string;
-    minutesToExpire: number;
-}
-
-export interface AsaasCheckout {
-    id: string;
-    link: string;
-}
 
 function readApiKey(): string {
     const apiKey = getEnvironment().ASAAS_API_KEY;
@@ -64,42 +44,6 @@ async function callAsaas(operation: string, path: string, init: RequestInit): Pr
     }
 
     return response;
-}
-
-/** Asaas returns a checkout identifier; only the configured environment selects the payment host. */
-export function buildAsaasCheckoutLink(checkoutId: string): string {
-    const apiHost = new URL(getEnvironment().ASAAS_API_URL).hostname;
-    let checkoutOrigin = "https://asaas.com";
-
-    if (apiHost === SANDBOX_API_HOST) {
-        checkoutOrigin = "https://sandbox.asaas.com";
-    }
-
-    const url = new URL(CHECKOUT_PATH, checkoutOrigin);
-    url.searchParams.set("id", checkoutId);
-    return url.toString();
-}
-
-/** Opens Asaas's hosted page that takes the card and starts the monthly subscription. */
-export async function createAsaasCheckout(request: AsaasCheckoutRequest): Promise<AsaasCheckout> {
-    const response = await callAsaas("create checkout", "/v3/checkouts", {
-        method: "POST",
-        body: JSON.stringify({
-            billingTypes: ["CREDIT_CARD"],
-            chargeTypes: ["RECURRENT"],
-            minutesToExpire: request.minutesToExpire,
-            externalReference: request.externalReference,
-            callback: {
-                successUrl: request.successUrl,
-                cancelUrl: request.cancelUrl,
-                expiredUrl: request.cancelUrl,
-            },
-            items: [{ name: request.itemName, quantity: 1, value: request.valueInReais }],
-            subscription: { cycle: "MONTHLY", nextDueDate: request.firstDueDate },
-        }),
-    });
-    const checkout = checkoutResponseSchema.parse(await response.json());
-    return { id: checkout.id, link: buildAsaasCheckoutLink(checkout.id) };
 }
 
 async function stopAsaasRenewal(operation: string, path: string, method: string): Promise<void> {
