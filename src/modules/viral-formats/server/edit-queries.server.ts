@@ -1,5 +1,6 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "#/db/database.server";
+import { MAX_SESSION_VIDEOS } from "#/modules/viral-formats/model/edit-session";
 import { MAX_LISTED_EDITS } from "#/modules/viral-formats/model/edit-view";
 import type { EditView } from "#/modules/viral-formats/model/edit-view";
 import { edits } from "#/modules/viral-formats/viral-formats.schema";
@@ -30,6 +31,54 @@ export async function listUserEdits(userId: string): Promise<Array<EditView>> {
         .limit(MAX_LISTED_EDITS);
 
     return rows.map(toEditView);
+}
+
+/** The person's latest edits that came from no batch, newest first. */
+export async function listUserLooseEdits(userId: string): Promise<Array<EditView>> {
+    const rows = await db
+        .select(EDIT_VIEW_COLUMNS)
+        .from(edits)
+        .where(and(eq(edits.userId, userId), isNull(edits.sessionId)))
+        .orderBy(desc(edits.createdAt))
+        .limit(MAX_LISTED_EDITS);
+
+    return rows.map(toEditView);
+}
+
+/** The latest edit of each video in these batches of the person's, grouped by batch. */
+export async function listBatchEdits(
+    userId: string,
+    sessionIds: ReadonlyArray<string>,
+): Promise<Map<string, Array<EditView>>> {
+    const editsBySession = new Map<string, Array<EditView>>();
+
+    if (sessionIds.length === 0) {
+        return editsBySession;
+    }
+
+    const rows = await db
+        .selectDistinctOn([edits.sessionId, edits.videoId], {
+            ...EDIT_VIEW_COLUMNS,
+            sessionId: edits.sessionId,
+        })
+        .from(edits)
+        .where(and(eq(edits.userId, userId), inArray(edits.sessionId, [...sessionIds])))
+        .orderBy(edits.sessionId, edits.videoId, desc(edits.createdAt), desc(edits.id))
+        .limit(sessionIds.length * MAX_SESSION_VIDEOS);
+
+    for (const { sessionId, ...row } of rows.toSorted(
+        (left, right) => left.createdAt.getTime() - right.createdAt.getTime(),
+    )) {
+        if (sessionId === null) {
+            continue;
+        }
+
+        const sessionEdits = editsBySession.get(sessionId) ?? [];
+        sessionEdits.push(toEditView(row));
+        editsBySession.set(sessionId, sessionEdits);
+    }
+
+    return editsBySession;
 }
 
 /** Another person's edit and a missing one answer the same: null. */

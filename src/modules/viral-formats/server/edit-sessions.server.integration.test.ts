@@ -25,6 +25,7 @@ import {
     findUserEditSession,
     listQueuedEditSessions,
     findUserEditWorkspace,
+    listUserEditHistory,
     listUserEditWorkspaces,
 } from "#/modules/viral-formats/server/edit-session-queries.server";
 import { recoverInterruptedEdits } from "#/modules/viral-formats/server/recover-interrupted-edits.server";
@@ -198,6 +199,43 @@ describe("edit sessions", () => {
                 adjustments: ["Use legendas amarelas", "Remova as pausas longas"],
             }),
         );
+    });
+
+    it("lists each batch with its edits apart from the edits with no batch", async () => {
+        const userId = await createPerson();
+        const first = await createEditSession(userId, "split-screen");
+        const videoId = await createVideo(userId, "format");
+        await addSessionVideo(userId, { sessionId: first, videoId });
+        await queueEditSession(userId, first);
+        const batchEditId = await createSplitScreenEdit(userId, planFor(videoId, first));
+        const second = await createEditSession(userId, "split-screen");
+        const looseVideoId = await createVideo(userId, "format");
+        const looseEditId = await createSplitScreenEdit(userId, {
+            ...planFor(looseVideoId, first),
+            sessionId: undefined,
+        });
+
+        const history = await listUserEditHistory(userId);
+
+        expect(history.batches).toMatchObject([
+            { id: second, workspaceId: first, title: "Tela dividida #2", edits: [] },
+            {
+                id: first,
+                workspaceId: first,
+                title: "Tela dividida #1",
+                videoCount: 1,
+                edits: [{ id: batchEditId, videoId }],
+            },
+        ]);
+        expect(history.looseEdits).toMatchObject([{ id: looseEditId }]);
+    });
+
+    it("leaves another person's batches and edits out of the history", async () => {
+        const userId = await createPerson();
+        const strangerId = await createPerson();
+        await createEditSession(strangerId, "split-screen");
+
+        expect(await listUserEditHistory(userId)).toEqual({ batches: [], looseEdits: [] });
     });
 
     it("refuses a clips video and another person's video", async () => {

@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { myEditsQueryOptions } from "#/modules/viral-formats/model/edit-queries";
 import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
 import { retryMySessionEdit } from "#/modules/viral-formats/server/edit-session-functions";
 import { Button } from "#/shared/ui/button";
@@ -31,10 +30,7 @@ export function RetrySessionEditButton({
                 onQueued();
             }
 
-            await Promise.all([
-                invalidateEditSessionQueries(queryClient),
-                queryClient.invalidateQueries({ queryKey: myEditsQueryOptions().queryKey }),
-            ]);
+            await invalidateEditSessionQueries(queryClient);
         },
     });
 

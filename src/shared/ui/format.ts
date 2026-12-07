@@ -194,3 +194,35 @@ export function formatDateTime(isoDate: string): string {
 
     return dateFormatter.format(date);
 }
+
+const dayMonthFormatter = new Intl.DateTimeFormat("pt-BR", {
+    day: "numeric",
+    month: "long",
+    timeZone: DISPLAY_TIME_ZONE,
+});
+const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
+
+/** The day of a timeline heading: "Hoje", "Ontem" or "5 de dezembro", in the display zone. */
+export function formatDayLabel(isoDate: string, now: Date): string {
+    const day = formatDate(isoDate);
+    const today = formatDate(now.toISOString());
+
+    if (day.length === 0) {
+        return "";
+    }
+
+    if (day === today) {
+        return "Hoje";
+    }
+
+    if (day === formatDate(new Date(now.getTime() - DAY_MILLISECONDS).toISOString())) {
+        return "Ontem";
+    }
+
+    // Another year is spelled out with it, so last December never reads as this one.
+    if (day.slice(-4) !== today.slice(-4)) {
+        return day;
+    }
+
+    return dayMonthFormatter.format(new Date(isoDate));
+}
