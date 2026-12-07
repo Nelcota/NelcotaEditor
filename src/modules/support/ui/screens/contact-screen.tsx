@@ -12,6 +12,7 @@ import { CaptchaField } from "#/shared/ui/captcha-field";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
+import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
 import { HoneypotField } from "#/shared/ui/honeypot-field";
 import { TextAreaField } from "#/shared/ui/text-area-field";
 import { TextField } from "#/shared/ui/text-field";
@@ -56,7 +57,8 @@ function ContactForm({
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const form = useForm({
         defaultValues: DEFAULT_VALUES,
-        validators: { onSubmit: contactFormSchema },
+        validationLogic: FORM_VALIDATION_LOGIC,
+        validators: { onDynamic: contactFormSchema },
         onSubmitInvalid: ({ formApi }) => focusFirstInvalidField(FIELD_NAMES, formApi),
         onSubmit: async ({ value }) => {
             setErrorMessage(null);
