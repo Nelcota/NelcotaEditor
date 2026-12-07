@@ -19,9 +19,12 @@ import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { Input } from "#/shared/ui/input";
 import { Label } from "#/shared/ui/label";
+import { toErrorMessage } from "#/shared/ui/to-error-message";
 
 const BAN_REASON_ID = "ban-reason";
 const MAX_BAN_REASON_LENGTH = 300;
+const IMPERSONATION_ERROR_MESSAGE =
+    "Não foi possível entrar nesta conta. Confira sua conexão e tente de novo.";
 
 function BanReasonField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
     return (
@@ -121,7 +124,11 @@ function ActionButtons({ details, onPick }: ActionButtonsProps): ReactNode {
                     Para bloquear, excluir ou entrar nesta conta, remova o acesso de admin primeiro.
                 </p>
             )}
-            {impersonation.isError === true && <FormAlert message={impersonation.error.message} />}
+            {impersonation.isError === true && (
+                <FormAlert
+                    message={toErrorMessage(impersonation.error, IMPERSONATION_ERROR_MESSAGE)}
+                />
+            )}
         </div>
     );
 }
