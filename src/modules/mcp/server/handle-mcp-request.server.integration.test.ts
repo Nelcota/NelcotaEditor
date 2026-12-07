@@ -132,7 +132,7 @@ async function signIn(): Promise<SignedInPerson> {
 }
 
 /** An admin's "Entrar como cliente" visit to the customer's account, signed in as the customer. */
-async function startAdminVisit(customerId: string): Promise<SignedInPerson> {
+async function signInAsAdmin(): Promise<SignedInPerson> {
     const admin = await signIn();
     await db.update(user).set({ role: ADMIN_ROLE }).where(eq(user.id, admin.userId));
     // Signs in again so the session cookie cache carries the admin role.
@@ -141,9 +141,15 @@ async function startAdminVisit(customerId: string): Promise<SignedInPerson> {
         headers: new Headers({ [CLIENT_IP_HEADER]: uniqueClientIp() }),
         returnHeaders: true,
     });
+
+    return { ...admin, cookies: toCookieHeaders(adminSignIn.headers) };
+}
+
+async function startAdminVisit(customerId: string): Promise<SignedInPerson> {
+    const admin = await signInAsAdmin();
     const visit = await auth.api.impersonateUser({
         body: { userId: customerId },
-        headers: toCookieHeaders(adminSignIn.headers),
+        headers: admin.cookies,
         returnHeaders: true,
     });
 
@@ -436,6 +442,20 @@ describe("handleMcpRequest", () => {
         await auth.api.resetPassword({
             body: { newPassword: `nova-${randomUUID()}`, token: resetToken },
             headers: new Headers({ [CLIENT_IP_HEADER]: uniqueClientIp() }),
+        });
+        const response = await callTool(accessToken, "list_my_videos", {});
+
+        expect(response.status).toBe(HTTP_UNAUTHORIZED);
+    });
+
+    it("stops answering Claude after an admin ends the person's sessions", async () => {
+        const person = await signIn();
+        const accessToken = await connectClaude(person);
+        const admin = await signInAsAdmin();
+
+        await auth.api.revokeUserSessions({
+            body: { userId: person.userId },
+            headers: admin.cookies,
         });
         const response = await callTool(accessToken, "list_my_videos", {});
 
