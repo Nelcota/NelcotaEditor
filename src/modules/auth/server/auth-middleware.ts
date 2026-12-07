@@ -1,5 +1,6 @@
 import { assertOutsideMaintenance } from "#/modules/app-switches/server/app-switches.server";
 import { getFreshSessionUser } from "#/modules/auth/server/get-session-user.server";
+import { SESSION_EXPIRED_MESSAGE } from "#/shared/errors/classify-route-error";
 import { UserFacingError } from "#/shared/server/user-facing-error";
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
@@ -17,7 +18,7 @@ export const authMiddleware = createMiddleware({ type: "function" }).server(asyn
     const user = await getFreshSessionUser(request.headers);
 
     if (user === null) {
-        throw new UserFacingError("Sua sessão expirou. Entre novamente.");
+        throw new UserFacingError(SESSION_EXPIRED_MESSAGE);
     }
 
     await assertOutsideMaintenance(user.isAdmin);
