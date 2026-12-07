@@ -91,6 +91,41 @@ describe("toChunkTranscription", () => {
 
         assert.deepEqual(result.words, [{ text: "oi", startSeconds: 121, endSeconds: 121.5 }]);
     });
+
+    it("starts each word no earlier than the one before it ends", () => {
+        const response = {
+            words: [
+                { word: " bom", start: 1, end: 1.6 },
+                { word: " dia", start: 1.4, end: 1.5 },
+                { word: " gente", start: 1.55, end: 2 },
+            ],
+        };
+
+        const result = toChunkTranscription(response, 0);
+
+        assert.deepEqual(result.words, [
+            { text: "bom", startSeconds: 1, endSeconds: 1.6 },
+            { text: "dia", startSeconds: 1.6, endSeconds: 1.6 },
+            { text: "gente", startSeconds: 1.6, endSeconds: 2 },
+        ]);
+    });
+
+    it("lets an empty word take no time from the next one", () => {
+        const response = {
+            words: [
+                { word: " oi", start: 1, end: 1.2 },
+                { word: " ", start: 1.2, end: 1.8 },
+                { word: " gente", start: 1.4, end: 2 },
+            ],
+        };
+
+        const result = toChunkTranscription(response, 0);
+
+        assert.deepEqual(result.words, [
+            { text: "oi", startSeconds: 1, endSeconds: 1.2 },
+            { text: "gente", startSeconds: 1.4, endSeconds: 2 },
+        ]);
+    });
 });
 
 describe("ensureWhisperModel", () => {

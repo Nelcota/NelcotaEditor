@@ -122,29 +122,45 @@ function clampToChunk(seconds: number): number {
 }
 
 /**
- * Whisper sometimes reports a slightly negative start, an end before the start, or an end past
- * the chunk. Clamping to the chunk keeps words of neighbouring chunks from overlapping, which the
- * Studio draft rejects. Words are cut to the caption limit (a spoken URL can be longer).
+ * Whisper sometimes reports a slightly negative start, an end before the start, an end past the
+ * chunk, or a word that starts before the previous one ends. Clamping to the chunk keeps words of
+ * neighbouring chunks from overlapping, and starting no earlier than the previous word keeps words
+ * of one chunk apart: the Studio draft rejects overlapping words, so the default captions would
+ * fail it. Times are in seconds of the chunk. Words are cut to the caption limit (a spoken URL
+ * can be longer).
  */
-function toTranscriptWord(word: WhisperWord, offsetSeconds: number): TranscriptWord {
-    const startSeconds = clampToChunk(word.start);
+function toChunkWord(word: WhisperWord, earliestStartSeconds: number): TranscriptWord {
+    const startSeconds = Math.max(earliestStartSeconds, clampToChunk(word.start));
     const endSeconds = Math.max(startSeconds, clampToChunk(word.end));
     const text = Array.from(word.word.trim()).slice(0, MAX_CAPTION_WORD_LENGTH).join("");
 
-    return {
-        text,
-        startSeconds: startSeconds + offsetSeconds,
-        endSeconds: endSeconds + offsetSeconds,
-    };
+    return { text, startSeconds, endSeconds };
 }
 
 function toTranscriptWords(
     words: Array<WhisperWord>,
     offsetSeconds: number,
 ): Array<TranscriptWord> {
-    return words
-        .map((word) => toTranscriptWord(word, offsetSeconds))
-        .filter((word) => word.text.length > 0);
+    const transcriptWords: Array<TranscriptWord> = [];
+    let earliestStartSeconds = 0;
+
+    for (const word of words) {
+        const chunkWord = toChunkWord(word, earliestStartSeconds);
+
+        // An empty word is dropped, so it must not push the next one later either.
+        if (chunkWord.text.length === 0) {
+            continue;
+        }
+
+        earliestStartSeconds = chunkWord.endSeconds;
+        transcriptWords.push({
+            text: chunkWord.text,
+            startSeconds: chunkWord.startSeconds + offsetSeconds,
+            endSeconds: chunkWord.endSeconds + offsetSeconds,
+        });
+    }
+
+    return transcriptWords;
 }
 
 /** The video's own choice wins, "" (detect automatically) included; null is a video from before 0002. */
