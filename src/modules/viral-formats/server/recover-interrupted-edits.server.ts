@@ -14,9 +14,10 @@ const EVERY_FIVE_MINUTES = "*/5 * * * *";
 const RECOVERY_BATCH_SIZE = 100;
 /**
  * A deploy or a worker crash stops a render midway; it starts again on its own up to this many
- * attempts in all. A render that kills its worker every time stops there.
+ * times after each start by the owner. A render that kills its worker every time stops there.
+ * Counted apart from renderAttempt, which the owner's retries also move on.
  */
-const MAX_RESUMED_ATTEMPTS = 3;
+const MAX_AUTOMATIC_RESUMES = 2;
 const INTERRUPTED_MESSAGE = "A edição foi interrompida. Tente novamente.";
 const STANDALONE_INTERRUPTED_MESSAGE =
     "A edição foi interrompida. Peça ao Claude para tentar de novo.";
@@ -26,12 +27,17 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 interface InterruptedEdit {
     id: string;
     renderAttempt: number;
+    automaticResumeCount: number;
 }
 
 /** Edits waiting or rendering with no live job: their worker stopped or the job was lost. */
 async function lockInterruptedEdits(transaction: Transaction): Promise<Array<InterruptedEdit>> {
     return await transaction
-        .select({ id: edits.id, renderAttempt: edits.renderAttempt })
+        .select({
+            id: edits.id,
+            renderAttempt: edits.renderAttempt,
+            automaticResumeCount: edits.automaticResumeCount,
+        })
         .from(edits)
         .where(
             and(
@@ -62,6 +68,7 @@ async function resumeEdit(transaction: Transaction, edit: InterruptedEdit): Prom
             errorMessage: null,
             renderStartedAt: null,
             renderAttempt: nextAttempt,
+            automaticResumeCount: edit.automaticResumeCount + 1,
         })
         .where(and(eq(edits.id, edit.id), eq(edits.renderAttempt, edit.renderAttempt)));
     await enqueueEditRender(edit.id, fromDrizzle(transaction, sql), nextAttempt);
@@ -85,9 +92,11 @@ async function failEdits(transaction: Transaction, editIds: Array<string>): Prom
 export async function recoverInterruptedEdits(): Promise<void> {
     const outcome = await db.transaction(async (transaction) => {
         const interrupted = await lockInterruptedEdits(transaction);
-        const resumable = interrupted.filter((edit) => edit.renderAttempt < MAX_RESUMED_ATTEMPTS);
+        const resumable = interrupted.filter(
+            (edit) => edit.automaticResumeCount < MAX_AUTOMATIC_RESUMES,
+        );
         const exhaustedIds = interrupted
-            .filter((edit) => edit.renderAttempt >= MAX_RESUMED_ATTEMPTS)
+            .filter((edit) => edit.automaticResumeCount >= MAX_AUTOMATIC_RESUMES)
             .map((edit) => edit.id);
 
         // One after the other on the same transaction; the batch is capped above.

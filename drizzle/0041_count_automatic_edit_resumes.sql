@@ -1,0 +1,2 @@
+ALTER TABLE "edits" ADD COLUMN "automatic_resume_count" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "edits" ADD CONSTRAINT "edits_automatic_resume_count_not_negative" CHECK ("edits"."automatic_resume_count" >= 0);
