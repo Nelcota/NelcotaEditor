@@ -18,8 +18,10 @@ available through the theme toggle.
   its step). The card leads with its claude.ai link, or with the welcome lesson, and "Já fiz este
   passo" moves on to the next open step. Once all are done, Nel and "Escolher um formato" take the
   card's place. A line below links to the formats and to Cortes for people already set up.
-- **Meus cortes** opens with the box to paste a YouTube link (it starts the video with the saved
-  preferences, shown as pills; the plus opens the full form) and the last videos, over the clips.
+- **Meus cortes** opens on the clip library (search, order, grid or table). "Gerar cortes" in the
+  header opens the box to paste a YouTube link in a dialog (it starts the video with the saved
+  preferences; Enviar arquivo opens the full form). Videos still at work sit above the clips as
+  rows with their stage and progress.
 - **Vídeos** is a table (status pill, source, clips, progress with the stage, date), columns by a
   container query so a narrow panel falls back to compact rows.
 - **Resultados** opens from Meus cortes and shows totals, clips ranked by score and clips per day.
@@ -409,3 +411,4 @@ Boards: `design/console/index.html`, `design/painel/4.0-painel.html`, `design/st
 | 2026-11-25 | Minhas edições lists real edits: Claude sends a Tela dividida plan through the MCP tool `create_split_screen_edit` (takes to keep, top panels as examples from the person's own videos or full screen), the worker renders it with FFmpeg, and each row shows Na fila, Editando, Pronta or Não deu certo, with Assistir and Baixar once ready. The page polls every 5 s while an edit is in progress | The owner chose Tela dividida as the first format the server edits; music, effects, arrows and internet examples come later |
 | 2026-11-25 | Formatos Virais offer the Editor Oculto subscription in one row under the Claude notice: R$ 49,90 a month by card on Asaas's own checkout page, a new format each month for subscribers only (the current formats stay free). Subscribers see the next charge and Cancelar assinatura, which confirms first and keeps the paid days; the button is outline so the Claude step stays the filled action | The owner asked for a monthly plan that brings one new format a month; Asaas also covers the Pix tokens planned for Cortes |
 | 2026-12-07 | Minhas edições becomes a timeline of batches by day, each opening on the videos edited from it, instead of one row per format above a flat list of edits | The owner picked "Por lote" from three directions (by stage, gallery, by batch) |
+| 2026-12-07 | Meus cortes leads with the library: the title is just "Meus cortes", "Gerar cortes" opens the clip maker in a dialog (the maker drops its own card there), videos at work show as rows with stage and progress above the clips, and Vídeos recentes leaves the page. The empty state offers Gerar cortes | The owner picked "Biblioteca primeiro" from three prototypes: people come back more to find and download clips than to make new ones |
