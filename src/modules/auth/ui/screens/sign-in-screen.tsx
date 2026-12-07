@@ -23,7 +23,7 @@ import { TextField } from "#/shared/ui/text-field";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
 
-const SIGN_IN_TITLE = "Entrar na sua conta";
+const SIGN_IN_TITLE = "Entrar no Editor Oculto";
 const CONNECT_CLAUDE_TITLE = "Entre para conectar o Claude";
 
 /** In page order; each field's input id matches its name. */
@@ -114,6 +114,7 @@ export function SignInScreen({
     return (
         <AuthEntryLayout
             title={title}
+            hasFormatStrip
             accountLink={{ text: "Ainda não tem conta?", label: "Criar conta", to: "/sign-up" }}
         >
             <form
