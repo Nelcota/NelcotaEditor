@@ -8,6 +8,7 @@ import {
 } from "#/modules/shell/model/site-preview";
 import { THEME_COLOR_META, THEME_HEAD_SCRIPT } from "#/modules/shell/model/theme-head";
 import { getSitePreviewImageUrl } from "#/modules/shell/server/site-preview-functions";
+import { PageNotFoundScreen } from "#/modules/shell/ui/screens/page-not-found-screen";
 import appCss from "#/styles.css?url";
 
 interface RouterContext {
@@ -51,6 +52,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         scripts: [THEME_HEAD_SCRIPT],
     }),
     shellComponent: RootDocument,
+    // Unknown addresses land here; the router's built-in "Not Found" text never shows.
+    notFoundComponent: PageNotFoundScreen,
 });
 
 function RootDocument({ children }: { children: ReactNode }): ReactNode {
