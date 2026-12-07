@@ -3,7 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { EditSessionView } from "#/modules/viral-formats/model/edit-session";
 import {
     getMyEditSession,
-    listMyEditSessions,
+    listMyEditHistory,
 } from "#/modules/viral-formats/server/edit-session-functions";
 
 const EDIT_SESSIONS_QUERY_KEY = ["edit-sessions"] as const;
@@ -66,14 +66,25 @@ export function editSessionQueryOptions(sessionId: string, batchId?: string) {
     });
 }
 
-export function myEditSessionsQueryOptions() {
+export function myEditHistoryQueryOptions() {
     return queryOptions({
-        queryKey: [...EDIT_SESSIONS_QUERY_KEY, "list"],
-        queryFn: () => listMyEditSessions(),
+        queryKey: [...EDIT_SESSIONS_QUERY_KEY, "history"],
+        queryFn: () => listMyEditHistory(),
         refetchInterval: (query) => {
-            const sessions = query.state.data ?? [];
+            const history = query.state.data;
 
-            if (sessions.some((session) => session.stage === "editing")) {
+            if (history === undefined) {
+                return false;
+            }
+
+            const sessions = history.batches;
+
+            if (
+                sessions.some((session) => session.stage === "editing") ||
+                history.looseEdits.some(
+                    (edit) => edit.status === "queued" || edit.status === "rendering",
+                )
+            ) {
                 return BUSY_CHECK_MILLISECONDS;
             }
 
