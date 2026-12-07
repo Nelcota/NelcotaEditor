@@ -451,4 +451,28 @@ describe("video uploads", () => {
         expect(usage.storage.reservedBytes).toBe(FITTING_UPLOAD_BYTES);
         expect(usage.storage.totalBytes).toBe(FITTING_UPLOAD_BYTES * 2);
     });
+
+    it("keeps the upload pending when its confirmation fails for a reason that may pass", async () => {
+        const userId = await createTestUser();
+        const upload = await reserveVideoUpload(userId, uploadInput(SMALL_UPLOAD_BYTES));
+        await sendFile(upload, SMALL_UPLOAD_BYTES);
+        vi.spyOn(getFileStorage(), "measureFile").mockRejectedValueOnce(new Error("store down"));
+
+        await expect(confirmVideoUpload(upload.id, userId)).rejects.toThrow("store down");
+
+        expect(await findOwnedPendingUpload(upload.id, userId)).not.toBeNull();
+        expect(await getFileStorage().measureFile(upload.sourcePath)).toBe(SMALL_UPLOAD_BYTES);
+    });
+
+    it("confirms an upload on a retry after a confirmation that failed for a passing reason", async () => {
+        const userId = await createTestUser();
+        const upload = await reserveVideoUpload(userId, uploadInput(SMALL_UPLOAD_BYTES));
+        await sendFile(upload, SMALL_UPLOAD_BYTES);
+        vi.spyOn(getFileStorage(), "measureFile").mockRejectedValueOnce(new Error("store down"));
+        await expect(confirmVideoUpload(upload.id, userId)).rejects.toThrow("store down");
+
+        const videoId = await confirmVideoUpload(upload.id, userId);
+
+        expect(await countVideos(videoId)).toBe(1);
+    });
 });
