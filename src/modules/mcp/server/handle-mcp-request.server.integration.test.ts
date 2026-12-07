@@ -98,11 +98,23 @@ const EDIT_TOOL_CASES = [
     },
 ] as const;
 
+/** Like a browser: a later Set-Cookie replaces an earlier one, and an empty value clears it. */
 function toCookieHeaders(setCookieHeaders: Headers): Headers {
-    const cookie = setCookieHeaders
-        .getSetCookie()
-        .map((setCookie) => setCookie.split(";")[0] ?? "")
-        .join("; ");
+    const cookies = new Map<string, string>();
+
+    for (const setCookie of setCookieHeaders.getSetCookie()) {
+        const pair = setCookie.split(";")[0] ?? "";
+        const separatorIndex = pair.indexOf("=");
+        const name = pair.slice(0, separatorIndex);
+        const value = pair.slice(separatorIndex + 1);
+        cookies.delete(name);
+
+        if (value.length > 0) {
+            cookies.set(name, value);
+        }
+    }
+
+    const cookie = [...cookies].map(([name, value]) => `${name}=${value}`).join("; ");
 
     return new Headers({ cookie, origin: APP_ORIGIN, [CLIENT_IP_HEADER]: uniqueClientIp() });
 }
