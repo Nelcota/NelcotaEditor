@@ -34,6 +34,13 @@ services:
             - "127.0.0.1:8000:8000"
         volumes:
             - whisper-models:/home/ubuntu/.cache/huggingface/hub
+        # The image ships curl and a /health route that answers once the server accepts requests.
+        healthcheck:
+            test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://localhost:8000/health"]
+            interval: 5s
+            timeout: 10s
+            retries: 30
+            start_period: 60s
         restart: unless-stopped
 
     worker:
@@ -71,6 +78,8 @@ services:
             - ALL
         security_opt:
             - no-new-privileges:true
+        # Docker's 10s default would kill a graceful stop (scripts/worker.ts) halfway.
+        stop_grace_period: 45s
         volumes:
             - ./storage:/app/storage
             # Scratch space for downloads and renders; wiped when the worker starts.
@@ -82,7 +91,7 @@ services:
             postgres:
                 condition: service_healthy
             whisper:
-                condition: service_started
+                condition: service_healthy
         restart: unless-stopped
 
 volumes:

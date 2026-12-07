@@ -8,6 +8,7 @@ const BASE_VARIABLES = {
     WHISPER_URL: "http://127.0.0.1:1",
     WHISPER_MODEL: "test-model",
     BETTER_AUTH_URL: "https://cortes.example.com",
+    TRUSTED_PROXY_IP_HEADER: "cf-connecting-ip",
 };
 
 const TURNSTILE_KEYS = {

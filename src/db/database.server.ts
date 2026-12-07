@@ -1,5 +1,6 @@
 import * as schema from "#/db/schema";
 import { getEnvironment } from "#/shared/server/env.server";
+import { logger } from "#/shared/server/logger.server";
 import { drizzle } from "drizzle-orm/node-postgres";
 
 const environment = getEnvironment();
@@ -28,4 +29,11 @@ export const db = drizzle({
         keepAlive: true,
     },
     schema,
+});
+
+// An idle connection that dies (a database restart, a dropped network) is reported on the pool.
+// With no listener Node treats it as unhandled and the whole process exits; the pool has already
+// discarded that connection and opens a new one for the next query.
+db.$client.on("error", (error) => {
+    logger.error({ error }, "Idle database connection failed");
 });

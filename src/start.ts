@@ -120,6 +120,7 @@ function toPublicError(error: unknown): Error {
 }
 
 export const startInstance = createStart(() => ({
-    requestMiddleware: [requestIdMiddleware, csrfMiddleware, securityHeadersMiddleware],
+    // Security headers come before the CSRF check, whose 403 skips every middleware after it.
+    requestMiddleware: [requestIdMiddleware, securityHeadersMiddleware, csrfMiddleware],
     functionMiddleware: [hideInternalErrorsMiddleware],
 }));

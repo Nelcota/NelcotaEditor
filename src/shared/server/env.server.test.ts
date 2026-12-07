@@ -14,18 +14,71 @@ const TURNSTILE_KEYS = {
     TURNSTILE_SECRET_KEY: "secret-key",
 };
 
+const PRODUCTION_WEB_VARIABLES = {
+    ...BASE_VARIABLES,
+    NODE_ENV: "production",
+    TRUSTED_PROXY_IP_HEADER: "cf-connecting-ip",
+};
+
+/** What docker-compose.production.yml and Dockerfile.worker give the worker, and nothing else. */
+const PRODUCTION_WORKER_VARIABLES = {
+    NODE_ENV: "production",
+    PROCESS_ROLE: "worker",
+    DATABASE_URL: "postgres://test:test@127.0.0.1:1/test",
+    STORAGE_DIR: "/app/storage",
+    WORK_DIR: "/app/work",
+    STORAGE_DRIVER: "r2",
+    R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+    R2_ACCESS_KEY_ID: "access-key",
+    R2_SECRET_ACCESS_KEY: "secret-key",
+    R2_BUCKET: "bucket",
+    WHISPER_URL: "http://whisper:8000",
+    WHISPER_MODEL: "test-model",
+    DEEPSEEK_API_KEY: "deepseek-key",
+    RESEND_API_KEY: "resend-key",
+};
+
 describe("parseEnvironment", () => {
     // The worker parses this schema in production and never holds the keys; auth requires them.
     it("accepts production without the Turnstile keys", () => {
-        const variables = { ...BASE_VARIABLES, NODE_ENV: "production" };
-
-        const environment = parseEnvironment(variables);
+        const environment = parseEnvironment(PRODUCTION_WEB_VARIABLES);
 
         expect(environment.TURNSTILE_SECRET_KEY).toBeUndefined();
     });
 
+    // Without it every visitor shares the proxy's address, and one sign-in rate limit with it.
+    it("rejects a production web server without a trusted proxy IP header", () => {
+        const variables = { ...PRODUCTION_WEB_VARIABLES, TRUSTED_PROXY_IP_HEADER: "" };
+
+        expect(() => parseEnvironment(variables)).toThrow(/TRUSTED_PROXY_IP_HEADER/);
+    });
+
+    it("rejects a production web server without an https auth URL", () => {
+        const variables = { ...PRODUCTION_WEB_VARIABLES, BETTER_AUTH_URL: "http://cortes.test" };
+
+        expect(() => parseEnvironment(variables)).toThrow(/BETTER_AUTH_URL/);
+    });
+
+    it("accepts the production worker with only the variables it is given", () => {
+        const environment = parseEnvironment(PRODUCTION_WORKER_VARIABLES);
+
+        expect(environment.PROCESS_ROLE).toBe("worker");
+    });
+
+    it("accepts development without a trusted proxy IP header", () => {
+        const environment = parseEnvironment(BASE_VARIABLES);
+
+        expect(environment.TRUSTED_PROXY_IP_HEADER).toBeUndefined();
+    });
+
+    it("rejects an unknown process role", () => {
+        const variables = { ...BASE_VARIABLES, PROCESS_ROLE: "scheduler" };
+
+        expect(() => parseEnvironment(variables)).toThrow(/PROCESS_ROLE/);
+    });
+
     it("accepts production with both Turnstile keys", () => {
-        const variables = { ...BASE_VARIABLES, ...TURNSTILE_KEYS, NODE_ENV: "production" };
+        const variables = { ...PRODUCTION_WEB_VARIABLES, ...TURNSTILE_KEYS };
 
         const environment = parseEnvironment(variables);
 
