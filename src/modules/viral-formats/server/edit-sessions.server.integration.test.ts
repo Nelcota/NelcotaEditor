@@ -230,6 +230,31 @@ describe("edit sessions", () => {
         expect(history.looseEdits).toMatchObject([{ id: looseEditId }]);
     });
 
+    it("shows the raw videos of each batch as covers that link to their frame", async () => {
+        const userId = await createPerson();
+        const sessionId = await createEditSession(userId, "split-screen");
+        const videoId = await createVideo(userId, "format");
+        await db
+            .update(videos)
+            .set({ thumbnailPath: `videos/${videoId}/thumbnail.jpg` })
+            .where(eq(videos.id, videoId));
+        const pendingVideoId = await createVideo(userId, "format");
+        await addSessionVideo(userId, { sessionId, videoId });
+        await addSessionVideo(userId, { sessionId, videoId: pendingVideoId });
+
+        const history = await listUserEditHistory(userId);
+
+        expect(history.batches).toMatchObject([
+            {
+                id: sessionId,
+                covers: [
+                    { videoId, thumbnailUrl: `/api/videos/${videoId}/thumbnail` },
+                    { videoId: pendingVideoId, thumbnailUrl: null },
+                ],
+            },
+        ]);
+    });
+
     it("leaves another person's batches and edits out of the history", async () => {
         const userId = await createPerson();
         const strangerId = await createPerson();

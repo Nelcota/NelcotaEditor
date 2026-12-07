@@ -306,11 +306,7 @@ async function chooseEditFormat(page: Page, format: string): Promise<void> {
     await openPage(page, "/formats");
     await page
         .getByRole("navigation", { name: "Formatos" })
-        .getByRole("link", { name: format, exact: true })
-        .click();
-    await page
-        .getByRole("region", { name: format })
-        .getByRole("button", { name: "Escolher formato" })
+        .getByRole("button", { name: `Editar no formato ${format}`, exact: true })
         .click();
 }
 

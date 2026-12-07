@@ -37,7 +37,7 @@ import {
     listFormatAssets,
     listQueuedFormatAssets,
 } from "#/modules/viral-formats/server/edit-format-assets.server";
-import type { EditHistory } from "#/modules/viral-formats/model/edit-history";
+import type { BatchCover, EditHistory } from "#/modules/viral-formats/model/edit-history";
 import {
     listBatchEdits,
     listSessionEdits,
@@ -183,6 +183,36 @@ export async function listUserEditWorkspaces(userId: string): Promise<Array<Edit
     }));
 }
 
+async function listBatchCovers(sessionIds: Array<string>): Promise<Map<string, Array<BatchCover>>> {
+    const covers = new Map<string, Array<BatchCover>>();
+
+    if (sessionIds.length === 0) {
+        return covers;
+    }
+
+    const rows = await db
+        .select({
+            sessionId: editSessionVideos.sessionId,
+            videoId: videos.id,
+            thumbnailPath: videos.thumbnailPath,
+        })
+        .from(editSessionVideos)
+        .innerJoin(videos, eq(videos.id, editSessionVideos.videoId))
+        .where(inArray(editSessionVideos.sessionId, sessionIds))
+        .orderBy(asc(editSessionVideos.createdAt), asc(editSessionVideos.videoId));
+
+    for (const row of rows) {
+        const sessionCovers = covers.get(row.sessionId) ?? [];
+        sessionCovers.push({
+            videoId: row.videoId,
+            thumbnailUrl: toThumbnailUrl(row.videoId, row.thumbnailPath),
+        });
+        covers.set(row.sessionId, sessionCovers);
+    }
+
+    return covers;
+}
+
 /** Minhas edições: the person's latest batches with their edits, and the edits with no batch. */
 export async function listUserEditHistory(userId: string): Promise<EditHistory> {
     const rows = await db
@@ -197,10 +227,11 @@ export async function listUserEditHistory(userId: string): Promise<EditHistory> 
         .orderBy(desc(editSessions.createdAt))
         .limit(MAX_LISTED_SESSIONS);
     const sessionIds = rows.map((row) => row.id);
-    const [progress, batchEdits, looseEdits] = await Promise.all([
+    const [progress, batchEdits, looseEdits, covers] = await Promise.all([
         listVideoProgress(sessionIds),
         listBatchEdits(userId, sessionIds),
         listUserLooseEdits(userId),
+        listBatchCovers(sessionIds),
     ]);
 
     return {
@@ -208,6 +239,7 @@ export async function listUserEditHistory(userId: string): Promise<EditHistory> 
             ...toSummary(row, progress.get(row.id) ?? []),
             workspaceId: row.workspaceId,
             edits: batchEdits.get(row.id) ?? [],
+            covers: covers.get(row.id) ?? [],
         })),
         looseEdits,
     };

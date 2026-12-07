@@ -1,7 +1,8 @@
 import ChevronDownIcon from "~icons/lucide/chevron-down";
+import FilmIcon from "~icons/lucide/film";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import type { EditBatch } from "#/modules/viral-formats/model/edit-history";
+import type { BatchCover, EditBatch } from "#/modules/viral-formats/model/edit-history";
 import type { EditView } from "#/modules/viral-formats/model/edit-view";
 import { EditFileLinks } from "#/modules/viral-formats/ui/components/edit-file-links";
 import { EditSessionStatusBadge } from "#/modules/viral-formats/ui/components/edit-session-status-badge";
@@ -21,6 +22,49 @@ function EditLine({ edit }: { edit: EditView }): ReactNode {
                 {edit.status === "done" && <EditFileLinks editId={edit.id} />}
             </div>
         </li>
+    );
+}
+
+/** More frames than this make the card taller than the list it sits in. */
+const MAX_SHOWN_COVERS = 6;
+
+/** The batch's raw videos as frames, so the person recognizes the batch before opening it. */
+function BatchCovers({ covers }: { covers: ReadonlyArray<BatchCover> }): ReactNode {
+    const shownCovers = covers.slice(0, MAX_SHOWN_COVERS);
+    const hiddenCount = covers.length - shownCovers.length;
+
+    if (covers.length === 0) {
+        return null;
+    }
+
+    return (
+        <span className="flex flex-wrap items-center gap-2">
+            {shownCovers.map((cover) => (
+                <span
+                    key={cover.videoId}
+                    className="grid aspect-clip-card w-14 place-items-center overflow-hidden rounded-lg bg-secondary opacity-90 transition-opacity group-hover/open:opacity-100"
+                >
+                    {cover.thumbnailUrl !== null && (
+                        <img
+                            src={cover.thumbnailUrl}
+                            alt=""
+                            width={56}
+                            height={87}
+                            loading="lazy"
+                            className="size-full object-cover"
+                        />
+                    )}
+                    {cover.thumbnailUrl === null && (
+                        <FilmIcon aria-hidden="true" className="size-5 text-muted-foreground" />
+                    )}
+                </span>
+            ))}
+            {hiddenCount > 0 && (
+                <span className="text-meta font-semibold text-muted-foreground tabular-nums">
+                    +{hiddenCount}
+                </span>
+            )}
+        </span>
     );
 }
 
@@ -79,7 +123,7 @@ export function EditBatchCard({ batch }: { batch: EditBatch }): ReactNode {
                     </ul>
                 )}
                 {batchEdits.length === 0 && (
-                    <p className="py-3 text-meta text-muted-foreground">
+                    <p className="pt-3 text-meta text-muted-foreground">
                         Nenhum vídeo editado ainda.
                     </p>
                 )}
@@ -88,9 +132,12 @@ export function EditBatchCard({ batch }: { batch: EditBatch }): ReactNode {
                     params={{ sessionId: batch.workspaceId }}
                     search={{ batch: batch.id }}
                     aria-label={`Abrir o lote ${batch.title}`}
-                    className="justify-self-start rounded-sm py-1 text-sm font-semibold underline decoration-primary-ink/40 underline-offset-4 outline-none hover:decoration-primary-ink focus-visible:ring-4 focus-visible:ring-ring"
+                    className="group/open grid justify-self-start gap-2 rounded-xl py-2 outline-none focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
                 >
-                    Abrir lote
+                    <BatchCovers covers={batch.covers} />
+                    <span className="text-sm font-semibold underline decoration-primary-ink/40 underline-offset-4 group-hover/open:decoration-primary-ink">
+                        Abrir lote
+                    </span>
                 </Link>
             </div>
         </details>
