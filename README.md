@@ -213,6 +213,11 @@ hostname to Traefik over HTTP (the Dokploy domain has HTTPS off; Cloudflare serv
 certificate). Docker publishes Traefik on 80/443 past ufw, so the `block-direct-web` systemd unit
 drops new connections to those ports in the `DOCKER-USER` chain. Only SSH is open.
 
+Keep it that way on any new server: the origin must accept web traffic only from Cloudflare (the
+Tunnel, or a firewall that allows only Cloudflare's IP ranges). The sign-in rate limits key on
+`CF-Connecting-IP`, and anyone who reaches the origin directly can set that header to any address
+and skip both the limits and Cloudflare's WAF rules.
+
 ### Hubla external membership
 
 In the web service, set `HUBLA_PRODUCT_ID` to the Editor Oculto product ID and
