@@ -8,6 +8,7 @@ import { canUndoReset, hasCaptionsToReset } from "#/modules/studio/model/caption
 import type { CaptionReset } from "#/modules/studio/model/caption-reset";
 import { CueEditor } from "#/modules/studio/ui/components/cue-editor";
 import { cueText, resetCue, transcriptWordsOf } from "#/modules/studio/model/cue-editing";
+import { keyCuesByStart } from "#/modules/studio/model/key-cues-by-start";
 import type { StudioEditor } from "#/modules/studio/ui/hooks/use-studio-editor";
 import { Button } from "#/shared/ui/button";
 import { HintTooltip } from "#/shared/ui/hint-tooltip";
@@ -265,9 +266,7 @@ export function CaptionList(props: CaptionListProps): ReactNode {
                 )}
             >
                 {cues.length === 0 && <NoSpeech />}
-                {cues.map((cue, index) => {
-                    const key = `${cue.startSeconds}-${index}`;
-
+                {keyCuesByStart(cues).map(({ key, cue }, index) => {
                     if (index === openIndex && isLocked === false) {
                         return (
                             <div key={key} data-cue-index={index}>
