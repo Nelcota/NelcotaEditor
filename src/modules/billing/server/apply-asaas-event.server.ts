@@ -16,6 +16,8 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export const asaasEventSchema = z.object({
     id: z.string().trim().min(1),
     event: z.string().trim().min(1),
+    // Read leniently: a date in an unexpected format must not refuse the whole event.
+    dateCreated: z.string().nullish(),
     checkout: z.object({ id: z.string().min(1) }).optional(),
     subscription: z
         .object({

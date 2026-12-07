@@ -11,6 +11,7 @@ import {
 } from "#/modules/billing/server/apply-asaas-event.server";
 import type { AsaasEvent } from "#/modules/billing/server/apply-asaas-event.server";
 import { deleteAsaasSubscription } from "#/modules/billing/server/asaas-client.server";
+import { canAsaasEventStillMatch } from "#/modules/billing/server/asaas-event-match-window.server";
 import { hasValidAsaasToken } from "#/modules/billing/server/asaas-webhook-token.server";
 import {
     HTTP_BAD_REQUEST,
@@ -94,7 +95,22 @@ async function stopReversedSubscription(event: AsaasEvent): Promise<boolean> {
     }
 }
 
+/**
+ * The receipt is written on its own because the failed transaction rolled it back; a repeated
+ * delivery then finds it and changes nothing.
+ */
+async function dropUnmatchableEvent(event: AsaasEvent): Promise<Response> {
+    await db
+        .insert(asaasWebhookEvents)
+        .values({ id: event.id, event: event.event })
+        .onConflictDoNothing();
+    logger.warn({ eventId: event.id, event: event.event }, "Asaas event dropped: no subscription");
+    return new Response(null, { status: HTTP_OK });
+}
+
 async function recordAndApplyEvent(event: AsaasEvent): Promise<Response> {
+    const now = new Date();
+
     try {
         await db.transaction(async (transaction) => {
             const recorded = await transaction
@@ -104,11 +120,20 @@ async function recordAndApplyEvent(event: AsaasEvent): Promise<Response> {
                 .returning({ id: asaasWebhookEvents.id });
 
             if (recorded.length > 0) {
-                await applyAsaasEvent(transaction, event, new Date());
+                await applyAsaasEvent(transaction, event, now);
             }
         });
         return new Response(null, { status: HTTP_OK });
     } catch (error) {
+        // Asaas pauses the whole queue after repeated failures, so only an event that may still
+        // match asks to be delivered again.
+        if (
+            error instanceof UnmatchedAsaasEventError &&
+            canAsaasEventStillMatch(event, now) === false
+        ) {
+            return await dropUnmatchableEvent(event);
+        }
+
         if (error instanceof UnmatchedAsaasEventError) {
             // The transaction rolls back the event receipt, so Asaas can deliver it again.
             logger.warn(
