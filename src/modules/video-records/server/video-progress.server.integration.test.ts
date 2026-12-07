@@ -5,11 +5,13 @@ import { eq } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { user } from "#/modules/auth/auth.schema";
 import type { VideoStatus } from "#/modules/video-records/model/video-status";
+import { YOUTUBE_PLACEHOLDER_TITLE } from "#/modules/video-records/model/video-title";
 import { requestVideoCancellation } from "#/modules/video-records/server/stop-video.server";
 import {
     markVideoCancelled,
     markVideoDone,
     markVideoFailed,
+    replacePlaceholderTitle,
     resetVideoToQueued,
     shouldStopVideoRun,
     toVideoRun,
@@ -73,6 +75,10 @@ async function readVideo(videoId: string): Promise<Video> {
     }
 
     return video;
+}
+
+async function setTitle(videoId: string, title: string): Promise<void> {
+    await db.update(videos).set({ title }).where(eq(videos.id, videoId));
 }
 
 afterAll(async () => {
@@ -213,6 +219,26 @@ describe("updateVideoStage", () => {
         const video = await readVideo(run.videoId);
         assert.equal(video.status, "queued");
         assert.equal(video.progressPercent, 0);
+    });
+});
+
+describe("replacePlaceholderTitle", () => {
+    test("sets the downloaded title over the placeholder", async () => {
+        const run = await insertQueuedVideo();
+        await setTitle(run.videoId, YOUTUBE_PLACEHOLDER_TITLE);
+
+        await replacePlaceholderTitle(run.videoId, "Título do YouTube");
+
+        assert.equal((await readVideo(run.videoId)).title, "Título do YouTube");
+    });
+
+    test("keeps the name the owner gave a video before retrying it", async () => {
+        const run = await insertQueuedVideo();
+        await setTitle(run.videoId, "Meu nome");
+
+        await replacePlaceholderTitle(run.videoId, "Título do YouTube");
+
+        assert.equal((await readVideo(run.videoId)).title, "Meu nome");
     });
 });
 

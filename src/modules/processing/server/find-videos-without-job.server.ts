@@ -11,7 +11,7 @@ const UNFINISHED_VIDEO_STATUSES: Array<VideoStatus> = ["queued", ...WORKING_VIDE
 // commits after the video's last write), and well past a heartbeat that fails a dead worker's job.
 const STUCK_AFTER = sql`interval '10 minutes'`;
 // Recovery runs every few minutes; anything past this waits for the next run.
-const MAX_VIDEOS_PER_RECOVERY = 100;
+export const MAX_VIDEOS_PER_RECOVERY = 100;
 
 export interface VideoWithoutJob {
     id: string;

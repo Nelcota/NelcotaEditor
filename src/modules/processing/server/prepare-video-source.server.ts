@@ -7,8 +7,8 @@ import { runWithProgress } from "#/shared/server/run-with-progress.server";
 import { downloadYoutubeVideo } from "#/modules/processing/server/download-youtube-video.server";
 import type { DownloadedVideo } from "#/modules/processing/server/download-youtube-video.server";
 import {
-    renameVideo,
     saveVideoSource,
+    replacePlaceholderTitle,
     toVideoRun,
     updateVideoStage,
 } from "#/modules/video-records/server/video-progress.server";
@@ -72,7 +72,7 @@ async function downloadSource(video: Video, context: SourceContext): Promise<Dow
     const title = toStoredVideoTitle(downloaded.title);
 
     if (title !== null) {
-        await renameVideo(video.id, title);
+        await replacePlaceholderTitle(video.id, title);
     }
 
     return downloaded;

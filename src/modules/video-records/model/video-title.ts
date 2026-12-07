@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 export const MAX_VIDEO_TITLE_LENGTH = 200;
+/** A YouTube video's title until YouTube or the download says the real one. */
+export const YOUTUBE_PLACEHOLDER_TITLE = "Vídeo do YouTube";
 // yt-dlp prints this literal when a field is missing from the video's metadata.
 const MISSING_FIELD_PLACEHOLDER = "NA";
 

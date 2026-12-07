@@ -1,3 +1,6 @@
+import { sql } from "drizzle-orm";
+import { fromDrizzle } from "pg-boss";
+import type { db } from "#/db/database.server";
 import {
     buildSupportEmail,
     supportEmailJobSchema,
@@ -108,6 +111,3 @@ export async function startSupportEmailWorker(): Promise<void> {
         }
     });
 }
-import { sql } from "drizzle-orm";
-import { fromDrizzle } from "pg-boss";
-import type { db } from "#/db/database.server";

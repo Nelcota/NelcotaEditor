@@ -7,6 +7,7 @@ import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
+import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 import { useUnsavedChangesGuard } from "#/shared/ui/use-unsaved-changes-guard";
@@ -27,7 +28,8 @@ function useReplyForm(onSend: TicketReplyCardProps["onSend"]) {
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const form = useForm({
         defaultValues: { reply: "" },
-        validators: { onSubmit: replySchema },
+        validationLogic: FORM_VALIDATION_LOGIC,
+        validators: { onDynamic: replySchema },
         onSubmitInvalid: ({ formApi }) => focusFirstInvalidField(FIELD_NAMES, formApi),
         onSubmit: async ({ value, formApi }) => {
             setErrorMessage(null);

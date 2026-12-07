@@ -6,6 +6,7 @@ import {
     WORKING_VIDEO_STATUSES,
 } from "#/modules/video-records/model/video-status";
 import type { VideoStatus } from "#/modules/video-records/model/video-status";
+import { YOUTUBE_PLACEHOLDER_TITLE } from "#/modules/video-records/model/video-title";
 import { videos } from "#/modules/video-records/video-records.schema";
 import type { Video } from "#/modules/video-records/video-records.schema";
 
@@ -272,6 +273,14 @@ export async function saveVideoSource(
         .where(eq(videos.id, videoId));
 }
 
-export async function renameVideo(videoId: string, title: string): Promise<void> {
-    await db.update(videos).set({ title }).where(eq(videos.id, videoId));
+/**
+ * Sets the title the download found, only over the placeholder: a retried video may have been
+ * renamed by its owner while it was finished, and that name wins. One statement, so the check and
+ * the write cannot be split by a rename.
+ */
+export async function replacePlaceholderTitle(videoId: string, title: string): Promise<void> {
+    await db
+        .update(videos)
+        .set({ title })
+        .where(and(eq(videos.id, videoId), eq(videos.title, YOUTUBE_PLACEHOLDER_TITLE)));
 }

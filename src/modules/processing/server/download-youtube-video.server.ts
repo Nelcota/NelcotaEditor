@@ -25,6 +25,11 @@ const MAX_VIDEO_HOURS = MAX_VIDEO_DURATION_SECONDS / (SECONDS_PER_MINUTE * MINUT
 const OUTPUT_FILE_TEMPLATE = "source.%(ext)s";
 const MERGE_OUTPUT_FORMAT = "mp4";
 const COOKIES_FILE_NAME = "youtube-cookies.txt";
+// A connection that sends nothing for this long is dead; yt-dlp retries it instead of hanging.
+const SOCKET_TIMEOUT_SECONDS = "30";
+// The largest file (MAX_FILE_SIZE) at about 1 MB/s, plus the merge; a download slower than that
+// holds a worker slot for nothing, and a hung yt-dlp must not hold it forever.
+const DOWNLOAD_TIMEOUT_MILLISECONDS = 90 * 60 * 1000;
 const OWNER_ONLY_FILE_MODE = 0o600;
 
 export interface DownloadedVideo {
@@ -68,6 +73,8 @@ export function buildYtDlpArguments(
         FORMAT_SELECTOR,
         "--format-sort",
         FORMAT_SORT,
+        "--socket-timeout",
+        SOCKET_TIMEOUT_SECONDS,
         "--concurrent-fragments",
         CONCURRENT_FRAGMENTS,
         "--merge-output-format",
@@ -118,16 +125,25 @@ async function runYtDlp(url: string, options: DownloadOptions): Promise<string> 
     const outputDirectory = options.outputDirectory;
     const outputTemplate = path.join(outputDirectory, OUTPUT_FILE_TEMPLATE);
     const cookiesPath = await writeCookiesFile(outputDirectory);
+    const timeoutSignal = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MILLISECONDS);
 
     try {
         return await runCommand("yt-dlp", buildYtDlpArguments(url, outputTemplate, cookiesPath), {
-            signal: options.signal,
+            signal: AbortSignal.any([options.signal, timeoutSignal]),
             onOutputLine: createYoutubeDownloadProgressParser(options.onProgress),
         });
     } catch (error) {
         if (error instanceof CommandFailedError) {
             throw new UserFacingError(
                 "Não foi possível baixar o vídeo do YouTube. Confira se o vídeo é público ou não listado e tente de novo.",
+                { cause: error },
+            );
+        }
+
+        // Only the run's own signal means a cancel; the time limit is a failure the person sees.
+        if (options.signal.aborted === false && timeoutSignal.aborted === true) {
+            throw new UserFacingError(
+                "O download do YouTube demorou demais e foi interrompido. Tente de novo mais tarde.",
                 { cause: error },
             );
         }
@@ -166,7 +182,7 @@ export function describeSkippedDownload(output: string): string {
 }
 
 export async function downloadYoutubeVideo(
-    video: Video,
+    video: Pick<Video, "sourceUrl" | "title">,
     options: DownloadOptions,
 ): Promise<DownloadedVideo> {
     const sourceUrl = video.sourceUrl;

@@ -8,6 +8,7 @@ import {
 } from "#/modules/processing/server/stuck-video-recovery.server";
 import { removeAbandonedVideoWorkspaces } from "#/modules/processing/server/video-workspace.server";
 import { startExpiredUploadSweep } from "#/modules/videos/server/expired-upload-sweep.server";
+import { startVideoFolderDeletionWorker } from "#/modules/videos/server/video-folder-deletion-queue.server";
 import {
     ensureProcessVideoQueue,
     PROCESS_VIDEO_QUEUE,
@@ -179,6 +180,7 @@ async function startWorker(): Promise<void> {
     await startSupportEmailWorker();
     await startIdleTicketClosing();
     await startExpiredUploadSweep();
+    await startVideoFolderDeletionWorker();
     await startAuthEmailWorker();
     await startEditRenderWorker();
     await startEditAssetWorker();

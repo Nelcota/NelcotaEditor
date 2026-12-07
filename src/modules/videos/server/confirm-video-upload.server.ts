@@ -99,9 +99,20 @@ async function measureUploadedFile(upload: VideoUpload): Promise<number> {
     return sourceBytes;
 }
 
+/** Refusals that no retry of the same upload can pass; anything else may be retried. */
+function isFinalRefusal(error: unknown): boolean {
+    return (
+        error instanceof UploadedFileMissingError ||
+        error instanceof UploadTooLargeError ||
+        error instanceof UploadNotFoundError
+    );
+}
+
 /**
- * Turns a finished upload into a video and queues it. Any refusal frees the reservation and the
- * file, since no row would ever point at them.
+ * Turns a finished upload into a video and queues it. A final refusal frees the reservation and
+ * the file, since no row would ever point at them. Any other failure (the store or the database
+ * down, a limit the person can still clear) keeps them, so the confirmation can be retried; the
+ * sweep frees them if it never is.
  *
  * @returns The new video's id.
  */
@@ -116,7 +127,10 @@ export async function confirmVideoUpload(uploadId: string, userId: string): Prom
         const sourceBytes = await measureUploadedFile(upload);
         await createVideoFromUpload(upload, sourceBytes);
     } catch (error) {
-        await discardPendingUpload(upload.id);
+        if (isFinalRefusal(error) === true) {
+            await discardPendingUpload(upload.id);
+        }
+
         throw error;
     }
 

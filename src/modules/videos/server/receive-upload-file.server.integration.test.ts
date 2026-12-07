@@ -16,6 +16,7 @@ import { getJobQueue } from "#/shared/server/job-queue.server";
 
 const HTTP_NO_CONTENT = 204;
 const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
 const IP_OCTET_LIMIT = 255;
 const UPLOAD_BYTES = 16;
 
@@ -111,6 +112,22 @@ describe("receiveUploadFile with the disk store", () => {
         const response = await receiveUploadFile(putFile(upload.id, account.cookie), upload.id);
 
         expect(response.status).toBe(HTTP_NO_CONTENT);
+        expect(await getFileStorage().measureFile(upload.sourcePath)).toBe(UPLOAD_BYTES);
+    });
+
+    it("answers 409 to a second file for the same upload and keeps the first", async () => {
+        const account = await signIn();
+        const upload = await reserveVideoUpload(account.userId, uploadInput());
+        await receiveUploadFile(putFile(upload.id, account.cookie), upload.id);
+        const secondRequest = new Request(`${authUrl}/api/videos/uploads/${upload.id}/file`, {
+            method: "PUT",
+            headers: { cookie: account.cookie },
+            body: new Uint8Array(UPLOAD_BYTES - 1),
+        });
+
+        const response = await receiveUploadFile(secondRequest, upload.id);
+
+        expect(response.status).toBe(HTTP_CONFLICT);
         expect(await getFileStorage().measureFile(upload.sourcePath)).toBe(UPLOAD_BYTES);
     });
 

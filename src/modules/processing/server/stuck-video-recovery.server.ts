@@ -1,7 +1,10 @@
-import { inArray } from "drizzle-orm";
+import { asc, inArray } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { countFailedRunJobs } from "#/modules/processing/server/count-failed-run-jobs.server";
-import { findVideosWithoutJob } from "#/modules/processing/server/find-videos-without-job.server";
+import {
+    MAX_VIDEOS_PER_RECOVERY,
+    findVideosWithoutJob,
+} from "#/modules/processing/server/find-videos-without-job.server";
 import type { VideoWithoutJob } from "#/modules/processing/server/find-videos-without-job.server";
 import { finishStoppedVideo } from "#/modules/processing/server/finish-stopped-video.server";
 import { runWithVideoProcessingLock } from "#/modules/processing/server/video-processing-lock.server";
@@ -64,11 +67,12 @@ export async function resumeStuckVideos(stuckVideos: Array<VideoWithoutJob>): Pr
 }
 
 /**
- * Videos left half-done by a previous worker (restart, crash) are queued again at once, unless the
- * user had asked to cancel them. The periodic recovery would find them too, only later.
+ * The unfinished videos a start resumes, oldest first. Capped like the periodic recovery, so a
+ * start after a long outage does not hold the worker's boot on thousands of videos; the periodic
+ * recovery picks up the rest, since they still have no job.
  */
-export async function requeueInterruptedVideos(): Promise<void> {
-    const interrupted = await db
+export async function findInterruptedVideos(): Promise<Array<VideoWithoutJob>> {
+    return await db
         .select({
             id: videos.id,
             userId: videos.userId,
@@ -76,7 +80,17 @@ export async function requeueInterruptedVideos(): Promise<void> {
             processingStartedAt: videos.processingStartedAt,
         })
         .from(videos)
-        .where(inArray(videos.status, RESUMABLE_ON_START_STATUSES));
+        .where(inArray(videos.status, RESUMABLE_ON_START_STATUSES))
+        .orderBy(asc(videos.updatedAt))
+        .limit(MAX_VIDEOS_PER_RECOVERY);
+}
+
+/**
+ * Videos left half-done by a previous worker (restart, crash) are queued again at once, unless the
+ * user had asked to cancel them. The periodic recovery would find them too, only later.
+ */
+export async function requeueInterruptedVideos(): Promise<void> {
+    const interrupted = await findInterruptedVideos();
 
     await resumeStuckVideos(interrupted);
 

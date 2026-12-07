@@ -17,6 +17,7 @@ import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
+import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
 import { TextAreaField } from "#/shared/ui/text-area-field";
 import { TextField } from "#/shared/ui/text-field";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
@@ -40,7 +41,8 @@ function useNewTicketForm({ topic, videoId }: NewTicketDraft) {
     const defaultValues: NewTicketInput = { topic, subject: "", videoId, message: "" };
     const form = useForm({
         defaultValues,
-        validators: { onSubmit: newTicketSchema },
+        validationLogic: FORM_VALIDATION_LOGIC,
+        validators: { onDynamic: newTicketSchema },
         onSubmitInvalid: ({ formApi }) => focusFirstInvalidField(FIELD_NAMES, formApi),
         onSubmit: async ({ value }) => {
             setErrorMessage(null);

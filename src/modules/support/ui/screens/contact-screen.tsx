@@ -12,6 +12,7 @@ import { CaptchaField } from "#/shared/ui/captcha-field";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
+import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
 import { HoneypotField } from "#/shared/ui/honeypot-field";
 import { TextAreaField } from "#/shared/ui/text-area-field";
 import { TextField } from "#/shared/ui/text-field";
@@ -56,7 +57,8 @@ function ContactForm({
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const form = useForm({
         defaultValues: DEFAULT_VALUES,
-        validators: { onSubmit: contactFormSchema },
+        validationLogic: FORM_VALIDATION_LOGIC,
+        validators: { onDynamic: contactFormSchema },
         onSubmitInvalid: ({ formApi }) => focusFirstInvalidField(FIELD_NAMES, formApi),
         onSubmit: async ({ value }) => {
             setErrorMessage(null);
@@ -172,12 +174,12 @@ export function ContactScreen(props: ContactScreenProps): ReactNode {
             </span>
             <div className="grid w-full max-w-md content-center gap-6 justify-self-center">
                 <div className="grid gap-3">
-                    <p className="font-mono text-xs font-medium tracking-[0.08em] text-foreground/65 uppercase">
+                    <p className="font-mono text-xs font-medium tracking-eyebrow text-foreground/65 uppercase">
                         <span className="text-primary-ink">[</span> Contato{" "}
                         <span className="text-primary-ink">]</span>
                     </p>
-                    <h1 className="text-4xl leading-tight font-[420] tracking-[-0.035em] text-balance">
-                        Fale com o <strong className="font-[560]">suporte</strong>
+                    <h1 className="text-4xl leading-tight font-title tracking-display text-balance">
+                        Fale com o <strong className="font-title-strong">suporte</strong>
                     </h1>
                 </div>
                 <ContactBody {...props} />

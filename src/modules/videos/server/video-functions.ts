@@ -32,7 +32,10 @@ import {
     isVideoResumable,
 } from "#/modules/video-records/model/video-status";
 import type { VideoDetails } from "#/modules/videos/model/video-views";
-import { toStoredVideoTitle } from "#/modules/video-records/model/video-title";
+import {
+    YOUTUBE_PLACEHOLDER_TITLE,
+    toStoredVideoTitle,
+} from "#/modules/video-records/model/video-title";
 import { videos } from "#/modules/video-records/video-records.schema";
 import { CLIP_LENGTHS } from "#/modules/video-records/model/clip-length";
 import { fetchYoutubePreview } from "#/modules/videos/server/fetch-youtube-preview.server";
@@ -55,8 +58,6 @@ const youtubeVideoInputSchema = z.object({
     clipLength: z.enum(CLIP_LENGTHS),
     language: z.enum(TRANSCRIPTION_LANGUAGES),
 });
-
-const YOUTUBE_PLACEHOLDER_TITLE = "Vídeo do YouTube";
 
 /** The real title when YouTube answers; the placeholder otherwise, so a slow lookup never blocks. */
 async function resolveYoutubeTitle(url: string): Promise<string> {
