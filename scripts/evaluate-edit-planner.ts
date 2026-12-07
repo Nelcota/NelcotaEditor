@@ -18,6 +18,7 @@ import { buildEditPlanPrompt } from "#/modules/viral-formats/model/edit-plan-pro
 //   bun scripts/evaluate-edit-planner.ts --samples samples.json --out eval-out \
 //       --input-price 0.28 --output-price 0.42 --max-dollars 3
 // Prices are USD per million tokens; take them from DeepSeek's pricing page on the day you run it.
+// samples.json and eval-out/ hold production transcripts; .gitignore keeps them out of git.
 
 const DEEPSEEK_BASE_URL = "https://api.deepseek.com";
 const REQUEST_TIMEOUT_MILLISECONDS = 180_000;

@@ -1,6 +1,8 @@
 -- Exports finished viral-format edits for the edit planner evaluation (scripts/evaluate-edit-planner.ts).
--- Read only. It leaves out people, emails, video titles and every id; it keeps the transcript, the
--- batch adjustments and the plan the person's Claude wrote, which is what the evaluation compares.
+-- Read only. It leaves out people, emails, titles and every id: the plan loses its videoId,
+-- sessionId, title and visualAssets (whose asset ids point at the person's files). It keeps the
+-- transcript, the batch adjustments and the rest of the plan the person's Claude wrote, which is
+-- what the evaluation compares. The output is production data: samples.json is in .gitignore.
 -- Run against production and save the output:
 --   psql "$DATABASE_URL" -qAt -v ON_ERROR_STOP=1 -f scripts/export-edit-plan-samples.sql > samples.json
 begin transaction read only;
@@ -66,7 +68,7 @@ select coalesce(
                 ),
                 '[]'::json
             ),
-            'referencePlan', ranked.plan - 'videoId' - 'sessionId'
+            'referencePlan', ranked.plan - 'videoId' - 'sessionId' - 'title' - 'visualAssets'
         )
     ),
     '[]'::json
