@@ -33,6 +33,13 @@ export async function verifyTurnstileToken(token: string | null): Promise<boolea
         body: new URLSearchParams({ secret: secretKey, response: token }),
         signal: AbortSignal.timeout(VERIFY_TIMEOUT_MILLISECONDS),
     });
+
+    // An error page is not JSON, and an outage must refuse the message, not crash the request.
+    if (response.ok === false) {
+        logger.warn({ status: response.status }, "Turnstile verification answered with an error");
+        return false;
+    }
+
     const result = siteverifyResponseSchema.safeParse(await response.json());
 
     if (result.success === false) {
