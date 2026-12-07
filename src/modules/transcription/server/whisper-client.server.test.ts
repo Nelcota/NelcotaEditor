@@ -20,6 +20,8 @@ const HTTP_INTERNAL_SERVER_ERROR = 500;
 const SECOND_MILLISECONDS = 1_000;
 // Two attempts of 180s each, plus the backoff between them; a third attempt would pass this.
 const LONGEST_CHUNK_WAIT_MILLISECONDS = 7 * 60 * SECOND_MILLISECONDS;
+// Two attempts of 5 minutes each, plus the backoff; the SDK default took more than 20 minutes.
+const LONGEST_MODEL_WAIT_MILLISECONDS = 11 * 60 * SECOND_MILLISECONDS;
 
 // A Whisper server that takes every request and never answers.
 const silentServer = createServer(() => undefined);
@@ -97,6 +99,29 @@ describe("ensureWhisperModel", () => {
         const download = ensureWhisperModel(AbortSignal.abort());
 
         await assert.rejects(download, APIUserAbortError);
+    });
+
+    it("gives up on a model download the server never finishes, saying transcription is unavailable", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const watched: WatchedRun = { isSettled: false };
+        const run = captureFailure(ensureWhisperModel(new AbortController().signal), watched);
+
+        // Connecting needs real input and output between each fake second.
+        for (
+            let waitedMilliseconds = 0;
+            watched.isSettled === false && waitedMilliseconds < LONGEST_MODEL_WAIT_MILLISECONDS;
+            waitedMilliseconds += SECOND_MILLISECONDS
+        ) {
+            await yieldToInputOutput();
+            await vi.advanceTimersByTimeAsync(SECOND_MILLISECONDS);
+        }
+
+        vi.useRealTimers();
+        silentServer.closeAllConnections();
+        const result = await run;
+        assert.ok(result.error instanceof UserFacingError);
+        assert.match(result.error.message, /indisponível/);
+        assert.ok(result.error.cause instanceof APIConnectionTimeoutError);
     });
 });
 

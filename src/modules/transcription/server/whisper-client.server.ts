@@ -23,6 +23,12 @@ const CHUNK_REQUEST_TIMEOUT_MILLISECONDS =
 // already behind. One retry still gets past a connection blip or a restart; a chunk that keeps
 // timing out now fails after two attempts, about 6 minutes, instead of three (about 9).
 const CHUNK_REQUEST_MAX_RETRIES = 1;
+// The first download of the model takes a few minutes; one still running after five is stuck.
+// The SDK default (600s, retried twice) held the video for half an hour before saying so. One
+// retry still gets past a connection blip or a restart of speaches.
+const MODEL_REQUEST_TIMEOUT_SECONDS = 300;
+const MODEL_REQUEST_TIMEOUT_MILLISECONDS = MODEL_REQUEST_TIMEOUT_SECONDS * MILLISECONDS_PER_SECOND;
+const MODEL_REQUEST_MAX_RETRIES = 1;
 
 const TRANSCRIPTION_UNAVAILABLE_MESSAGE =
     "A transcrição está indisponível agora. Tente de novo em alguns minutos.";
@@ -93,7 +99,11 @@ export async function ensureWhisperModel(signal: AbortSignal): Promise<void> {
     // A speaches-only route, so it goes through the SDK's generic POST (same retries and errors).
     // The first download can take minutes, so cancelling the video must stop the wait.
     try {
-        await client.post(`/models/${environment.WHISPER_MODEL}`, { signal });
+        await client.post(`/models/${environment.WHISPER_MODEL}`, {
+            signal,
+            timeout: MODEL_REQUEST_TIMEOUT_MILLISECONDS,
+            maxRetries: MODEL_REQUEST_MAX_RETRIES,
+        });
     } catch (error) {
         throw toUserFacingError(error);
     }
