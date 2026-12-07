@@ -1,6 +1,6 @@
 {
-  "id": "68f19dd9-f525-49db-98ae-49fa09ec99a8",
-  "prevId": "95a05c88-fde9-4734-b38b-b02f0ee2e7c8",
+  "id": "95a05c88-fde9-4734-b38b-b02f0ee2e7c8",
+  "prevId": "cd78c068-0bc1-4e32-ae6c-9920f8a81e0b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -125,98 +125,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.editor_milestones": {
-      "name": "editor_milestones",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuidv7()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "milestone": {
-          "name": "milestone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "handoff_wait_ms": {
-          "name": "handoff_wait_ms",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "queue_wait_ms": {
-          "name": "queue_wait_ms",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "render_duration_ms": {
-          "name": "render_duration_ms",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "editor_milestones_user_id_user_id_fk": {
-          "name": "editor_milestones_user_id_user_id_fk",
-          "tableFrom": "editor_milestones",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "editor_milestones_user_milestone_unique": {
-          "name": "editor_milestones_user_milestone_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "milestone"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "editor_milestones_known": {
-          "name": "editor_milestones_known",
-          "value": "\"editor_milestones\".\"milestone\" in ('claude_connected', 'first_upload', 'first_ready', 'first_download')"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.jwks": {
@@ -1620,13 +1528,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "editor_tracking_started_at": {
-          "name": "editor_tracking_started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "now()"
         },
         "created_at": {
           "name": "created_at",
@@ -3294,18 +3195,6 @@
           "notNull": true,
           "default": "'collecting'"
         },
-        "request_prepared_at": {
-          "name": "request_prepared_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "claude_received_at": {
-          "name": "claude_received_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3454,12 +3343,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "error_message": {
-          "name": "error_message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "render_attempt": {
           "name": "render_attempt",
           "type": "integer",
@@ -3467,16 +3350,9 @@
           "notNull": true,
           "default": 1
         },
-        "render_queued_at": {
-          "name": "render_queued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "now()"
-        },
-        "render_started_at": {
-          "name": "render_started_at",
-          "type": "timestamp with time zone",
+        "error_message": {
+          "name": "error_message",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -3597,10 +3473,6 @@
           "name": "edits_status_known",
           "value": "\"edits\".\"status\" in ('queued', 'rendering', 'done', 'failed')"
         },
-        "edits_render_attempt_positive": {
-          "name": "edits_render_attempt_positive",
-          "value": "\"edits\".\"render_attempt\" >= 1"
-        },
         "edits_format_known": {
           "name": "edits_format_known",
           "value": "\"edits\".\"format\" in ('split-screen', 'this-or-that', 'generic', 'hacking', 'ranking', 'dynamic-captions', 'yap')"
@@ -3612,6 +3484,10 @@
         "edits_done_has_output": {
           "name": "edits_done_has_output",
           "value": "\"edits\".\"status\" <> 'done' or \"edits\".\"output_path\" is not null"
+        },
+        "edits_render_attempt_positive": {
+          "name": "edits_render_attempt_positive",
+          "value": "\"edits\".\"render_attempt\" >= 1"
         }
       },
       "isRLSEnabled": false

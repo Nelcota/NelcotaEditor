@@ -1,5 +1,5 @@
 {
-  "id": "95a05c88-fde9-4734-b38b-b02f0ee2e7c8",
+  "id": "cd78c068-0bc1-4e32-ae6c-9920f8a81e0b",
   "prevId": "d724f179-28cb-4a9b-8462-cfece99d06b8",
   "version": "7",
   "dialect": "postgresql",
@@ -2968,7 +2968,7 @@
       "checkConstraints": {
         "edit_format_assets_format_known": {
           "name": "edit_format_assets_format_known",
-          "value": "\"edit_format_assets\".\"format\" in ('split-screen', 'this-or-that', 'generic', 'hacking', 'ranking', 'dynamic-captions', 'yap')"
+          "value": "\"edit_format_assets\".\"format\" in ('split-screen', 'this-or-that', 'generic', 'hacking', 'ranking')"
         },
         "edit_format_assets_kind_known": {
           "name": "edit_format_assets_kind_known",
@@ -3268,7 +3268,7 @@
         },
         "edit_sessions_format_known": {
           "name": "edit_sessions_format_known",
-          "value": "\"edit_sessions\".\"format\" in ('split-screen', 'this-or-that', 'generic', 'hacking', 'ranking', 'dynamic-captions', 'yap')"
+          "value": "\"edit_sessions\".\"format\" in ('split-screen', 'this-or-that', 'generic', 'hacking', 'ranking')"
         },
         "edit_sessions_number_positive": {
           "name": "edit_sessions_number_positive",
@@ -3342,6 +3342,13 @@
           "type": "bigint",
           "primaryKey": false,
           "notNull": false
+        },
+        "render_attempt": {
+          "name": "render_attempt",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         },
         "error_message": {
           "name": "error_message",
@@ -3466,9 +3473,13 @@
           "name": "edits_status_known",
           "value": "\"edits\".\"status\" in ('queued', 'rendering', 'done', 'failed')"
         },
+        "edits_render_attempt_positive": {
+          "name": "edits_render_attempt_positive",
+          "value": "\"edits\".\"render_attempt\" >= 1"
+        },
         "edits_format_known": {
           "name": "edits_format_known",
-          "value": "\"edits\".\"format\" in ('split-screen', 'this-or-that', 'generic', 'hacking', 'ranking', 'dynamic-captions', 'yap')"
+          "value": "\"edits\".\"format\" in ('split-screen', 'this-or-that', 'generic', 'hacking', 'ranking')"
         },
         "edits_title_length": {
           "name": "edits_title_length",
