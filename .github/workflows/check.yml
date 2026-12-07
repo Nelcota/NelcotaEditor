@@ -23,7 +23,7 @@ concurrency:
 jobs:
     check:
         runs-on: ubuntu-latest
-        timeout-minutes: 10
+        timeout-minutes: 15
         steps:
             - uses: actions/checkout@v4
             - uses: oven-sh/setup-bun@v2
@@ -37,6 +37,21 @@ jobs:
               env:
                   DATABASE_URL: postgres://ci:ci@localhost:5432/ci
               run: bunx drizzle-kit check
+            - name: Production build
+              run: bun run build
+
+    # The deploy builds these images on the server; a broken Dockerfile should fail here instead.
+    images:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v4
+            - name: Build the migrate image
+              run: docker build --file Dockerfile --target migrate .
+            - name: Build the web image
+              run: docker build --file Dockerfile --target web .
+            - name: Build the worker image
+              run: docker build --file Dockerfile.worker .
 
     database-and-browser:
         runs-on: ubuntu-latest
@@ -101,7 +116,7 @@ jobs:
               run: bun run test:e2e
 
     deploy:
-        needs: [check, database-and-browser]
+        needs: [check, images, database-and-browser]
         if: >-
             (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
             (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/editoroculto')
