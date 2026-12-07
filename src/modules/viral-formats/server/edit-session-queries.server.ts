@@ -37,7 +37,12 @@ import {
     listFormatAssets,
     listQueuedFormatAssets,
 } from "#/modules/viral-formats/server/edit-format-assets.server";
-import { listSessionEdits } from "#/modules/viral-formats/server/edit-queries.server";
+import type { EditHistory } from "#/modules/viral-formats/model/edit-history";
+import {
+    listBatchEdits,
+    listSessionEdits,
+    listUserLooseEdits,
+} from "#/modules/viral-formats/server/edit-queries.server";
 import { toEditSessionStage } from "#/modules/viral-formats/model/edit-session-stage";
 import type { EditStatus } from "#/modules/viral-formats/model/edit-status";
 import {
@@ -176,6 +181,36 @@ export async function listUserEditWorkspaces(userId: string): Promise<Array<Edit
         title: toFormatName(row.format),
         stage: toSummary(row, progress.get(row.id) ?? []).stage,
     }));
+}
+
+/** Minhas edições: the person's latest batches with their edits, and the edits with no batch. */
+export async function listUserEditHistory(userId: string): Promise<EditHistory> {
+    const rows = await db
+        .select({
+            ...SESSION_COLUMNS,
+            workspaceId: sql<string>`first_value(${editSessions.id}) over (
+                partition by ${editSessions.format} order by ${editSessions.number}
+            )`,
+        })
+        .from(editSessions)
+        .where(eq(editSessions.userId, userId))
+        .orderBy(desc(editSessions.createdAt))
+        .limit(MAX_LISTED_SESSIONS);
+    const sessionIds = rows.map((row) => row.id);
+    const [progress, batchEdits, looseEdits] = await Promise.all([
+        listVideoProgress(sessionIds),
+        listBatchEdits(userId, sessionIds),
+        listUserLooseEdits(userId),
+    ]);
+
+    return {
+        batches: rows.map((row) => ({
+            ...toSummary(row, progress.get(row.id) ?? []),
+            workspaceId: row.workspaceId,
+            edits: batchEdits.get(row.id) ?? [],
+        })),
+        looseEdits,
+    };
 }
 
 /** Another person's batch and a missing one answer the same: null. */
