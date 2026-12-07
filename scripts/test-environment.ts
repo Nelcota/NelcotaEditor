@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { parse } from "dotenv";
 
 export const TEST_ENV_FILE = ".env.test";
-const TEST_DATABASE_SUFFIX = "/nelcota_test";
+export const TEST_DATABASE_SUFFIX = "/nelcota_test";
 
 /** Tests must stop before a missing test environment can fall back to the development database. */
 export function assertTestDatabase(): void {

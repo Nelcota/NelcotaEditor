@@ -31,6 +31,7 @@ import { Route as AppLessonsRouteImport } from './routes/_app/lessons'
 import { Route as AppMoreRouteImport } from './routes/_app/more'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppPreferencesRouteImport } from './routes/_app/preferences'
+import { Route as AppSupportRouteRouteImport } from './routes/_app/support/route'
 import { Route as AppUsageRouteImport } from './routes/_app/usage'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as CTokenRouteImport } from './routes/c.$token'
@@ -174,6 +175,11 @@ const AppPreferencesRoute = AppPreferencesRouteImport.update({
   path: '/preferences',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSupportRouteRoute = AppSupportRouteRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUsageRoute = AppUsageRouteImport.update({
   id: '/usage',
   path: '/usage',
@@ -230,19 +236,19 @@ const AppEditsSessionIdRoute = AppEditsSessionIdRouteImport.update({
   getParentRoute: () => AppRoute,
 } as any)
 const AppSupportIndexRoute = AppSupportIndexRouteImport.update({
-  id: '/support/',
-  path: '/support/',
-  getParentRoute: () => AppRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSupportRouteRoute,
 } as any)
 const AppSupportTicketIdRoute = AppSupportTicketIdRouteImport.update({
-  id: '/support/$ticketId',
-  path: '/support/$ticketId',
-  getParentRoute: () => AppRoute,
+  id: '/$ticketId',
+  path: '/$ticketId',
+  getParentRoute: () => AppSupportRouteRoute,
 } as any)
 const AppSupportNewRoute = AppSupportNewRouteImport.update({
-  id: '/support/new',
-  path: '/support/new',
-  getParentRoute: () => AppRoute,
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppSupportRouteRoute,
 } as any)
 const AppVideosIndexRoute = AppVideosIndexRouteImport.update({
   id: '/videos/',
@@ -353,6 +359,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/support': typeof AppSupportRouteRouteWithChildren
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/$': typeof AppSplatRoute
   '/account': typeof AppAccountRoute
@@ -464,6 +471,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/_app/support': typeof AppSupportRouteRouteWithChildren
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/_app/$': typeof AppSplatRoute
   '/_app/account': typeof AppAccountRoute
@@ -523,6 +531,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/sign-up'
+    | '/support'
     | '/.well-known/$'
     | '/$'
     | '/account'
@@ -633,6 +642,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/sign-up'
+    | '/_app/support'
     | '/.well-known/$'
     | '/_app/$'
     | '/_app/account'
@@ -867,6 +877,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPreferencesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/support': {
+      id: '/_app/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AppSupportRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/usage': {
       id: '/_app/usage'
       path: '/usage'
@@ -946,24 +963,24 @@ declare module '@tanstack/react-router' {
     }
     '/_app/support/': {
       id: '/_app/support/'
-      path: '/support'
+      path: '/'
       fullPath: '/support/'
       preLoaderRoute: typeof AppSupportIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppSupportRouteRoute
     }
     '/_app/support/$ticketId': {
       id: '/_app/support/$ticketId'
-      path: '/support/$ticketId'
+      path: '/$ticketId'
       fullPath: '/support/$ticketId'
       preLoaderRoute: typeof AppSupportTicketIdRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppSupportRouteRoute
     }
     '/_app/support/new': {
       id: '/_app/support/new'
-      path: '/support/new'
+      path: '/new'
       fullPath: '/support/new'
       preLoaderRoute: typeof AppSupportNewRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppSupportRouteRoute
     }
     '/_app/videos/': {
       id: '/_app/videos/'
@@ -1101,6 +1118,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppSupportRouteRouteChildren {
+  AppSupportTicketIdRoute: typeof AppSupportTicketIdRoute
+  AppSupportNewRoute: typeof AppSupportNewRoute
+  AppSupportIndexRoute: typeof AppSupportIndexRoute
+}
+
+const AppSupportRouteRouteChildren: AppSupportRouteRouteChildren = {
+  AppSupportTicketIdRoute: AppSupportTicketIdRoute,
+  AppSupportNewRoute: AppSupportNewRoute,
+  AppSupportIndexRoute: AppSupportIndexRoute,
+}
+
+const AppSupportRouteRouteWithChildren = AppSupportRouteRoute._addFileChildren(
+  AppSupportRouteRouteChildren,
+)
+
 interface AppAdminSupportRouteChildren {
   AppAdminSupportTicketIdRoute: typeof AppAdminSupportTicketIdRoute
   AppAdminSupportIndexRoute: typeof AppAdminSupportIndexRoute
@@ -1138,6 +1171,7 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppSupportRouteRoute: typeof AppSupportRouteRouteWithChildren
   AppSplatRoute: typeof AppSplatRoute
   AppAccountRoute: typeof AppAccountRoute
   AppAdminRoute: typeof AppAdminRouteWithChildren
@@ -1153,15 +1187,13 @@ interface AppRouteChildren {
   AppUsageRoute: typeof AppUsageRoute
   AppIndexRoute: typeof AppIndexRoute
   AppEditsSessionIdRoute: typeof AppEditsSessionIdRoute
-  AppSupportTicketIdRoute: typeof AppSupportTicketIdRoute
-  AppSupportNewRoute: typeof AppSupportNewRoute
   AppVideosVideoIdRoute: typeof AppVideosVideoIdRoute
   AppEditsIndexRoute: typeof AppEditsIndexRoute
-  AppSupportIndexRoute: typeof AppSupportIndexRoute
   AppVideosIndexRoute: typeof AppVideosIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppSupportRouteRoute: AppSupportRouteRouteWithChildren,
   AppSplatRoute: AppSplatRoute,
   AppAccountRoute: AppAccountRoute,
   AppAdminRoute: AppAdminRouteWithChildren,
@@ -1177,11 +1209,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppUsageRoute: AppUsageRoute,
   AppIndexRoute: AppIndexRoute,
   AppEditsSessionIdRoute: AppEditsSessionIdRoute,
-  AppSupportTicketIdRoute: AppSupportTicketIdRoute,
-  AppSupportNewRoute: AppSupportNewRoute,
   AppVideosVideoIdRoute: AppVideosVideoIdRoute,
   AppEditsIndexRoute: AppEditsIndexRoute,
-  AppSupportIndexRoute: AppSupportIndexRoute,
   AppVideosIndexRoute: AppVideosIndexRoute,
 }
 

@@ -33,7 +33,7 @@ import {
     appendTicketMessage,
     listTicketMessages,
 } from "#/modules/support/server/ticket-messages.server";
-import { supportTickets } from "#/modules/support/support.schema";
+import { supportMessages, supportTickets } from "#/modules/support/support.schema";
 import { findOwnedVideoOrNull } from "#/modules/video-records/server/find-owned-video.server";
 import { videos } from "#/modules/video-records/video-records.schema";
 import { toContainsPattern } from "#/shared/server/like-pattern.server";
@@ -159,6 +159,22 @@ function toTicketSearchCondition(query: string): SQL | undefined {
     return or(subjectMatch, eq(supportTickets.number, Number(digits)));
 }
 
+/** Enough of the last message for one line in the list; the conversation shows it all. */
+const LAST_MESSAGE_PREVIEW_LENGTH = 160;
+
+const lastMessage = db
+    .select({
+        authorKind: supportMessages.authorKind,
+        preview: sql<string>`left(${supportMessages.body}, ${LAST_MESSAGE_PREVIEW_LENGTH})`.as(
+            "preview",
+        ),
+    })
+    .from(supportMessages)
+    .where(eq(supportMessages.ticketId, supportTickets.id))
+    .orderBy(desc(supportMessages.createdAt), desc(supportMessages.id))
+    .limit(1)
+    .as("last_message");
+
 export async function listCustomerTickets(
     userId: string,
     request: MyTicketListRequest,
@@ -174,10 +190,13 @@ export async function listCustomerTickets(
             status: supportTickets.status,
             hasUnreadReply: supportTickets.hasUnreadReply,
             lastMessageAt: ticketActivityTime,
+            lastMessageAuthorKind: lastMessage.authorKind,
+            lastMessagePreview: lastMessage.preview,
             videoTitle: videos.title,
         })
         .from(supportTickets)
         .leftJoin(videos, eq(videos.id, supportTickets.videoId))
+        .leftJoinLateral(lastMessage, sql`true`)
         .where(
             and(
                 eq(supportTickets.userId, userId),

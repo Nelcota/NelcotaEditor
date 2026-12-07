@@ -72,12 +72,13 @@ function UploadFileLink(): ReactNode {
     );
 }
 
-const CARD_CLASS = "grid gap-5 rounded-2xl border border-card-border bg-card p-5 sm:p-6";
+// The dialog around it is the container, so the form draws no card of its own.
+const MAKER_CLASS = "grid gap-5";
 
 /** In place of the card while links are paused: the full form still takes a file. */
 function PausedLinkNotice(): ReactNode {
     return (
-        <div className={CARD_CLASS}>
+        <div className={MAKER_CLASS}>
             <p className="text-muted-foreground">{FEATURE_TURNED_OFF_MESSAGES["youtube-links"]}</p>
             <div>
                 <UploadFileLink />
@@ -173,7 +174,7 @@ function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode
     };
 
     return (
-        <form noValidate onSubmit={submit} className={CARD_CLASS}>
+        <form noValidate onSubmit={submit} className={MAKER_CLASS}>
             <LinkField
                 id={problemId}
                 inputRef={linkRef}
@@ -217,7 +218,7 @@ function ClipMakerWithPreferences(): ReactNode {
 
     if (preferencesQuery.isError === true) {
         return (
-            <p role="alert" className={`${CARD_CLASS} text-destructive`}>
+            <p role="alert" className={`${MAKER_CLASS} text-destructive`}>
                 {PREFERENCES_FAILED_MESSAGE}
             </p>
         );

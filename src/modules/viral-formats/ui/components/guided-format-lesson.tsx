@@ -95,7 +95,7 @@ export function GuidedFormatLesson({
                 <h3 className="text-meta font-semibold text-muted-foreground">
                     Exemplo do formato
                 </h3>
-                <FormatPreview format={format} layout="lesson" />
+                <FormatPreview format={format} />
             </div>
         </article>
     );

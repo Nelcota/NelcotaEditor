@@ -304,8 +304,14 @@ async function chooseEditFormat(page: Page, format: string): Promise<void> {
     }
 
     await openPage(page, "/formats");
-    await page.getByRole("button", { name: format, exact: true }).click();
-    await page.getByRole("button", { name: "Escolher formato" }).click();
+    await page
+        .getByRole("navigation", { name: "Formatos" })
+        .getByRole("link", { name: format, exact: true })
+        .click();
+    await page
+        .getByRole("region", { name: format })
+        .getByRole("button", { name: "Escolher formato" })
+        .click();
 }
 
 async function openLessonWorkspace(page: Page, format: string): Promise<void> {
