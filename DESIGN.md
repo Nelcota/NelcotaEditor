@@ -18,7 +18,9 @@ available through the theme toggle.
   its step). The card leads with its claude.ai link, or with the welcome lesson, and "Já fiz este
   passo" moves on to the next open step. Once all are done, Nel and "Escolher um formato" take the
   card's place. A line below links to the formats and to Cortes for people already set up.
-- **Meus cortes** opens on the clip library (search, order, grid or table). "Gerar cortes" in the
+- **Meus cortes** opens on the clip library: search, then Maiores notas (the three best scores,
+  large and playing in place), then the other clips as short lines by calendar week (Esta semana,
+  Semana passada, Antes), where Assistir opens the clip in the line. "Gerar cortes" in the
   header opens the box to paste a YouTube link in a dialog (it starts the video with the saved
   preferences; Enviar arquivo opens the full form). Videos still at work sit above the clips as
   rows with their stage and progress.
@@ -413,3 +415,4 @@ Boards: `design/console/index.html`, `design/painel/4.0-painel.html`, `design/st
 | 2026-12-07 | Suporte becomes an inbox: the conversations on the left (search, the last message's first line, number, area icon and date, a dot for a new answer) and the open conversation, or Nova conversa, on the right in one bordered frame. A narrow panel shows one side at a time, chosen by the URL, with "Suas conversas" to go back. The page title is "Suporte" with Nova conversa in the header; the area doors move into Nova conversa | The owner picked "Caixa de entrada" from three prototypes: people go back and forth between conversations, so reading and answering stays on one page |
 | 2026-12-07 | Aulas shows one recording step at a time with progress, Voltar and Próximo passo, and the formats as pills above the lesson; Usar formato waits for the last step | The owner picked "Passo a passo" from three directions (step by step, single page, recording mode) |
 | 2026-12-07 | Entrar and Criar conta become one centered card under a row of format covers, titled "Entrar no Editor Oculto" and "Criar conta no Editor Oculto"; the other entry screens share the card | The owner picked "Fileira de formatos" from five centered directions: the product shows on the way in without moving the form off center |
+| 2026-12-07 | Meus cortes becomes Destaques: Maiores notas shows the three best-scored clips that match the search (from all clips, not only the loaded page) large with their reason and actions; the rest follow newest first as one line each, grouped by calendar week in São Paulo time, with Assistir opening the player in place. The order and grid or table choices leave the page | The owner picked "Destaques" from three directions (by video, player, highlights) |
