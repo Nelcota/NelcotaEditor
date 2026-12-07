@@ -261,14 +261,14 @@ export function CaptionList(props: CaptionListProps): ReactNode {
                 onTouchMove={() => setIsFollowing(false)}
                 className={cn(
                     "min-h-0 flex-1 overflow-y-auto p-2",
-                    isLocked === true && "pointer-events-none opacity-50",
+                    isLocked === true && "opacity-50",
                 )}
             >
                 {cues.length === 0 && <NoSpeech />}
                 {cues.map((cue, index) => {
                     const key = `${cue.startSeconds}-${index}`;
 
-                    if (index === openIndex) {
+                    if (index === openIndex && isLocked === false) {
                         return (
                             <div key={key} data-cue-index={index}>
                                 <CueEditor
@@ -293,6 +293,7 @@ export function CaptionList(props: CaptionListProps): ReactNode {
                             key={key}
                             type="button"
                             data-cue-index={index}
+                            disabled={isLocked}
                             onClick={() => {
                                 onOpen(index);
                                 onSeek(cue.startSeconds);
