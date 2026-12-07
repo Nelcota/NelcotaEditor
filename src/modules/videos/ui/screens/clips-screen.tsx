@@ -1,8 +1,10 @@
+import ScissorsIcon from "~icons/lucide/scissors";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { ClipLibrary } from "#/modules/videos/ui/components/clip-library";
-import { RecentVideos } from "#/modules/videos/ui/components/recent-videos";
-import { ClipMaker } from "#/modules/videos/ui/components/clip-maker";
+import { ClipsInProgress } from "#/modules/videos/ui/components/clips-in-progress";
+import { MakeClipsDialog } from "#/modules/videos/ui/components/make-clips-dialog";
 import {
     ClipsLoadError,
     ClipsLoading,
@@ -16,6 +18,7 @@ import { toClipsSearch } from "#/modules/videos/model/clips-search";
 import type { ClipsSearch } from "#/modules/videos/model/clips-search";
 import { libraryClipsQueryOptions } from "#/modules/videos/model/library-queries";
 import { useSearchDraft } from "#/modules/videos/ui/hooks/use-search-draft";
+import { Button } from "#/shared/ui/button";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 
 interface ClipsScreenProps {
@@ -23,7 +26,11 @@ interface ClipsScreenProps {
     onSearchChange: (search: ClipsSearch) => Promise<void>;
 }
 
-function ClipsContent({ search, onSearchChange }: ClipsScreenProps): ReactNode {
+interface ClipsContentProps extends ClipsScreenProps {
+    onMakeClips: () => void;
+}
+
+function ClipsContent({ search, onSearchChange, onMakeClips }: ClipsContentProps): ReactNode {
     const track = useTrackPromise();
     const query = search.q ?? "";
     const order = search.order ?? DEFAULT_CLIP_ORDER;
@@ -51,7 +58,7 @@ function ClipsContent({ search, onSearchChange }: ClipsScreenProps): ReactNode {
     }
 
     if (firstPage.totalCount === 0 && query.length === 0) {
-        return <NoClipsYet />;
+        return <NoClipsYet onMakeClips={onMakeClips} />;
     }
 
     return (
@@ -81,32 +88,34 @@ function ClipsContent({ search, onSearchChange }: ClipsScreenProps): ReactNode {
     );
 }
 
-/** Meus cortes: make clips from a link on top, the last videos, then every clip ready so far. */
-export function ClipsScreen(props: ClipsScreenProps) {
+/** Meus cortes: the clips fill the page; making new ones opens on demand. */
+export function ClipsScreen(props: ClipsScreenProps): ReactNode {
+    const [isMakerOpen, setIsMakerOpen] = useState(false);
+    const openMaker = (): void => setIsMakerOpen(true);
+
     return (
-        <div className="grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10">
-            <div className="grid gap-6">
-                <header className="grid max-w-2xl gap-2">
+        <div className="grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
+            <header className="flex flex-wrap items-end justify-between gap-4">
+                <div className="grid gap-2">
                     <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
                         Cortes
                     </p>
                     <h1 className="text-title font-extrabold tracking-[-0.02em] sm:text-4xl">
-                        Cole um link. O Editor corta.
+                        Meus cortes
                     </h1>
-                    <p className="max-w-xl text-pretty text-muted-foreground">
-                        Transforme um vídeo longo em vários cortes verticais com legenda, prontos
-                        para postar.
-                    </p>
-                </header>
-                <ClipMaker />
-            </div>
-            <RecentVideos />
-            <section aria-labelledby="my-clips-title" className="grid gap-4">
-                <h2 id="my-clips-title" className="text-lg font-bold">
-                    Seus cortes
-                </h2>
-                <ClipsContent search={props.search} onSearchChange={props.onSearchChange} />
-            </section>
+                </div>
+                <Button size="lg" className="font-bold" onClick={openMaker}>
+                    <ScissorsIcon aria-hidden="true" />
+                    Gerar cortes
+                </Button>
+            </header>
+            <ClipsInProgress />
+            <ClipsContent
+                search={props.search}
+                onSearchChange={props.onSearchChange}
+                onMakeClips={openMaker}
+            />
+            <MakeClipsDialog isOpen={isMakerOpen} onOpenChange={setIsMakerOpen} />
         </div>
     );
 }
