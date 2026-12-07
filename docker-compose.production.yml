@@ -48,6 +48,11 @@ services:
             APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?}
             WORKER_DATABASE_USER: nelcota_worker
             WORKER_DATABASE_PASSWORD: ${WORKER_DATABASE_PASSWORD:?}
+        # Runs as the image's `bun` user and only talks to Postgres; it needs no capability.
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
         depends_on:
             postgres:
                 condition: service_healthy
@@ -87,6 +92,11 @@ services:
             STORAGE_QUOTA_GIGABYTES: ${STORAGE_QUOTA_GIGABYTES:-20}
         expose:
             - "3000"
+        # Runs as the image's `bun` user on port 3000, above the range that needs a capability.
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
         # The slim Bun image has no curl or wget; Bun's fetch exits non-zero on a 503 or no answer.
         # /health queries through the same database pool as the app, so a busy pool can make it
         # slow or fail for a moment. Once the container is unhealthy, Traefik stops routing to it and
