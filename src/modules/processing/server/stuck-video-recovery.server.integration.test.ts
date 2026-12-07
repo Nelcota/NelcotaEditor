@@ -4,8 +4,12 @@ import { afterAll, describe, test } from "vitest";
 import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { countFailedRunJobs } from "#/modules/processing/server/count-failed-run-jobs.server";
+import { MAX_VIDEOS_PER_RECOVERY } from "#/modules/processing/server/find-videos-without-job.server";
 import type { VideoWithoutJob } from "#/modules/processing/server/find-videos-without-job.server";
-import { resumeStuckVideos } from "#/modules/processing/server/stuck-video-recovery.server";
+import {
+    findInterruptedVideos,
+    resumeStuckVideos,
+} from "#/modules/processing/server/stuck-video-recovery.server";
 import {
     PROCESS_VIDEO_QUEUE,
     ensureProcessVideoQueue,
@@ -82,17 +86,17 @@ async function readVideo(videoId: string): Promise<Video> {
     return video;
 }
 
-describe("resumeStuckVideos", () => {
-    afterAll(async () => {
-        await db.delete(videos).where(inArray(videos.id, createdVideoIds));
-        await db.execute(
-            sql`delete from pgboss.job where name = ${PROCESS_VIDEO_QUEUE} and singleton_key in (${sql.join(createdVideoIds, sql`, `)})`,
-        );
-        const jobQueue = await getJobQueue();
-        await jobQueue.stop({ graceful: false });
-        await db.$client.end();
-    });
+afterAll(async () => {
+    await db.delete(videos).where(inArray(videos.id, createdVideoIds));
+    await db.execute(
+        sql`delete from pgboss.job where name = ${PROCESS_VIDEO_QUEUE} and singleton_key in (${sql.join(createdVideoIds, sql`, `)})`,
+    );
+    const jobQueue = await getJobQueue();
+    await jobQueue.stop({ graceful: false });
+    await db.$client.end();
+});
 
+describe("resumeStuckVideos", () => {
     test("fails a video whose run already lost three jobs", async () => {
         const video = await insertStuckVideo();
         await insertFailedJobs(video.id, 3, new Date());
@@ -152,5 +156,34 @@ describe("resumeStuckVideos", () => {
 
         assert.equal((await readVideo(video.id)).status, "transcribing");
         assert.equal(await countQueuedJobs(video.id), 1);
+    });
+});
+
+describe("findInterruptedVideos", () => {
+    test("takes no more interrupted videos at a start than one periodic recovery", async () => {
+        const userId = await createTestUser();
+        // Older than any other test's video, so these come first and fill the whole batch.
+        const longAgo = new Date(Date.now() - 365 * ONE_DAY_IN_MILLISECONDS);
+        const interruptedVideos = Array.from({ length: MAX_VIDEOS_PER_RECOVERY + 1 }, () => {
+            const videoId = randomUUID();
+            createdVideoIds.push(videoId);
+
+            return {
+                id: videoId,
+                userId,
+                title: "Test video",
+                source: "upload" as const,
+                requestedClipCount: REQUESTED_CLIP_COUNT,
+                status: "transcribing" as const,
+                processingStartedAt: longAgo,
+                createdAt: longAgo,
+                updatedAt: longAgo,
+            };
+        });
+        await db.insert(videos).values(interruptedVideos);
+
+        const found = await findInterruptedVideos();
+
+        assert.equal(found.length, MAX_VIDEOS_PER_RECOVERY);
     });
 });
