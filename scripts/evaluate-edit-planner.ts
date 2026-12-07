@@ -23,6 +23,10 @@ const DEEPSEEK_BASE_URL = "https://api.deepseek.com";
 const REQUEST_TIMEOUT_MILLISECONDS = 180_000;
 const MAX_ATTEMPTS = 2;
 const TOKENS_PER_MILLION = 1_000_000;
+/** DeepSeek's documented max_tokens ceiling for deepseek-flash and deepseek-v4-pro (384K). */
+const MAX_OUTPUT_TOKENS = 393_216;
+const TRUNCATED_FINISH_REASON = "length";
+const TRUNCATED_REJECTION = "The answer was cut off at the output token limit.";
 const COUNTED_LISTS = ["comparisons", "highlights", "items", "keywords"] as const;
 
 const argumentsSchema = z.object({
@@ -72,6 +76,9 @@ interface SampleResult {
     isValid: boolean;
     attempts: number;
     rejection: string | null;
+    /** DeepSeek's finish_reason for the last answer; "length" means it was cut off. */
+    finishReason: string | null;
+    isTruncated: boolean;
     costDollars: number;
     generated: PlanSummary | null;
     reference: PlanSummary | null;
@@ -81,6 +88,7 @@ interface SampleResult {
 interface Attempt {
     content: string;
     costDollars: number;
+    finishReason: string | null;
 }
 
 class EvaluationSetupError extends Error {
@@ -168,8 +176,11 @@ async function requestPlan(
     const completion = await client.chat.completions.create({
         model: run.model,
         response_format: { type: "json_object" },
+        // DeepSeek documents max_tokens, not the max_completion_tokens that replaced it at OpenAI.
+        max_tokens: MAX_OUTPUT_TOKENS,
         messages,
     });
+    const choice = completion.choices[0];
     const usage = completion.usage;
     const inputTokens = usage?.prompt_tokens ?? 0;
     const outputTokens = usage?.completion_tokens ?? 0;
@@ -177,7 +188,11 @@ async function requestPlan(
         (inputTokens * run.arguments.inputPrice + outputTokens * run.arguments.outputPrice) /
         TOKENS_PER_MILLION;
 
-    return { content: completion.choices[0]?.message.content ?? "", costDollars };
+    return {
+        content: choice?.message.content ?? "",
+        costDollars,
+        finishReason: choice?.finish_reason ?? null,
+    };
 }
 
 async function evaluateSample(
@@ -194,15 +209,23 @@ async function evaluateSample(
     let attempts = 0;
     let rejection: string | null = "No attempt was made.";
     let content = "";
+    let finishReason: string | null = null;
 
     while (attempts < MAX_ATTEMPTS && rejection !== null) {
         const attempt = await requestPlan(client, messages, run);
         attempts += 1;
         costDollars += attempt.costDollars;
         content = attempt.content;
+        finishReason = attempt.finishReason;
         rejection = findPlanRejection(sample, content);
 
         if (rejection === null) {
+            break;
+        }
+
+        // A cut-off answer cannot be corrected: the retry would hit the same limit.
+        if (finishReason === TRUNCATED_FINISH_REASON) {
+            rejection = TRUNCATED_REJECTION;
             break;
         }
 
@@ -222,6 +245,8 @@ async function evaluateSample(
         isValid: rejection === null,
         attempts,
         rejection,
+        finishReason,
+        isTruncated: finishReason === TRUNCATED_FINISH_REASON,
         costDollars,
         generated: summarizePlan(generatedPlan),
         reference: summarizePlan(sample.referencePlan),
