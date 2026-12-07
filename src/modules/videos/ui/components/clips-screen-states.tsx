@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import RotateCwIcon from "~icons/lucide/rotate-cw";
+import ScissorsIcon from "~icons/lucide/scissors";
 import { CLIP_GRID_CLASS } from "#/modules/videos/ui/components/clip-library";
 import type { ClipViewMode } from "#/modules/videos/model/clip-view-mode";
 import { StageCrewMascot } from "#/modules/videos/ui/components/stage-crew-mascot";
@@ -116,12 +117,18 @@ export function ClipsLoadError({ errorCount, onRetry }: ClipsLoadErrorProps): Re
     );
 }
 
-export function NoClipsYet() {
+export function NoClipsYet({ onMakeClips }: { onMakeClips: () => void }): ReactNode {
     return (
         <EmptyState
             art={<StageCrewMascot status="rendering" className="size-14" />}
             title="Nenhum corte pronto ainda"
-            description="Cole um link acima. Os cortes aparecem aqui assim que ficam prontos."
+            description="Gere cortes de um vídeo longo. Eles aparecem aqui assim que ficam prontos."
+            action={
+                <Button className="font-bold" onClick={onMakeClips}>
+                    <ScissorsIcon aria-hidden="true" />
+                    Gerar cortes
+                </Button>
+            }
         />
     );
 }
