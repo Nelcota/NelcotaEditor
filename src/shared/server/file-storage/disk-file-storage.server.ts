@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, open, rename, rm } from "node:fs/promises";
+import { link, mkdir, open, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { measureFileBytes } from "#/shared/server/directory-size.server";
@@ -13,25 +14,58 @@ import { resolveStoragePath } from "#/shared/server/storage.server";
 
 const PARTIAL_FILE_SUFFIX = ".partial";
 
+export class StoredFileExistsError extends Error {
+    constructor(key: string, options: ErrorOptions) {
+        super(`A file is already stored at ${key}`, options);
+        this.name = "StoredFileExistsError";
+    }
+}
+
+type PublishPartialFile = (partialPath: string, absolutePath: string) => Promise<void>;
+
+function replaceTarget(partialPath: string, absolutePath: string): Promise<void> {
+    return rename(partialPath, absolutePath);
+}
+
+function isAlreadyExistsError(error: unknown): boolean {
+    return error instanceof Error && "code" in error && error.code === "EEXIST";
+}
+
+/** A hard link fails when the target exists, so whoever finishes first keeps the file. */
+function createKeepingExistingTarget(key: string): PublishPartialFile {
+    return async (partialPath, absolutePath) => {
+        try {
+            await link(partialPath, absolutePath);
+        } catch (error) {
+            if (isAlreadyExistsError(error) === true) {
+                throw new StoredFileExistsError(key, { cause: error });
+            }
+
+            throw error;
+        }
+    };
+}
+
 /**
- * Writes to a partial file next to the target and renames it at the end, so a reader never sees
- * half a file and a failure leaves nothing behind.
+ * Writes to a partial file next to the target and publishes it at the end, so a reader never sees
+ * half a file and a failure leaves nothing behind. Each write has its own partial file, so two
+ * writes of the same key never mix their bytes.
  */
 async function writeAtomically(
     key: string,
     write: (partialPath: string) => Promise<void>,
+    publish: PublishPartialFile = replaceTarget,
 ): Promise<string> {
     const absolutePath = resolveStoragePath(key);
-    const partialPath = `${absolutePath}${PARTIAL_FILE_SUFFIX}`;
+    const partialPath = `${absolutePath}.${randomUUID()}${PARTIAL_FILE_SUFFIX}`;
 
     await mkdir(path.dirname(absolutePath), { recursive: true });
 
     try {
         await write(partialPath);
-        await rename(partialPath, absolutePath);
-    } catch (error) {
+        await publish(partialPath, absolutePath);
+    } finally {
         await rm(partialPath, { force: true });
-        throw error;
     }
 
     return absolutePath;
@@ -83,6 +117,28 @@ async function storeStream(key: string, stream: ReadableStream<Uint8Array>): Pro
     await writeAtomically(key, async (partialPath) => {
         writtenBytes = await writeStreamToFile(stream, partialPath);
     });
+
+    return writtenBytes;
+}
+
+/**
+ * Like storeStream, but refuses to replace a file already stored under the key, as the signed
+ * upload links of a remote store do: a slow second upload must never swap the file of one already
+ * confirmed. Throws StoredFileExistsError and keeps the existing file.
+ */
+export async function storeStreamKeepingExisting(
+    key: string,
+    stream: ReadableStream<Uint8Array>,
+): Promise<number> {
+    let writtenBytes = 0;
+
+    await writeAtomically(
+        key,
+        async (partialPath) => {
+            writtenBytes = await writeStreamToFile(stream, partialPath);
+        },
+        createKeepingExistingTarget(key),
+    );
 
     return writtenBytes;
 }

@@ -1,4 +1,7 @@
-import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
+import {
+    diskFileStorage,
+    storeStreamKeepingExisting,
+} from "#/shared/server/file-storage/disk-file-storage.server";
 
 export class UploadLargerThanDeclaredError extends Error {
     constructor(maxBytes: number) {
@@ -43,7 +46,11 @@ interface UploadTarget {
     maxBytes: number;
 }
 
-/** Saves the body as the reserved upload's file and returns its size. */
+/**
+ * Saves the body as the reserved upload's file on the disk, the one store that takes uploads
+ * through the app, and returns its size. A file already there is kept and StoredFileExistsError
+ * thrown: it may be the one a confirmation already measured.
+ */
 export async function storeVideoUpload(
     body: ReadableStream<Uint8Array>,
     target: UploadTarget,
@@ -54,11 +61,13 @@ export async function storeVideoUpload(
         throw new RangeError(`Invalid upload size limit: ${String(maxBytes)}`);
     }
 
-    const storage = getFileStorage();
-    const sourceBytes = await storage.storeStream(sourcePath, capStreamBytes(body, maxBytes));
+    const sourceBytes = await storeStreamKeepingExisting(
+        sourcePath,
+        capStreamBytes(body, maxBytes),
+    );
 
     if (sourceBytes === 0) {
-        await storage.deleteFile(sourcePath);
+        await diskFileStorage.deleteFile(sourcePath);
         throw new EmptyUploadError();
     }
 

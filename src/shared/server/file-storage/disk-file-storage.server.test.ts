@@ -1,4 +1,4 @@
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -10,7 +10,8 @@ process.env.STORAGE_DIR = storageDirectory;
 process.env.WHISPER_URL = "http://127.0.0.1:1";
 process.env.WHISPER_MODEL = "test-model";
 
-const { diskFileStorage } = await import("#/shared/server/file-storage/disk-file-storage.server");
+const { StoredFileExistsError, diskFileStorage, storeStreamKeepingExisting } =
+    await import("#/shared/server/file-storage/disk-file-storage.server");
 const { StoragePathError } = await import("#/shared/server/storage.server");
 
 class StreamBrokeError extends Error {
@@ -75,10 +76,47 @@ describe("diskFileStorage", () => {
         const run = diskFileStorage.storeStream("videos/b/source.mp4", brokenStream());
 
         await expect(run).rejects.toThrow(StreamBrokeError);
-        expect(await fileExists(path.join(storageDirectory, "videos/b/source.mp4"))).toBe(false);
-        expect(await fileExists(path.join(storageDirectory, "videos/b/source.mp4.partial"))).toBe(
-            false,
+        expect(await readdir(path.join(storageDirectory, "videos/b"))).toEqual([]);
+    });
+
+    it("stores a stream under a key that is still free", async () => {
+        const bytes = await storeStreamKeepingExisting("videos/f/source.mp4", streamOf("abc"));
+
+        expect(bytes).toBe(3);
+        expect(await readFile(path.join(storageDirectory, "videos/f/source.mp4"), "utf8")).toBe(
+            "abc",
         );
+    });
+
+    it("refuses to replace a stored file and keeps it whole", async () => {
+        await storeStreamKeepingExisting("videos/g/source.mp4", streamOf("first"));
+
+        const run = storeStreamKeepingExisting("videos/g/source.mp4", streamOf("second"));
+
+        await expect(run).rejects.toThrow(StoredFileExistsError);
+        expect(await readFile(path.join(storageDirectory, "videos/g/source.mp4"), "utf8")).toBe(
+            "first",
+        );
+    });
+
+    it("leaves no partial file behind when it refuses to replace a stored file", async () => {
+        await storeStreamKeepingExisting("videos/h/source.mp4", streamOf("first"));
+
+        const run = storeStreamKeepingExisting("videos/h/source.mp4", streamOf("second"));
+
+        await expect(run).rejects.toThrow(StoredFileExistsError);
+        expect(await readdir(path.join(storageDirectory, "videos/h"))).toEqual(["source.mp4"]);
+    });
+
+    it("keeps the first of two writes of the same free key that run at once", async () => {
+        const runs = await Promise.allSettled([
+            storeStreamKeepingExisting("videos/i/source.mp4", streamOf("one")),
+            storeStreamKeepingExisting("videos/i/source.mp4", streamOf("two")),
+        ]);
+
+        const stored = await readFile(path.join(storageDirectory, "videos/i/source.mp4"), "utf8");
+        expect(runs.filter((run) => run.status === "fulfilled")).toHaveLength(1);
+        expect(["one", "two"]).toContain(stored);
     });
 
     it("copies a local file in and keeps the original", async () => {

@@ -7,6 +7,7 @@ import {
     storeVideoUpload,
 } from "#/modules/videos/server/store-video-upload.server";
 import { getEnvironment } from "#/shared/server/env.server";
+import { StoredFileExistsError } from "#/shared/server/file-storage/disk-file-storage.server";
 import {
     HTTP_BAD_REQUEST,
     HTTP_NOT_FOUND,
@@ -16,6 +17,7 @@ import {
 } from "#/shared/server/http-response";
 
 const HTTP_NO_CONTENT = 204;
+const HTTP_CONFLICT = 409;
 const uploadIdSchema = z.uuid();
 
 /** Turns the upload errors the user can fix into responses; anything else propagates. */
@@ -29,6 +31,10 @@ function toUploadErrorResponse(error: unknown): Response {
 
     if (error instanceof EmptyUploadError) {
         return errorResponse(HTTP_BAD_REQUEST, "O arquivo enviado está vazio.");
+    }
+
+    if (error instanceof StoredFileExistsError) {
+        return errorResponse(HTTP_CONFLICT, "Este vídeo já foi enviado.");
     }
 
     throw error;
