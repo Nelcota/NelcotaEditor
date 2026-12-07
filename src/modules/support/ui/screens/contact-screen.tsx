@@ -174,12 +174,12 @@ export function ContactScreen(props: ContactScreenProps): ReactNode {
             </span>
             <div className="grid w-full max-w-md content-center gap-6 justify-self-center">
                 <div className="grid gap-3">
-                    <p className="font-mono text-xs font-medium tracking-[0.08em] text-foreground/65 uppercase">
+                    <p className="font-mono text-xs font-medium tracking-eyebrow text-foreground/65 uppercase">
                         <span className="text-primary-ink">[</span> Contato{" "}
                         <span className="text-primary-ink">]</span>
                     </p>
-                    <h1 className="text-4xl leading-tight font-[420] tracking-[-0.035em] text-balance">
-                        Fale com o <strong className="font-[560]">suporte</strong>
+                    <h1 className="text-4xl leading-tight font-title tracking-display text-balance">
+                        Fale com o <strong className="font-title-strong">suporte</strong>
                     </h1>
                 </div>
                 <ContactBody {...props} />
