@@ -11,6 +11,10 @@ import {
 import { runCommand } from "#/shared/server/run-command.server";
 import { UserFacingError } from "#/shared/server/user-facing-error";
 
+vi.mock("#/shared/server/env.server", () => ({
+    getEnvironment: () => ({ YOUTUBE_COOKIES_BASE64: undefined }),
+}));
+
 vi.mock(import("#/shared/server/run-command.server"), async (importOriginal) => ({
     ...(await importOriginal()),
     runCommand: vi.fn(),
