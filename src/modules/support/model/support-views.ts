@@ -29,6 +29,9 @@ export interface CustomerTicketRow {
     status: TicketStatus;
     hasUnreadReply: boolean;
     lastMessageAt: string;
+    /** Who wrote the last message and its start; null only if a ticket somehow has none. */
+    lastMessageAuthorKind: MessageAuthorKind | null;
+    lastMessagePreview: string | null;
     videoTitle: string | null;
 }
 
