@@ -195,12 +195,14 @@ To enable Asaas checkout, set `ASAAS_API_KEY` and `ASAAS_WEBHOOK_TOKEN`. Product
 `https://api.asaas.com`. Set `ASAAS_API_URL` to use the sandbox with its keys. Configure Asaas to send
 checkout, subscription, and payment events to `/api/webhooks/asaas`.
 
-For deployments from `main`, configure the Dokploy Compose service with GitHub or custom Git as
-its source, disable Dokploy's automatic trigger, and remove the old GitHub push webhook. Set the
-GitHub Actions variables `DOKPLOY_URL` and `DOKPLOY_COMPOSE_ID`, and the secret `DOKPLOY_API_KEY`
-with access to read and update the service, start deployments, and read their status. After the
-checks, the deploy job pins the service to a protected `deploy/production/<commit>` tag and verifies
-the deployed commit.
+Two Compose services deploy from CI: `main` to cortes.nelcota.com and `editoroculto` to
+editoroculto.com.br. Configure each with GitHub or custom Git as its source, disable Dokploy's
+automatic trigger, and keep no GitHub push webhook: a push deploys only after the checks pass. Set
+the GitHub Actions variables `DOKPLOY_URL`, `DOKPLOY_COMPOSE_ID` (main's service) and
+`DOKPLOY_EDITOR_OCULTO_COMPOSE_ID` (editoroculto's), and the secret `DOKPLOY_API_KEY` with access
+to read and update both services, start deployments, and read their status. After the checks, the
+deploy job pins the service to a protected tag (`deploy/production/<commit>` for main,
+`deploy/production/editoroculto-<commit>` for editoroculto) and verifies the deployed commit.
 
 The app reads the client address from `CF-Connecting-IP`, so web traffic reaches the server only
 through a Cloudflare Tunnel: a `cloudflared` container on `dokploy-network` forwards the app's
