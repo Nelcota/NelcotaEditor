@@ -33,6 +33,13 @@ const VIDEOS_PER_USER_AT_ONCE = 1;
 /** How long a pause or resume from the admin panel takes to reach this worker. */
 const VIDEO_WORK_SWITCH_CHECK_MS = 10_000;
 
+/**
+ * pg-boss may spend this twice on a stop (its maintenance command, then the running handlers), so
+ * twice this stays below the worker's stop_grace_period (45s) in Docker Compose. Past that, Docker
+ * kills the process before pg-boss fails the unfinished jobs for a retry.
+ */
+const GRACEFUL_STOP_TIMEOUT_MS = 20_000;
+
 class InvalidJobPayloadError extends Error {
     constructor(issueCount: number) {
         super(
@@ -202,7 +209,7 @@ async function startWorker(): Promise<void> {
 
 async function stopGracefully(): Promise<void> {
     const jobQueue = await getJobQueue();
-    await jobQueue.stop({ graceful: true });
+    await jobQueue.stop({ graceful: true, timeout: GRACEFUL_STOP_TIMEOUT_MS });
     process.exit(0);
 }
 

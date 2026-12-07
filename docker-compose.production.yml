@@ -145,6 +145,8 @@ services:
             - ALL
         security_opt:
             - no-new-privileges:true
+        # Docker's 10s default would kill a graceful stop (scripts/worker.ts) halfway.
+        stop_grace_period: 45s
         volumes:
             - worker-work:/app/work
         depends_on:

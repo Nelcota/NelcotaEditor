@@ -71,6 +71,8 @@ services:
             - ALL
         security_opt:
             - no-new-privileges:true
+        # Docker's 10s default would kill a graceful stop (scripts/worker.ts) halfway.
+        stop_grace_period: 45s
         volumes:
             - ./storage:/app/storage
             # Scratch space for downloads and renders; wiped when the worker starts.
