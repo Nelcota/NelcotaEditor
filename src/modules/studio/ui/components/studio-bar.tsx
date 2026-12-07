@@ -87,10 +87,7 @@ function ChangeCount({ changeCount }: { changeCount: number }): ReactNode {
     );
 }
 
-function HistoryButtons({
-    editor,
-    isRendering,
-}: Pick<StudioBarProps, "editor" | "isRendering">): ReactNode {
+function HistoryButtons({ editor }: Pick<StudioBarProps, "editor">): ReactNode {
     return (
         <div className="flex items-center">
             <HintTooltip label="Desfazer" shortcut="Ctrl+Z">
@@ -99,7 +96,7 @@ function HistoryButtons({
                     size="icon"
                     aria-label="Desfazer"
                     aria-keyshortcuts="Control+Z"
-                    disabled={editor.canUndo === false || isRendering === true}
+                    disabled={editor.canUndo === false || editor.isLocked === true}
                     onClick={editor.undo}
                 >
                     <Undo2Icon aria-hidden="true" />
@@ -111,7 +108,7 @@ function HistoryButtons({
                     size="icon"
                     aria-label="Refazer"
                     aria-keyshortcuts="Control+Shift+Z"
-                    disabled={editor.canRedo === false || isRendering === true}
+                    disabled={editor.canRedo === false || editor.isLocked === true}
                     onClick={editor.redo}
                     className="max-sm:hidden"
                 >
@@ -149,7 +146,7 @@ export function StudioBar(props: StudioBarProps): ReactNode {
             {isRendering === false && <SaveState editor={editor} />}
             {isRendering === false && <ChangeCount changeCount={editor.changeCount} />}
             <StudioRenderHint editor={editor} isRendering={isRendering} />
-            <HistoryButtons editor={editor} isRendering={isRendering} />
+            <HistoryButtons editor={editor} />
             <StudioRenderButton
                 editor={editor}
                 isRendering={isRendering}

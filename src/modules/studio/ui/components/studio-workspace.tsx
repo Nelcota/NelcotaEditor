@@ -68,14 +68,14 @@ export function StudioWorkspace({
     rankedClips,
     onSelectClip,
 }: StudioWorkspaceProps) {
-    const editor = useStudioEditor(video.id, studio);
+    const isRendering = isVideoFinished(video.status) === false;
+    const editor = useStudioEditor(video.id, studio, isRendering);
     const draft = editor.draft;
     const clip = studio.clip;
     const videoRef = useRef<HTMLVideoElement>(null);
     const playback = useStudioPlayback(videoRef, draft);
     const [openIndex, setOpenIndex] = useState<number | null>(null);
     const [tab, setTab] = useState<StudioToolTab>("captions");
-    const isRendering = isVideoFinished(video.status) === false;
     const renderRequest = useRenderRequest(editor, clip.isShared);
     const durationSeconds = studio.videoDurationSeconds ?? draft.endSeconds;
     const marks = useTrimMarks({
@@ -99,7 +99,7 @@ export function StudioWorkspace({
             undo: editor.undo,
             redo: editor.redo,
         },
-        isRendering === false,
+        editor.isLocked === false,
     );
 
     const openCueFromTimeline = (index: number): void => {
@@ -156,7 +156,6 @@ export function StudioWorkspace({
                                 playback={playback}
                                 videoDurationSeconds={durationSeconds}
                                 isDesktop={isDesktop}
-                                isRendering={isRendering}
                                 playingIndex={playingIndex}
                                 openIndex={openIndex}
                                 onOpenCue={setOpenIndex}
@@ -178,7 +177,7 @@ export function StudioWorkspace({
                         clock={playback.clock}
                         playingIndex={playingIndex}
                         openIndex={openIndex}
-                        isLocked={isRendering}
+                        isLocked={editor.isLocked}
                         onOpen={openCueFromTimeline}
                         onSeek={playback.seek}
                         onMarkStart={marks.markStart}
