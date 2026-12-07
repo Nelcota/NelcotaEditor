@@ -7,6 +7,8 @@ import { z } from "zod";
 config({ path: ".env", quiet: true });
 
 const PRODUCTION = "production";
+const WEB_ROLE = "web";
+const PROCESS_ROLES = [WEB_ROLE, "worker"] as const;
 const SECURE_PROTOCOL = "https:";
 export const BYTES_PER_GIBIBYTE = 1024 ** 3;
 const HEADER_NAME_PATTERN = /^[a-z0-9-]+$/;
@@ -49,6 +51,9 @@ function resolveDeepSeekModel(model: string): string {
 
 const baseEnvironmentSchema = z.object({
     NODE_ENV: z.string().optional(),
+    // Dockerfile.worker sets "worker". The web server, the default, is the one that serves
+    // visitors, so the production checks that only it needs run unless a process says otherwise.
+    PROCESS_ROLE: z.enum(PROCESS_ROLES).default(WEB_ROLE),
     DATABASE_URL: z.string().min(1),
     STORAGE_DIR: z.string().min(1),
     // The worker's scratch space (downloads, audio chunks, renders before they are stored).
@@ -128,11 +133,14 @@ const baseEnvironmentSchema = z.object({
 
 type BaseEnvironment = z.infer<typeof baseEnvironmentSchema>;
 
-/** Cookies and redirects are built from this URL, so production must name its real https origin. */
+/**
+ * Cookies and redirects are built from this URL, so production must name its real https origin.
+ * Only the web server builds them; the worker never gets this variable.
+ */
 function checkAuthUrl(environment: BaseEnvironment, context: z.RefinementCtx): void {
     const authUrl = environment.BETTER_AUTH_URL;
 
-    if (environment.NODE_ENV !== PRODUCTION) {
+    if (environment.NODE_ENV !== PRODUCTION || environment.PROCESS_ROLE !== WEB_ROLE) {
         return;
     }
 
@@ -141,6 +149,24 @@ function checkAuthUrl(environment: BaseEnvironment, context: z.RefinementCtx): v
             code: "custom",
             path: ["BETTER_AUTH_URL"],
             message: "Must be an https URL in production",
+        });
+    }
+}
+
+/**
+ * Production sits behind Cloudflare and Traefik. Without the header, every visitor would share
+ * the proxy's address and one sign-in rate limit.
+ */
+function checkTrustedProxyHeader(environment: BaseEnvironment, context: z.RefinementCtx): void {
+    if (environment.NODE_ENV !== PRODUCTION || environment.PROCESS_ROLE !== WEB_ROLE) {
+        return;
+    }
+
+    if (environment.TRUSTED_PROXY_IP_HEADER === undefined) {
+        context.addIssue({
+            code: "custom",
+            path: ["TRUSTED_PROXY_IP_HEADER"],
+            message: "Required for the web server in production",
         });
     }
 }
@@ -188,6 +214,7 @@ function checkR2Settings(environment: BaseEnvironment, context: z.RefinementCtx)
 
 const environmentSchema = baseEnvironmentSchema.superRefine((environment, context) => {
     checkAuthUrl(environment, context);
+    checkTrustedProxyHeader(environment, context);
     checkTurnstileKeys(environment, context);
     checkR2Settings(environment, context);
 
