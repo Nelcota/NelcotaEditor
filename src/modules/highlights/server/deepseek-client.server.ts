@@ -51,13 +51,22 @@ function readApiKey(): string {
     return apiKey;
 }
 
-function createDeepSeekClient(): OpenAI {
-    return new OpenAI({
+// One client per process, so every request reuses the same connection pool. Built on first use,
+// not at import, so a missing key fails the request that needs it instead of the whole worker.
+let cachedClient: OpenAI | null = null;
+
+function getDeepSeekClient(): OpenAI {
+    if (cachedClient !== null) {
+        return cachedClient;
+    }
+
+    cachedClient = new OpenAI({
         apiKey: readApiKey(),
         baseURL: DEEPSEEK_BASE_URL,
         timeout: REQUEST_TIMEOUT_MILLISECONDS,
         maxRetries: MAX_RETRIES,
     });
+    return cachedClient;
 }
 
 /** Turns SDK errors into messages the customer can act on; cancellation passes through untouched. */
@@ -110,7 +119,7 @@ async function createCompletion(
     signal: AbortSignal,
 ): Promise<OpenAI.Chat.Completions.ChatCompletion> {
     const environment = getEnvironment();
-    const client = createDeepSeekClient();
+    const client = getDeepSeekClient();
     const startedAt = performance.now();
 
     try {

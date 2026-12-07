@@ -90,6 +90,7 @@ export async function retrySessionEdit(userId: string, editId: string): Promise<
                 errorMessage: null,
                 renderStartedAt: null,
                 renderAttempt: sql`${edits.renderAttempt} + 1`,
+                automaticResumeCount: 0,
             })
             .where(and(eq(edits.id, editId), eq(edits.userId, userId), eq(edits.status, "failed")))
             .returning({ attempt: edits.renderAttempt });

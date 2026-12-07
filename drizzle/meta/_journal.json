@@ -288,6 +288,13 @@
       "when": 1796250706451,
       "tag": "0040_track_editor_activation_and_render_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796675694831,
+      "tag": "0041_count_automatic_edit_resumes",
+      "breakpoints": true
     }
   ]
 }

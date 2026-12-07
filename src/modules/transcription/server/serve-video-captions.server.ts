@@ -4,6 +4,7 @@ import { db } from "#/db/database.server";
 import { getSessionUser } from "#/modules/auth/server/get-session-user.server";
 import { buildWebVtt } from "#/modules/transcription/model/build-web-vtt";
 import { findTranscriptWords } from "#/modules/transcription/server/find-transcript-words.server";
+import { respondWithCaptions } from "#/modules/transcription/server/respond-with-captions.server";
 import { videos } from "#/modules/video-records/video-records.schema";
 import { HTTP_NOT_FOUND, HTTP_UNAUTHORIZED } from "#/shared/server/http-response";
 
@@ -45,12 +46,5 @@ export async function serveVideoCaptions(request: Request, videoId: string): Pro
         return new Response(null, { status: HTTP_NOT_FOUND });
     }
 
-    return new Response(buildWebVtt(words), {
-        headers: {
-            "Content-Type": "text/vtt; charset=utf-8",
-            // The transcript is written once, after transcribing; it never changes afterwards.
-            "Cache-Control": "private, max-age=86400",
-            "X-Content-Type-Options": "nosniff",
-        },
-    });
+    return respondWithCaptions(request, buildWebVtt(words));
 }

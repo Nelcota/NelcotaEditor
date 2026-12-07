@@ -114,7 +114,12 @@ describe("edit sessions", () => {
         await recoverInterruptedEdits();
 
         const [resumed] = await db.select().from(edits).where(eq(edits.id, interrupted.id));
-        expect(resumed).toMatchObject({ status: "queued", renderAttempt: 2, errorMessage: null });
+        expect(resumed).toMatchObject({
+            status: "queued",
+            renderAttempt: 2,
+            automaticResumeCount: 1,
+            errorMessage: null,
+        });
     });
 
     it("releases a render interrupted on every attempt for retry while keeping queued jobs", async () => {
@@ -135,6 +140,7 @@ describe("edit sessions", () => {
                 title: plan.title,
                 plan,
                 renderAttempt: 3,
+                automaticResumeCount: 2,
                 updatedAt: new Date(0),
             })
             .returning({ id: edits.id });
@@ -159,7 +165,49 @@ describe("edit sessions", () => {
 
         await expect(retrySessionEdit(userId, interrupted.id)).resolves.toBe(true);
         const [retried] = await db.select().from(edits).where(eq(edits.id, interrupted.id));
-        expect(retried).toMatchObject({ status: "queued", renderAttempt: 4, plan });
+        expect(retried).toMatchObject({
+            status: "queued",
+            renderAttempt: 4,
+            automaticResumeCount: 0,
+            plan,
+        });
+    });
+
+    it("still resumes on its own a render the owner retried after earlier failures", async () => {
+        const userId = await createPerson();
+        const videoId = await createVideo(userId, "format");
+        const sessionId = await createEditSession(userId, "split-screen");
+        const plan = planFor(videoId, sessionId);
+        await addSessionVideo(userId, { sessionId, videoId });
+        await queueEditSession(userId, sessionId, "");
+        const [retriedByOwner] = await db
+            .insert(edits)
+            .values({
+                userId,
+                videoId,
+                sessionId,
+                status: "rendering",
+                format: "split-screen",
+                title: plan.title,
+                plan,
+                renderAttempt: 3,
+                automaticResumeCount: 0,
+                updatedAt: new Date(0),
+            })
+            .returning({ id: edits.id });
+
+        if (retriedByOwner === undefined) {
+            throw new Error("Missing retried fixture");
+        }
+
+        await recoverInterruptedEdits();
+
+        const [resumed] = await db.select().from(edits).where(eq(edits.id, retriedByOwner.id));
+        expect(resumed).toMatchObject({
+            status: "queued",
+            renderAttempt: 4,
+            automaticResumeCount: 1,
+        });
     });
 
     it("opens one workspace per format and keeps previous batches and adjustments", async () => {

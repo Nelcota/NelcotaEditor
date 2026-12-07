@@ -37,7 +37,6 @@ interface StudioToolsProps {
     videoDurationSeconds: number;
     /** Wide screens trim on the timeline under the preview, so the Trecho tab is for phones. */
     isDesktop: boolean;
-    isRendering: boolean;
     playingIndex: number;
     openIndex: number | null;
     onOpenCue: (index: number | null) => void;
@@ -53,7 +52,7 @@ function listTabs(isDesktop: boolean): ReadonlyArray<StudioToolTab> {
 
 /** Captions and style side by side with the preview, as tabs: nothing has to be done in order. */
 export function StudioTools(props: StudioToolsProps): ReactNode {
-    const { editor, isRendering } = props;
+    const editor = props.editor;
     const tabs = listTabs(props.isDesktop);
 
     return (
@@ -90,7 +89,7 @@ export function StudioTools(props: StudioToolsProps): ReactNode {
                         editor={editor}
                         videoDurationSeconds={props.videoDurationSeconds}
                         readCurrentSeconds={props.playback.clock.read}
-                        isLocked={isRendering}
+                        isLocked={editor.isLocked}
                     />
                 </TabsContent>
             )}
@@ -102,14 +101,14 @@ export function StudioTools(props: StudioToolsProps): ReactNode {
                     openIndex={props.openIndex}
                     onOpen={props.onOpenCue}
                     onSeek={props.playback.seek}
-                    isLocked={isRendering}
+                    isLocked={editor.isLocked}
                     className="max-h-[70dvh] min-h-80 flex-1 @4xl/studio:max-h-none @4xl/studio:min-h-0"
                 />
             </TabsContent>
             <TabsContent value="style" className="min-h-0 overflow-y-auto p-4">
                 <StudioStylePanel
                     editor={editor}
-                    isLocked={isRendering}
+                    isLocked={editor.isLocked}
                     thumbnailUrl={props.video.thumbnailUrl}
                 />
             </TabsContent>

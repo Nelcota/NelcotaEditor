@@ -27,6 +27,7 @@ function roundTime(seconds: number): number {
 
 const INVALID_EDIT_MESSAGE = "Essa mudança não cabe nas regras do corte.";
 const RENDER_FAILED_MESSAGE = "Não foi possível renderizar o corte. Tente novamente.";
+const LOCKED_EDIT_MESSAGE = "Espere a renderização terminar para editar o corte.";
 
 type RenderOutcome = "queued" | "conflict" | "failed";
 
@@ -40,6 +41,8 @@ export interface StudioEditor {
     canRedo: boolean;
     autosave: DraftAutosave;
     isSendingRender: boolean;
+    /** Brasa is rendering the video, or the render request is on its way: edits are refused. */
+    isLocked: boolean;
     renderError: string | null;
     /** Why the last edit was refused; null after an edit that went through. */
     editError: string | null;
@@ -56,7 +59,11 @@ export interface StudioEditor {
 }
 
 /** Everything the Studio can do to one clip's draft, with undo, autosave and render. */
-export function useStudioEditor(videoId: string, studio: ClipStudioView): StudioEditor {
+export function useStudioEditor(
+    videoId: string,
+    studio: ClipStudioView,
+    isRendering: boolean,
+): StudioEditor {
     const queryClient = useQueryClient();
     const clipId = studio.clip.id;
     const savedDraft = studio.draft ?? studio.applied;
@@ -80,27 +87,6 @@ export function useStudioEditor(videoId: string, studio: ClipStudioView): Studio
         savedDraft,
     });
 
-    // A step that changes nothing (a click on the option already picked) must not fill the undo list.
-    // A step the server would reject (a word too long, too many cues) is refused here with the
-    // reason, instead of failing every autosave later with a generic message.
-    const apply = (next: StudioDraft): boolean => {
-        if (JSON.stringify(next) === JSON.stringify(draft)) {
-            return true;
-        }
-
-        const validation = studioDraftSchema.safeParse(next);
-
-        if (validation.success === false) {
-            const firstIssue = validation.error.issues[0];
-            setEditError(firstIssue?.message ?? INVALID_EDIT_MESSAGE);
-            return false;
-        }
-
-        setEditError(null);
-        dispatch({ type: "apply", draft: next });
-        return true;
-    };
-
     // Through the cache, so the Studio's applied draft moves on with it: a direct call left the
     // screen comparing against the old one, counting changes the other tab already rendered.
     const fetchLatest = async (): Promise<ClipStudioState> => {
@@ -123,8 +109,12 @@ export function useStudioEditor(videoId: string, studio: ClipStudioView): Studio
             throw new DraftNotSavedError();
         }
 
+        const renderedVersion = autosave.readVersion();
+        // What the flush sent, not this render's draft: an edit that arrived during the flush is
+        // the one the server holds and renders.
+        const renderedDraft = autosave.readSavedDraft();
         const result = await renderClipDraft({
-            data: { videoId, clipId, expectedVersion: autosave.readVersion() },
+            data: { videoId, clipId, expectedVersion: renderedVersion },
         });
 
         if (result.kind === "conflict") {
@@ -133,7 +123,7 @@ export function useStudioEditor(videoId: string, studio: ClipStudioView): Studio
 
         // Rendering moved the version on and made this draft the applied one. The cached snapshot
         // must follow, or reopening the clip would start from the old version and conflict.
-        autosave.resync(autosave.readVersion() + 1, draft);
+        autosave.resync(renderedVersion + 1, renderedDraft);
         await Promise.all([
             invalidateVideoQueries(queryClient),
             queryClient.invalidateQueries({ queryKey: clipStudioQueryKey(videoId, clipId) }),
@@ -164,6 +154,45 @@ export function useStudioEditor(videoId: string, studio: ClipStudioView): Studio
         renderError = toErrorMessage(renderMutation.error, RENDER_FAILED_MESSAGE);
     }
 
+    // While the render request saves and sends the draft, an edit would race it: saved after
+    // the render took its version, it would turn into a conflict or look saved without being so.
+    const isLocked = isRendering === true || renderMutation.isPending === true;
+
+    // A step that changes nothing (a click on the option already picked) must not fill the undo list.
+    // A step the server would reject (a word too long, too many cues) is refused here with the
+    // reason, instead of failing every autosave later with a generic message.
+    const apply = (next: StudioDraft): boolean => {
+        if (isLocked === true) {
+            setEditError(LOCKED_EDIT_MESSAGE);
+            return false;
+        }
+
+        if (JSON.stringify(next) === JSON.stringify(draft)) {
+            return true;
+        }
+
+        const validation = studioDraftSchema.safeParse(next);
+
+        if (validation.success === false) {
+            const firstIssue = validation.error.issues[0];
+            setEditError(firstIssue?.message ?? INVALID_EDIT_MESSAGE);
+            return false;
+        }
+
+        setEditError(null);
+        dispatch({ type: "apply", draft: next });
+        return true;
+    };
+
+    const moveInHistory = (type: "undo" | "redo"): void => {
+        if (isLocked === true) {
+            setEditError(LOCKED_EDIT_MESSAGE);
+            return;
+        }
+
+        dispatch({ type });
+    };
+
     const keepMine = async (): Promise<void> => {
         const latest = await fetchLatest();
         autosave.resync(latest.draftVersion, latest.draft ?? latest.applied);
@@ -185,10 +214,11 @@ export function useStudioEditor(videoId: string, studio: ClipStudioView): Studio
         canRedo: history.future.length > 0,
         autosave,
         isSendingRender: renderMutation.isPending,
+        isLocked,
         renderError,
         editError,
-        undo: () => dispatch({ type: "undo" }),
-        redo: () => dispatch({ type: "redo" }),
+        undo: () => moveInHistory("undo"),
+        redo: () => moveInHistory("redo"),
         updateSettings: (settings) => apply({ ...draft, ...settings }),
         trim: (startSeconds, endSeconds) =>
             apply(

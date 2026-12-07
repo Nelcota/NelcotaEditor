@@ -160,6 +160,9 @@ export const edits = pgTable(
         outputBytes: bigint("output_bytes", { mode: "number" }),
         errorMessage: text("error_message"),
         renderAttempt: integer("render_attempt").default(1).notNull(),
+        // Bumped only when the recovery starts an interrupted render again; a retry by the owner
+        // resets it, so their retries never use up the automatic resumes.
+        automaticResumeCount: integer("automatic_resume_count").default(0).notNull(),
         renderQueuedAt: timestamp("render_queued_at", { withTimezone: true }).defaultNow(),
         renderStartedAt: timestamp("render_started_at", { withTimezone: true }),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -171,6 +174,7 @@ export const edits = pgTable(
     (table) => [
         check("edits_status_known", sql`${table.status} in (${sql.raw(EDIT_STATUS_LIST)})`),
         check("edits_render_attempt_positive", sql`${table.renderAttempt} >= 1`),
+        check("edits_automatic_resume_count_not_negative", sql`${table.automaticResumeCount} >= 0`),
         check("edits_format_known", sql`${table.format} in (${sql.raw(EDIT_FORMAT_LIST)})`),
         check(
             "edits_title_length",

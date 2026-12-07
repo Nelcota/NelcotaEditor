@@ -59,6 +59,8 @@ export interface DraftAutosave {
     status: SaveStatus;
     /** The server version the next save builds on. */
     readVersion: () => number;
+    /** The draft the server holds at that version, as the last save sent it. */
+    readSavedDraft: () => StudioDraft;
     /** Saves right away, again while edits keep arriving, until the server holds the draft. */
     flush: () => Promise<FlushOutcome>;
     /** Takes the server's latest version as the base; a draft that differs is saved over it next. */
@@ -290,6 +292,7 @@ export function useDraftAutosave(input: AutosaveInput): DraftAutosave {
     return {
         status: resolveStatus(status, isOnline),
         readVersion: () => versionRef.current,
+        readSavedDraft: () => savedDraftRef.current,
         flush,
         resync,
     };
