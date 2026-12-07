@@ -21,6 +21,7 @@ const HTTP_FOUND = 302;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const TRIAL_WINDOW_MILLISECONDS = 60_000;
+const RESET_TOKEN_LIFETIME_MILLISECONDS = 60_000;
 const SSE_DATA_PREFIX = "data: ";
 // randomInt excludes its upper bound, so 255 is never drawn.
 const LAST_HOST_OCTET = 255;
@@ -37,6 +38,7 @@ function uniqueClientIp(): string {
 interface SignedInPerson {
     userId: string;
     email: string;
+    password: string;
     cookies: Headers;
 }
 
@@ -118,7 +120,12 @@ async function signIn(): Promise<SignedInPerson> {
         returnHeaders: true,
     });
 
-    return { userId: signedUp.user.id, email, cookies: toCookieHeaders(signedIn.headers) };
+    return {
+        userId: signedUp.user.id,
+        email,
+        password,
+        cookies: toCookieHeaders(signedIn.headers),
+    };
 }
 
 async function registerClaude(): Promise<string> {
@@ -350,6 +357,43 @@ describe("handleMcpRequest", () => {
         const accessToken = await connectClaude(person);
         await db.update(user).set({ banned: true }).where(eq(user.id, person.userId));
 
+        const response = await callTool(accessToken, "list_my_videos", {});
+
+        expect(response.status).toBe(HTTP_UNAUTHORIZED);
+    });
+
+    it("stops answering Claude after the person changes the password", async () => {
+        const person = await signIn();
+        const accessToken = await connectClaude(person);
+
+        await auth.api.changePassword({
+            body: {
+                currentPassword: person.password,
+                newPassword: `nova-${randomUUID()}`,
+                revokeOtherSessions: true,
+            },
+            headers: person.cookies,
+        });
+        const response = await callTool(accessToken, "list_my_videos", {});
+
+        expect(response.status).toBe(HTTP_UNAUTHORIZED);
+    });
+
+    it("stops answering Claude after the person resets the password", async () => {
+        const person = await signIn();
+        const accessToken = await connectClaude(person);
+        const resetToken = randomUUID();
+        const authContext = await auth.$context;
+        await authContext.internalAdapter.createVerificationValue({
+            identifier: `reset-password:${resetToken}`,
+            value: person.userId,
+            expiresAt: new Date(Date.now() + RESET_TOKEN_LIFETIME_MILLISECONDS),
+        });
+
+        await auth.api.resetPassword({
+            body: { newPassword: `nova-${randomUUID()}`, token: resetToken },
+            headers: new Headers({ [CLIENT_IP_HEADER]: uniqueClientIp() }),
+        });
         const response = await callTool(accessToken, "list_my_videos", {});
 
         expect(response.status).toBe(HTTP_UNAUTHORIZED);
