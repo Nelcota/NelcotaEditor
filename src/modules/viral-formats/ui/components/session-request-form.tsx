@@ -24,6 +24,7 @@ import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
 import { TextAreaField } from "#/shared/ui/text-area-field";
+import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 import { useUnsavedChangesGuard } from "#/shared/ui/use-unsaved-changes-guard";
@@ -74,7 +75,8 @@ export function SessionRequestForm({
     });
     const form = useForm({
         defaultValues: { adjustment: "" },
-        validators: { onSubmit: FORM_SCHEMA },
+        validationLogic: FORM_VALIDATION_LOGIC,
+        validators: { onDynamic: FORM_SCHEMA },
         onSubmitInvalid: ({ formApi }) => focusFirstInvalidField(FIELD_NAMES, formApi),
         onSubmit: ({ value }): void => start.mutate(value.adjustment),
     });
