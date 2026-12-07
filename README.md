@@ -182,12 +182,15 @@ from requesting processing to storing the first clip in `timeToFirstClipMs`.
 
 Dokploy deploys `docker-compose.production.yml` as a Compose service. Each deploy builds the
 images, runs `migrate` (Drizzle migrations and the pg-boss schema, as the database owner) and
-then starts `web` and `worker`, which connect as `nelcota_app`: a role that reads and writes rows
-but cannot create, alter or drop anything. Media lives in R2; no port but Traefik's is published.
+then starts `web` and `worker`. The web server connects as `nelcota_app`, a role that reads and
+writes rows but cannot create, alter or drop anything. The worker connects as `nelcota_worker`,
+the same role minus Better Auth's sessions, accounts, verification tokens, signing keys and OAuth
+tokens. Media lives in R2; no port but Traefik's is published.
 
 Set these in the service's environment: `POSTGRES_PASSWORD`, `APP_DATABASE_PASSWORD`,
-`BETTER_AUTH_URL` (the https origin), `BETTER_AUTH_SECRET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
-`R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `DEEPSEEK_API_KEY`, `TURNSTILE_SITE_KEY` and
+`WORKER_DATABASE_PASSWORD`, `BETTER_AUTH_URL` (the https origin), `BETTER_AUTH_SECRET`,
+`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `DEEPSEEK_API_KEY`,
+`TURNSTILE_SITE_KEY` and
 `TURNSTILE_SECRET_KEY` (the web server refuses to start in production without them). Optional:
 `WHISPER_MODEL`, `WHISPER_LANGUAGE`, `WORKER_CONCURRENCY` (default 1)
 and `STORAGE_QUOTA_GIGABYTES`. Generate passwords and the secret with `openssl rand -hex 32`.

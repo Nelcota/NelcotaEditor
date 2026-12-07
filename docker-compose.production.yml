@@ -46,6 +46,8 @@ services:
             MIGRATION_DATABASE_URL: postgresql://nelcota:${POSTGRES_PASSWORD:?}@postgres:5432/nelcota
             APP_DATABASE_USER: nelcota_app
             APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?}
+            WORKER_DATABASE_USER: nelcota_worker
+            WORKER_DATABASE_PASSWORD: ${WORKER_DATABASE_PASSWORD:?}
         depends_on:
             postgres:
                 condition: service_healthy
@@ -113,9 +115,9 @@ services:
             context: .
             dockerfile: Dockerfile.worker
         # Only what the worker reads: it handles files from the internet and must not hold the
-        # app's secrets (BETTER_AUTH_SECRET, Turnstile).
+        # app's secrets (BETTER_AUTH_SECRET, Turnstile). Its role cannot read sessions or tokens.
         environment:
-            DATABASE_URL: postgresql://nelcota_app:${APP_DATABASE_PASSWORD:?}@postgres:5432/nelcota
+            DATABASE_URL: postgresql://nelcota_worker:${WORKER_DATABASE_PASSWORD:?}@postgres:5432/nelcota
             STORAGE_DIR: /app/storage
             WORK_DIR: /app/work
             STORAGE_DRIVER: r2
