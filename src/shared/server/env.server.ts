@@ -95,6 +95,9 @@ const baseEnvironmentSchema = z.object({
     HUBLA_PRODUCT_ID: optionalTextSchema.pipe(z.string().max(255).optional()),
     // The monthly subscription sold through Hubla; its webhook uses the same token.
     HUBLA_SUBSCRIPTION_PRODUCT_ID: optionalTextSchema.pipe(z.string().max(255).optional()),
+    // "true" opens the editor to every account in production while Hubla is unset; without it,
+    // production refuses to serve the editor with no way to check purchases.
+    EDITOR_OPEN_WITHOUT_HUBLA: optionalTextSchema.pipe(z.stringbool().optional()),
     EDITOR_TRIAL_EMAILS: editorTrialEmailsSchema,
     EDITOR_TRIAL_EXPIRES_AT: optionalTextSchema.pipe(
         z.iso.datetime({ offset: true }).transform(Date.parse).pipe(z.number()).optional(),

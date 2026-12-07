@@ -1,8 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { user } from "#/modules/auth/auth.schema";
+import { isEditorOpenWithoutPurchase } from "#/modules/billing/server/editor-open-without-purchase.server";
 import { hasSubscriberAccess } from "#/modules/billing/server/subscription-queries.server";
 import { getEnvironment } from "#/shared/server/env.server";
+
+// Checked as the web server loads this, so a production deploy without Hubla fails at once.
+isEditorOpenWithoutPurchase(getEnvironment());
 
 async function hasEditorTrialAccess(userId: string): Promise<boolean> {
     const { EDITOR_TRIAL_EMAILS: emails, EDITOR_TRIAL_EXPIRES_AT: expiresAt } = getEnvironment();
@@ -25,7 +29,7 @@ export async function hasEditorAccess(userId: string): Promise<boolean> {
         return false;
     }
 
-    if (getEnvironment().HUBLA_PRODUCT_ID === undefined) {
+    if (isEditorOpenWithoutPurchase(getEnvironment()) === true) {
         return true;
     }
 
