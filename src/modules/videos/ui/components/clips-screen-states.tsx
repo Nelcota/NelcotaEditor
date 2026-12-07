@@ -1,81 +1,60 @@
 import type { ReactNode } from "react";
 import RotateCwIcon from "~icons/lucide/rotate-cw";
 import ScissorsIcon from "~icons/lucide/scissors";
-import { CLIP_GRID_CLASS } from "#/modules/videos/ui/components/clip-library";
-import type { ClipViewMode } from "#/modules/videos/model/clip-view-mode";
 import { StageCrewMascot } from "#/modules/videos/ui/components/stage-crew-mascot";
 import { Button } from "#/shared/ui/button";
 import { EmptyState } from "#/shared/ui/empty-state";
 import { Skeleton } from "#/shared/ui/skeleton";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 
-/** Two rows of the widest grid, so the first screen is full on any width. */
-const SKELETON_CARD_COUNT = 8;
-/** About one laptop screen of rows. */
-const SKELETON_ROW_COUNT = 8;
+/** Lines under Maiores notas, about one laptop screen. */
+const SKELETON_LINE_COUNT = 5;
+const HIGHLIGHT_SKELETON_IDS = ["first", "second", "third"];
 
-function ClipCardSkeleton(): ReactNode {
+function HighlightSkeleton(): ReactNode {
     return (
         <li className="grid min-w-0 content-start gap-3">
+            <Skeleton className="h-10 w-24" />
             <Skeleton className="aspect-[9/16] w-full" />
-            <div className="grid gap-1.5">
-                <Skeleton className="h-5 w-4/5" />
-                <Skeleton className="h-4 w-2/5" />
-                <Skeleton className="h-4 w-3/5" />
-            </div>
-            <div className="grid gap-2">
-                <Skeleton className="h-10 w-full rounded-xl" />
-                <Skeleton className="h-10 w-full rounded-xl" />
-            </div>
+            <Skeleton className="h-6 w-4/5" />
+            <Skeleton className="h-4 w-3/5" />
+            <Skeleton className="h-10 w-full rounded-xl" />
         </li>
     );
 }
 
-function ClipGridSkeleton(): ReactNode {
+function ClipLineSkeleton(): ReactNode {
     return (
-        <div aria-hidden="true" className="@container/clips">
-            <ul className={CLIP_GRID_CLASS}>
-                {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
-                    <ClipCardSkeleton key={index} />
+        <li className="flex items-center gap-3 py-2.5">
+            <Skeleton className="size-10 rounded-full" />
+            <div className="grid flex-1 gap-1">
+                <Skeleton className="h-5 w-3/5" />
+                <Skeleton className="h-4 w-2/5" />
+            </div>
+            <Skeleton className="h-10 w-28 rounded-xl" />
+        </li>
+    );
+}
+
+/** The library's search, Maiores notas and lines, drawn empty, so nothing jumps when the clips arrive. */
+export function ClipsLoading(): ReactNode {
+    return (
+        <div role="status" className="grid grid-cols-[minmax(0,1fr)] gap-8">
+            <span className="sr-only">Carregando cortes</span>
+            <Skeleton aria-hidden="true" className="h-10 w-full rounded-xl sm:w-72" />
+            <div aria-hidden="true" className="grid gap-4">
+                <Skeleton className="h-7 w-36" />
+                <ul className="grid gap-8 sm:grid-cols-3 sm:gap-6">
+                    {HIGHLIGHT_SKELETON_IDS.map((id) => (
+                        <HighlightSkeleton key={id} />
+                    ))}
+                </ul>
+            </div>
+            <ul aria-hidden="true" className="divide-y divide-border">
+                {Array.from({ length: SKELETON_LINE_COUNT }, (_, index) => (
+                    <ClipLineSkeleton key={index} />
                 ))}
             </ul>
-        </div>
-    );
-}
-
-function ClipTableSkeleton(): ReactNode {
-    return (
-        <ul aria-hidden="true" className="divide-y overflow-hidden rounded-2xl border">
-            {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
-                <li key={index} className="flex items-center gap-4 px-4 py-4">
-                    <Skeleton className="h-5 flex-1" />
-                    <Skeleton className="h-10 w-32 rounded-xl" />
-                </li>
-            ))}
-        </ul>
-    );
-}
-
-const VIEW_SKELETONS: Record<ClipViewMode, () => ReactNode> = {
-    grid: ClipGridSkeleton,
-    table: ClipTableSkeleton,
-};
-
-/** The library's own toolbar and grid or table, drawn empty, so nothing jumps when the clips arrive. */
-export function ClipsLoading({ view }: { view: ClipViewMode }): ReactNode {
-    const ViewSkeleton = VIEW_SKELETONS[view];
-
-    return (
-        <div role="status" className="grid grid-cols-[minmax(0,1fr)] gap-6">
-            <span className="sr-only">Carregando cortes</span>
-            <div aria-hidden="true" className="flex flex-wrap items-center gap-2">
-                <Skeleton className="h-10 w-full rounded-xl sm:w-72" />
-                <Skeleton className="h-10 w-full rounded-xl sm:w-64" />
-                <div className="w-full">
-                    <Skeleton className="h-5 w-20" />
-                </div>
-            </div>
-            <ViewSkeleton />
         </div>
     );
 }

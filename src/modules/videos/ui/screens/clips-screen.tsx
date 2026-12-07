@@ -1,5 +1,5 @@
 import ScissorsIcon from "~icons/lucide/scissors";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { ClipLibrary } from "#/modules/videos/ui/components/clip-library";
@@ -10,13 +10,12 @@ import {
     ClipsLoading,
     NoClipsYet,
 } from "#/modules/videos/ui/components/clips-screen-states";
-import { DEFAULT_CLIP_ORDER } from "#/modules/videos/model/clip-order";
-import type { ClipOrder } from "#/modules/videos/model/clip-order";
-import { DEFAULT_CLIP_VIEW_MODE } from "#/modules/videos/model/clip-view-mode";
-import type { ClipViewMode } from "#/modules/videos/model/clip-view-mode";
 import { toClipsSearch } from "#/modules/videos/model/clips-search";
 import type { ClipsSearch } from "#/modules/videos/model/clips-search";
-import { libraryClipsQueryOptions } from "#/modules/videos/model/library-queries";
+import {
+    libraryClipsQueryOptions,
+    libraryHighlightsQueryOptions,
+} from "#/modules/videos/model/library-queries";
 import { useSearchDraft } from "#/modules/videos/ui/hooks/use-search-draft";
 import { Button } from "#/shared/ui/button";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
@@ -33,28 +32,31 @@ interface ClipsContentProps extends ClipsScreenProps {
 function ClipsContent({ search, onSearchChange, onMakeClips }: ClipsContentProps): ReactNode {
     const track = useTrackPromise();
     const query = search.q ?? "";
-    const order = search.order ?? DEFAULT_CLIP_ORDER;
-    const view = search.view ?? DEFAULT_CLIP_VIEW_MODE;
-    const clipsQuery = useInfiniteQuery(libraryClipsQueryOptions({ query, order }));
+    const clipsQuery = useInfiniteQuery(libraryClipsQueryOptions(query));
+    const highlightsQuery = useQuery(libraryHighlightsQueryOptions(query));
     const searchDraft = useSearchDraft(query, (next: string) =>
-        track(onSearchChange(toClipsSearch({ query: next, order, view }))),
+        track(onSearchChange(toClipsSearch(next))),
     );
     const pages = clipsQuery.data?.pages;
     const firstPage = pages?.[0];
+    const highlightsPage = highlightsQuery.data;
 
-    if (clipsQuery.isError === true && firstPage === undefined) {
+    if (
+        (clipsQuery.isError === true && firstPage === undefined) ||
+        (highlightsQuery.isError === true && highlightsPage === undefined)
+    ) {
         return (
             <ClipsLoadError
-                errorCount={clipsQuery.errorUpdateCount}
+                errorCount={clipsQuery.errorUpdateCount + highlightsQuery.errorUpdateCount}
                 onRetry={async () => {
-                    await clipsQuery.refetch();
+                    await Promise.all([clipsQuery.refetch(), highlightsQuery.refetch()]);
                 }}
             />
         );
     }
 
-    if (pages === undefined || firstPage === undefined) {
-        return <ClipsLoading view={view} />;
+    if (pages === undefined || firstPage === undefined || highlightsPage === undefined) {
+        return <ClipsLoading />;
     }
 
     if (firstPage.totalCount === 0 && query.length === 0) {
@@ -63,19 +65,11 @@ function ClipsContent({ search, onSearchChange, onMakeClips }: ClipsContentProps
 
     return (
         <ClipLibrary
+            highlights={highlightsPage.items}
             items={pages.flatMap((page) => page.items)}
             totalCount={firstPage.totalCount}
+            readAt={new Date(clipsQuery.dataUpdatedAt)}
             search={searchDraft}
-            order={{
-                value: order,
-                onChange: (next: ClipOrder) =>
-                    track(onSearchChange(toClipsSearch({ query, order: next, view }))),
-            }}
-            view={{
-                value: view,
-                onChange: (next: ClipViewMode) =>
-                    track(onSearchChange(toClipsSearch({ query, order, view: next }))),
-            }}
             nextPage={{
                 hasNextPage: clipsQuery.hasNextPage,
                 isFetching: clipsQuery.isFetchingNextPage,

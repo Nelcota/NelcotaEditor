@@ -5,7 +5,7 @@ const BYTES_PER_UNIT = 1024;
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"];
 // Server (UTC) and browser must agree on the day, or dates near midnight mismatch on hydration.
 // Mirrors the server's business time zone, which lives in server-only code.
-const DISPLAY_TIME_ZONE = "America/Sao_Paulo";
+export const DISPLAY_TIME_ZONE = "America/Sao_Paulo";
 
 const wholeNumberFormatter = new Intl.NumberFormat("pt-BR", {
     minimumFractionDigits: 0,
