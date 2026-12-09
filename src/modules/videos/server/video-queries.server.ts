@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, notInArray, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { clips } from "#/modules/clips/clips.schema";
@@ -11,7 +11,6 @@ import {
 import { toYoutubeThumbnailUrl } from "#/modules/videos/model/youtube-preview";
 import { toYoutubeVideoId } from "#/modules/videos/model/youtube-url";
 import type { VideoFilter } from "#/modules/videos/model/video-list-filter";
-import { toVideoListCursor } from "#/modules/videos/model/video-list-page";
 import type {
     VideoCounts,
     VideoListCursor,
@@ -24,6 +23,7 @@ import { normalizeForSearchSql } from "#/modules/videos/server/normalize-for-sea
 import { videos } from "#/modules/video-records/video-records.schema";
 import type { Video } from "#/modules/video-records/video-records.schema";
 import { normalizeForSearch } from "#/shared/ui/normalize-for-search";
+import { comparedTime, cursorTime, cursorTimeValue } from "#/shared/server/timestamp-cursor.server";
 
 /** Only the columns a summary is built from; the list never reads paths it does not show. */
 const VIDEO_SUMMARY_COLUMNS = {
@@ -46,11 +46,6 @@ const VIDEO_SUMMARY_COLUMNS = {
 
 type VideoSummaryRow = Pick<Video, keyof typeof VIDEO_SUMMARY_COLUMNS>;
 
-/**
- * JavaScript dates keep milliseconds and Postgres keeps microseconds; the cursor goes through the
- * browser as an ISO string, so the order and the comparison both use the millisecond value.
- */
-const createdAtMilliseconds = sql`date_trunc('milliseconds', ${videos.createdAt})`;
 const normalizedTitle = normalizeForSearchSql(videos.title);
 
 /** The worker's frame when there is one; for YouTube links, YouTube's own thumbnail meanwhile. */
@@ -122,15 +117,15 @@ function matchesSearch(query: string): SQL | undefined {
 }
 
 function comesAfterNewest(cursor: VideoListCursor): SQL | undefined {
-    const cursorCreatedAt = new Date(cursor.createdAt);
+    const createdAt = comparedTime(videos.createdAt, cursor.createdAt);
 
-    return sql`(${createdAtMilliseconds}, ${videos.id}) < (${cursorCreatedAt}, ${cursor.id})`;
+    return sql`(${createdAt}, ${videos.id}) < (${cursorTimeValue(cursor.createdAt)}, ${cursor.id})`;
 }
 
 function comesAfterOldest(cursor: VideoListCursor): SQL | undefined {
-    const cursorCreatedAt = new Date(cursor.createdAt);
+    const createdAt = comparedTime(videos.createdAt, cursor.createdAt);
 
-    return sql`(${createdAtMilliseconds}, ${videos.id}) > (${cursorCreatedAt}, ${cursor.id})`;
+    return sql`(${createdAt}, ${videos.id}) > (${cursorTimeValue(cursor.createdAt)}, ${cursor.id})`;
 }
 
 function comesAfterTitle(cursor: VideoListCursor): SQL | undefined {
@@ -149,8 +144,8 @@ const COMES_AFTER: Record<VideoSort, (cursor: VideoListCursor) => SQL | undefine
 };
 
 const ORDER_BY: Record<VideoSort, Array<SQL>> = {
-    newest: [desc(createdAtMilliseconds), desc(videos.id)],
-    oldest: [asc(createdAtMilliseconds), asc(videos.id)],
+    newest: [desc(videos.createdAt), desc(videos.id)],
+    oldest: [asc(videos.createdAt), asc(videos.id)],
     title: [asc(normalizedTitle), asc(videos.id)],
 };
 
@@ -162,18 +157,27 @@ function startAfter(sort: VideoSort, cursor: VideoListCursor | null): SQL | unde
     return COMES_AFTER[sort](cursor);
 }
 
-export async function countReadyClips(videoIds: Array<string>): Promise<Map<string, number>> {
-    if (videoIds.length === 0) {
-        return new Map();
-    }
+/**
+ * The ready clips of the video in the same row, instead of a second query. Postgres evaluates
+ * the subquery after ORDER BY and LIMIT, so only the rows returned count their clips.
+ */
+export const readyClipCount = sql<number>`(${db
+    .select({ value: count() })
+    .from(clips)
+    .where(and(eq(clips.videoId, videos.id), eq(clips.status, "done")))})`.mapWith(Number);
 
+/** The columns of one of the user's videos that its summary shows; null when missing or not theirs. */
+export async function findUserVideoSummaryRow(
+    userId: string,
+    videoId: string,
+): Promise<VideoSummaryRow | null> {
     const rows = await db
-        .select({ videoId: clips.videoId, readyCount: count() })
-        .from(clips)
-        .where(and(inArray(clips.videoId, videoIds), eq(clips.status, "done")))
-        .groupBy(clips.videoId);
+        .select(VIDEO_SUMMARY_COLUMNS)
+        .from(videos)
+        .where(and(eq(videos.id, videoId), eq(videos.userId, userId)))
+        .limit(1);
 
-    return new Map(rows.map((row) => [row.videoId, row.readyCount]));
+    return rows[0] ?? null;
 }
 
 /** One page of the user's videos that match the filter and the search, in the asked order. */
@@ -191,7 +195,11 @@ export async function listUserVideosPage(
     );
     const [rows, countRows] = await Promise.all([
         db
-            .select(VIDEO_SUMMARY_COLUMNS)
+            .select({
+                ...VIDEO_SUMMARY_COLUMNS,
+                readyClipCount,
+                cursorCreatedAt: cursorTime(videos.createdAt),
+            })
             .from(videos)
             .where(and(matching, startAfter(sort, cursor)))
             .orderBy(...ORDER_BY[sort])
@@ -200,16 +208,16 @@ export async function listUserVideosPage(
         db.select({ total: count() }).from(videos).where(matching),
     ]);
     const pageRows = rows.slice(0, limit);
-    const readyCounts = await countReadyClips(pageRows.map((row) => row.id));
-    const items = pageRows.map((row) => toVideoSummary(row, readyCounts.get(row.id) ?? 0));
+    const items = pageRows.map((row) => toVideoSummary(row, row.readyClipCount));
     const totalCount = countRows[0]?.total ?? 0;
-    const lastItem = items.at(-1);
+    const lastRow = pageRows.at(-1);
 
-    if (rows.length <= limit || lastItem === undefined) {
+    if (rows.length <= limit || lastRow === undefined) {
         return { items, nextCursor: null, totalCount };
     }
 
-    return { items, nextCursor: toVideoListCursor(lastItem), totalCount };
+    const nextCursor = { id: lastRow.id, createdAt: lastRow.cursorCreatedAt, title: lastRow.title };
+    return { items, nextCursor, totalCount };
 }
 
 /** How many of the user's videos each status filter holds, in one grouped query. */

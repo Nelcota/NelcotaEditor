@@ -94,7 +94,16 @@ export async function selectAdminVideoRows(query: VideoRowQuery): Promise<Array<
     return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
 }
 
-async function countAdminVideos(where: SQL | undefined): Promise<number> {
+/** Only a search reads the owner's name and email; every video has an owner, so no join drops one. */
+async function countAdminVideos(input: AdminVideoListInput): Promise<number> {
+    const where = toVideoListCondition(input);
+
+    if (input.query.length === 0) {
+        const rows = await db.select({ total: count() }).from(videos).where(where);
+
+        return rows[0]?.total ?? 0;
+    }
+
     const rows = await db
         .select({ total: count() })
         .from(videos)
@@ -104,12 +113,13 @@ async function countAdminVideos(where: SQL | undefined): Promise<number> {
     return rows[0]?.total ?? 0;
 }
 
+/** Numbered pages (OFFSET) are what the admin table asks for; a page is 25 rows of an admin-only list. */
 export async function listAdminVideos(input: AdminVideoListInput): Promise<AdminVideoPage> {
     const where = toVideoListCondition(input);
     const offset = (input.page - 1) * ADMIN_PAGE_SIZE;
     const [rows, totalCount] = await Promise.all([
         selectAdminVideoRows({ where, limit: ADMIN_PAGE_SIZE, offset }),
-        countAdminVideos(where),
+        countAdminVideos(input),
     ]);
 
     return { videos: rows, totalCount };

@@ -10,6 +10,7 @@ import { TRANSCRIPTION_LANGUAGES } from "#/modules/preferences/model/preferences
 import { enqueueVideoProcessing } from "#/modules/processing/server/video-processing-queue.server";
 import {
     countUserVideos,
+    findUserVideoSummaryRow,
     listUserVideosPage,
     toVideoSummary,
 } from "#/modules/videos/server/video-queries.server";
@@ -17,10 +18,7 @@ import { videoListInputSchema } from "#/modules/videos/model/video-list-page";
 import type { VideoCounts, VideoListPage } from "#/modules/videos/model/video-list-page";
 import { listVideoClips } from "#/modules/clips/server/clip-views.server";
 import { toClipView } from "#/modules/clips/server/clip-views.server";
-import {
-    findOwnedVideo,
-    findOwnedVideoOrNull,
-} from "#/modules/video-records/server/find-owned-video.server";
+import { findOwnedVideo } from "#/modules/video-records/server/find-owned-video.server";
 import { assertVideoStartAllowed } from "#/modules/videos/server/video-start-limits.server";
 import { requestVideoCancellation } from "#/modules/video-records/server/stop-video.server";
 import { deleteVideoCoveringUploadLink } from "#/modules/videos/server/delete-video.server";
@@ -100,7 +98,7 @@ export const getVideoDetails = createServerFn({ method: "GET" })
     .middleware([authMiddleware])
     .validator(videoIdInputSchema)
     .handler(async ({ context, data }): Promise<VideoDetails> => {
-        const video = await findOwnedVideoOrNull(data.videoId, context.user.id);
+        const video = await findUserVideoSummaryRow(context.user.id, data.videoId);
 
         // The video page answers 404 for a video that is gone or someone else's.
         if (video === null) {

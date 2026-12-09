@@ -12,11 +12,7 @@ import {
 import type { PeriodWindow } from "#/modules/overview/model/period-buckets";
 import { measureFirstRun } from "#/modules/overview/model/first-run-duration";
 import { accumulate, summarizeMetric } from "#/modules/overview/model/summarize-metric";
-import {
-    countVideos,
-    listClipStatuses,
-    listFinishedVideos,
-} from "#/modules/overview/server/overview-rows.server";
+import { countVideos, listFinishedVideos } from "#/modules/overview/server/overview-rows.server";
 import type { OverviewVideoRow } from "#/modules/overview/server/overview-rows.server";
 import { listReadyClipsSince, toClipView } from "#/modules/clips/server/clip-views.server";
 import type { ReadyClipRow } from "#/modules/clips/server/clip-views.server";
@@ -85,22 +81,14 @@ function summarizeClipMetrics(window: PeriodWindow, rows: Array<ReadyClipRow>) {
     };
 }
 
-async function buildFunnel(
-    window: PeriodWindow,
-    rows: Array<OverviewVideoRow>,
-): Promise<OverviewFunnel> {
+function buildFunnel(window: PeriodWindow, rows: Array<OverviewVideoRow>): OverviewFunnel {
     const periodVideos = rows.filter((row) => isInCurrentPeriod(window, row.createdAt));
-    const clipStatuses = await listClipStatuses(periodVideos.map((row) => row.id));
-    const selectedIds = new Set(clipStatuses.map((clip) => clip.videoId));
-    const readyIds = new Set(
-        clipStatuses.filter((clip) => clip.status === "done").map((clip) => clip.videoId),
-    );
 
     return {
         sent: periodVideos.length,
         transcribed: periodVideos.filter((row) => row.hasTranscript === true).length,
-        selected: periodVideos.filter((row) => selectedIds.has(row.id) === true).length,
-        ready: periodVideos.filter((row) => readyIds.has(row.id) === true).length,
+        selected: periodVideos.filter((row) => row.hasClips === true).length,
+        ready: periodVideos.filter((row) => row.hasReadyClip === true).length,
     };
 }
 
@@ -151,7 +139,7 @@ export async function summarizeOverview(
         inProgressCount: videoCounts.inProgress,
         metrics,
         cumulativeClips: accumulateClips(metrics, previousClipDaily),
-        funnel: await buildFunnel(window, videoRows),
+        funnel: buildFunnel(window, videoRows),
         bestClips: pickBestClips(window, clipRows),
     };
 }

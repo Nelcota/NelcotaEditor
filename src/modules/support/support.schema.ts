@@ -77,6 +77,8 @@ export const supportTickets = pgTable(
             table.lastMessageAt.desc(),
         ),
         index("support_tickets_status_last_message_at_idx").on(table.status, table.lastMessageAt),
+        // The staff queue's "all" filter, newest activity first.
+        index("support_tickets_last_message_at_id_idx").on(table.lastMessageAt, table.id),
         index("support_tickets_video_id_idx").on(table.videoId),
     ],
 );

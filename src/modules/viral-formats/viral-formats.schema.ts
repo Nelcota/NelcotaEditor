@@ -186,7 +186,17 @@ export const edits = pgTable(
         ),
         index("edits_user_id_created_at_idx").on(table.userId, table.createdAt.desc()),
         index("edits_video_id_idx").on(table.videoId),
-        index("edits_session_id_idx").on(table.sessionId),
+        // The latest edit of each video of a batch; its leading column also covers the foreign key.
+        index("edits_session_video_created_at_idx").on(
+            table.sessionId,
+            table.videoId,
+            table.createdAt.desc().nullsFirst(),
+            table.id.desc().nullsFirst(),
+        ),
+        // The recovery sweep looks only at renders still waiting or running.
+        index("edits_unfinished_updated_at_idx")
+            .on(table.updatedAt, table.id)
+            .where(sql`${table.status} in ('queued', 'rendering')`),
     ],
 );
 

@@ -295,6 +295,13 @@
       "when": 1796675694831,
       "tag": "0041_count_automatic_edit_resumes",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796831399772,
+      "tag": "0042_index_query_hot_paths",
+      "breakpoints": true
     }
   ]
 }
