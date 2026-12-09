@@ -1,13 +1,9 @@
 import type { ReactNode } from "react";
 import { ClipMaker } from "#/modules/videos/ui/components/clip-maker";
 import { useReturnFocus } from "#/modules/videos/ui/hooks/use-return-focus";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from "#/shared/ui/dialog";
+import { cn } from "#/shared/ui/cn";
+import { Dialog, DialogContent } from "#/shared/ui/dialog";
+import { STEP_DIALOG_CONTENT_CLASS } from "#/shared/ui/step-dialog-frame";
 
 interface MakeClipsDialogProps {
     isOpen: boolean;
@@ -20,13 +16,10 @@ export function MakeClipsDialog({ isOpen, onOpenChange }: MakeClipsDialogProps):
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent onCloseAutoFocus={returnFocus} className="sm:max-w-2xl">
-                <DialogHeader>
-                    <DialogTitle>Gerar cortes</DialogTitle>
-                    <DialogDescription>
-                        Cole o link de um vídeo longo. O Editor escolhe os melhores trechos.
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent
+                onCloseAutoFocus={returnFocus}
+                className={cn(STEP_DIALOG_CONTENT_CLASS, "sm:max-w-2xl")}
+            >
                 <ClipMaker />
             </DialogContent>
         </Dialog>
