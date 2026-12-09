@@ -41,7 +41,7 @@ export function FormatsScreen({ shownFormatId, subscriptionPanel }: FormatsScree
                 </Button>
             </header>
             <FormatShowcase format={shown} isClaudeConnected={isClaudeConnected} />
-            <FormatStrip shownId={shown.id} isClaudeConnected={isClaudeConnected} />
+            <FormatStrip shownId={shown.id} />
             {subscriptionPanel}
         </div>
     );

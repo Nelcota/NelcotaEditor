@@ -137,7 +137,7 @@ export function ChooseFormatButton(props: ChooseFormatButtonProps): ReactNode {
     }
 
     return (
-        <OpenSessionButton format={formatId} label={label ?? "Escolher formato"}>
+        <OpenSessionButton format={formatId} label={label ?? "Usar este formato"}>
             {children}
         </OpenSessionButton>
     );
