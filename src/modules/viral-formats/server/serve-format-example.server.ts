@@ -10,6 +10,9 @@ import { respondWithFileRange } from "#/shared/server/serve-file-range.server";
 const EXAMPLES_DIRECTORY = path.resolve(process.cwd(), "media", "viral-formats");
 // Re-encoded examples keep their names, so browsers keep them a week instead of forever.
 const EXAMPLE_CACHE_CONTROL = "public, max-age=604800";
+// The address has no extension: the Vite dev server answers any /api path ending in .mp4 as a
+// missing static file before this route runs.
+const EXAMPLE_EXTENSION = ".mp4";
 
 /** Only the files the formats point at: the name never reaches the disk unless it is one of these. */
 const EXAMPLE_FILE_NAMES = new Set(
@@ -24,7 +27,7 @@ const EXAMPLE_FILE_NAMES = new Set(
     }),
 );
 
-/** GET /api/viral-formats/:file: a format's example video, streamed with Range for seeking. */
+/** GET /api/viral-formats/:name: a format's example video, streamed with Range for seeking. */
 export async function serveFormatExample(request: Request, fileName: string): Promise<Response> {
     if (EXAMPLE_FILE_NAMES.has(fileName) === false) {
         return new Response(null, { status: HTTP_NOT_FOUND });
@@ -36,5 +39,9 @@ export async function serveFormatExample(request: Request, fileName: string): Pr
         "X-Content-Type-Options": "nosniff",
     });
 
-    return await respondWithFileRange(request, path.join(EXAMPLES_DIRECTORY, fileName), headers);
+    return await respondWithFileRange(
+        request,
+        path.join(EXAMPLES_DIRECTORY, `${fileName}${EXAMPLE_EXTENSION}`),
+        headers,
+    );
 }

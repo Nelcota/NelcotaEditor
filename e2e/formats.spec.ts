@@ -92,7 +92,7 @@ for (const { format, file, poster } of EXAMPLES) {
         await expect(video).toHaveAttribute("poster", posterPath);
         const posterResponse = await request.get(posterPath);
         await expect(posterResponse).toBeOK();
-        await expect(video).toHaveAttribute("src", `/api${examplePath}.mp4`);
+        await expect(video).toHaveAttribute("src", `/api${examplePath}`);
         await expect(video.locator("track")).toHaveAttribute("src", captionsPath);
         const captions = await request.get(captionsPath);
         await expect(captions).toBeOK();
