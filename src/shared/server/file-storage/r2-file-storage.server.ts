@@ -15,6 +15,7 @@ import {
 import type { ListObjectsV2CommandOutput } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { contentTypeForKey } from "#/shared/server/file-storage/content-type-for-key";
+import { planSignedLink } from "#/shared/server/file-storage/plan-signed-link";
 import { trackTransferProgress } from "#/shared/server/file-storage/track-transfer-progress";
 import type {
     FileStorage,
@@ -343,6 +344,13 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
         }
 
         const headers = file.headers;
+        const plan = planSignedLink({
+            nowMilliseconds: Date.now(),
+            lifetimeSeconds: file.linkLifetimeSeconds,
+            windowSeconds: file.stableLinkWindowSeconds,
+        });
+        // The store answers with the route's caching too, so a stable link's file is cached like
+        // the route asked instead of fetched again on every view.
         const signedUrl = await getSignedUrl(
             client,
             new GetObjectCommand({
@@ -350,14 +358,14 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
                 Key: key,
                 ResponseContentType: headers.get("Content-Type") ?? undefined,
                 ResponseContentDisposition: headers.get("Content-Disposition") ?? undefined,
+                ResponseCacheControl: headers.get("Cache-Control") ?? undefined,
             }),
-            { expiresIn: file.linkLifetimeSeconds },
+            { expiresIn: plan.expiresInSeconds, signingDate: plan.signingDate },
         );
 
         return new Response(null, {
             status: HTTP_FOUND,
-            // Each request gets a fresh link; a cached redirect would outlive it.
-            headers: { Location: signedUrl, "Cache-Control": "private, no-store" },
+            headers: { Location: signedUrl, "Cache-Control": plan.redirectCacheControl },
         });
     }
 

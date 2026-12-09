@@ -53,6 +53,16 @@ async function redirectFor(headers: Headers): Promise<{ response: Response; loca
     return { response, location: new URL(response.headers.get("Location") ?? "") };
 }
 
+async function stableRedirectAt(isoTime: string): Promise<Response> {
+    vi.useFakeTimers({ now: Date.parse(isoTime), toFake: ["Date"] });
+    return storage.respondWithFile(request, {
+        key: "videos/abc/clips/clip.mp4",
+        headers: new Headers(),
+        linkLifetimeSeconds: 3_600,
+        stableLinkWindowSeconds: 3_600,
+    });
+}
+
 describe("createR2FileStorage respondWithFile", () => {
     it("redirects to a signed link on the account endpoint, bucket in the path", async () => {
         const { response, location } = await redirectFor(new Headers());
@@ -86,6 +96,48 @@ describe("createR2FileStorage respondWithFile", () => {
         const { response } = await redirectFor(new Headers());
 
         expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    });
+
+    it("asks the store to answer with the route's caching", async () => {
+        const { location } = await redirectFor(
+            new Headers({ "Cache-Control": "private, no-cache" }),
+        );
+
+        expect(location.searchParams.get("response-cache-control")).toBe("private, no-cache");
+    });
+
+    describe("with a stable link window", () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it("hands out the same link to every request in the window", async () => {
+            const first = await stableRedirectAt("2026-12-09T12:05:00Z");
+            const second = await stableRedirectAt("2026-12-09T12:55:00Z");
+
+            expect(second.headers.get("Location")).toBe(first.headers.get("Location"));
+        });
+
+        it("signs at the window's start, valid for the window plus the lifetime", async () => {
+            const response = await stableRedirectAt("2026-12-09T12:05:00Z");
+            const location = new URL(response.headers.get("Location") ?? "");
+
+            expect(location.searchParams.get("X-Amz-Date")).toBe("20261209T120000Z");
+            expect(location.searchParams.get("X-Amz-Expires")).toBe("7200");
+        });
+
+        it("lets the browser keep the redirect privately until the window ends", async () => {
+            const response = await stableRedirectAt("2026-12-09T12:05:00Z");
+
+            expect(response.headers.get("Cache-Control")).toBe("private, max-age=3300");
+        });
+
+        it("signs a new link in the next window", async () => {
+            const first = await stableRedirectAt("2026-12-09T12:55:00Z");
+            const next = await stableRedirectAt("2026-12-09T13:05:00Z");
+
+            expect(next.headers.get("Location")).not.toBe(first.headers.get("Location"));
+        });
     });
 
     it("serves a proxied object directly with the supplied headers", async () => {
