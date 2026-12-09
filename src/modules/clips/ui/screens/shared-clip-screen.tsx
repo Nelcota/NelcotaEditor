@@ -11,7 +11,7 @@ interface SharedClipScreenProps {
 }
 
 const FRAME_SHAPES: Record<AspectRatio, string> = {
-    vertical: "aspect-[9/16]",
+    vertical: "aspect-9/16",
     square: "aspect-square",
     horizontal: "aspect-video",
 };

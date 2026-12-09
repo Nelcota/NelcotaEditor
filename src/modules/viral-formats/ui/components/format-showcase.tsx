@@ -1,9 +1,10 @@
 import CircleCheckIcon from "~icons/lucide/circle-check";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import type { ReactNode } from "react";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { ChooseFormatButton } from "#/modules/viral-formats/ui/components/choose-format-button";
 import { FormatShowcaseVideo } from "#/modules/viral-formats/ui/components/format-showcase-video";
+import { useRevealShownFormat } from "#/modules/viral-formats/ui/hooks/use-reveal-shown-format";
 
 const SWAP_IN =
     "motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 motion-safe:ease-out";
@@ -16,11 +17,15 @@ interface FormatShowcaseProps {
 /** The format on show: its example beside what it does and the way to start editing in it. */
 export function FormatShowcase({ format, isClaudeConnected }: FormatShowcaseProps): ReactNode {
     const headingId = useId();
+    const sectionRef = useRef<HTMLElement>(null);
+
+    useRevealShownFormat(sectionRef, format.id);
 
     return (
         <section
+            ref={sectionRef}
             aria-labelledby={headingId}
-            className="grid items-center gap-6 rounded-2xl border border-card-border bg-card p-5 @2xl/formats:grid-cols-[16rem_minmax(0,1fr)] @2xl/formats:p-8"
+            className="grid items-center gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-5 @2xl/formats:grid-cols-[16rem_minmax(0,1fr)] @2xl/formats:p-6"
         >
             <FormatShowcaseVideo
                 key={format.id}
@@ -34,7 +39,7 @@ export function FormatShowcase({ format, isClaudeConnected }: FormatShowcaseProp
                 <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
                     {format.tagline}
                 </p>
-                <h2 id={headingId} className="text-title font-extrabold tracking-[-0.02em]">
+                <h2 id={headingId} className="text-title font-extrabold tracking-title">
                     {format.name}
                 </h2>
                 <p className="text-pretty text-muted-foreground">{format.description}</p>

@@ -23,7 +23,7 @@ export function FormatPreview({ format }: { format: ViralFormat }): ReactNode {
             playsInline
             preload="none"
             aria-label={`Exemplo de vídeo no formato ${format.name}`}
-            className="aspect-format-cover h-auto w-full rounded-xl bg-stage object-contain"
+            className="aspect-format-cover h-auto w-full rounded-md bg-stage object-contain"
         >
             <track kind="captions" src={example.captionsUrl} srcLang="pt-BR" label="Português" />
         </video>

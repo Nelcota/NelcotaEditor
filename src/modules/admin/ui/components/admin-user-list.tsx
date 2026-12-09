@@ -19,11 +19,11 @@ function describeUsage(user: AdminUserRow): string {
 
 function UserItem({ user }: { user: AdminUserRow }): ReactNode {
     return (
-        <li className="border-b last:border-b-0">
+        <li className="border-b pb-1 last:border-b-0 last:pb-0">
             <Link
                 to="/admin/users/$userId"
                 params={{ userId: user.id }}
-                className="-mx-2 my-1 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2.5 outline-none transition-[background-color,box-shadow,scale] hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99]"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-3 outline-none transition-[background-color,box-shadow,scale] hover:bg-accent focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
             >
                 <UserAvatar
                     name={user.name}
@@ -54,7 +54,7 @@ function UserItem({ user }: { user: AdminUserRow }): ReactNode {
 
 export function AdminUserList({ users }: { users: Array<AdminUserRow> }): ReactNode {
     return (
-        <ul className="rounded-2xl border bg-popover px-4 sm:px-5">
+        <ul className="grid gap-1 rounded-2xl border bg-popover p-2 sm:p-3">
             {users.map((user) => (
                 <UserItem key={user.id} user={user} />
             ))}

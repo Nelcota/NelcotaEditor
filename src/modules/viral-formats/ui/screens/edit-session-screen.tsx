@@ -29,15 +29,16 @@ function SessionHeader({ session }: { session: EditWorkspace }): ReactNode {
             <Button
                 asChild
                 variant="ghost"
-                className="min-h-11 text-muted-foreground has-[>svg]:pe-7 has-[>svg]:ps-0"
+                size="lg"
+                className="text-muted-foreground has-[>svg]:ps-0"
             >
                 <Link to="/edits">
-                    <ArrowLeftIcon aria-hidden="true" className="size-4" viewBox="4 0 24 24" />
+                    <ArrowLeftIcon aria-hidden="true" viewBox="4 0 24 24" />
                     Minhas edições
                 </Link>
             </Button>
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-                <h1 className="text-title font-extrabold tracking-tight">{session.title}</h1>
+                <h1 className="text-title font-extrabold tracking-title">{session.title}</h1>
                 <div role="status">
                     <EditSessionStatusBadge stage={session.stage} />
                 </div>
@@ -57,7 +58,7 @@ function SessionLoaded(props: EditSessionScreenProps & { session: EditWorkspace 
     const uploadsRunning = pending.filter((upload) => upload.errorMessage === null).length;
 
     return (
-        <div className="@container/session grid min-w-0 gap-6">
+        <div className="@container/session grid min-w-0 gap-8">
             <SessionHeader session={session} />
             <div className="grid min-w-0 gap-5 @4xl/session:grid-cols-[minmax(0,1fr)_20rem]">
                 <SessionVideos
@@ -109,9 +110,9 @@ export function EditSessionScreen(props: EditSessionScreenProps): ReactNode {
 function SessionGone(): ReactNode {
     return (
         <div className="grid justify-items-start gap-3">
-            <h1 className="text-title font-extrabold tracking-tight">Edição não encontrada</h1>
+            <h1 className="text-title font-extrabold tracking-title">Edição não encontrada</h1>
             <p className="text-muted-foreground">Esta edição foi excluída.</p>
-            <Button asChild variant="secondary" className="min-h-11">
+            <Button asChild variant="secondary" size="lg">
                 <Link to="/edits">Ver minhas edições</Link>
             </Button>
         </div>

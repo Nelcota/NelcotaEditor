@@ -26,7 +26,7 @@ function TicketQueueRow({
     const customer = ticket.customerName ?? GUEST_LABEL;
 
     return (
-        <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-accent/50">
+        <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 transition-[background-color,scale] hover:bg-accent motion-safe:active:scale-99">
             <Link
                 to="/admin/support/$ticketId"
                 params={{ ticketId: ticket.id }}

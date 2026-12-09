@@ -299,7 +299,7 @@ export function CaptionList(props: CaptionListProps): ReactNode {
                                 onSeek(cue.startSeconds);
                             }}
                             className={cn(
-                                "grid w-full grid-cols-[56px_minmax(0,1fr)] items-baseline gap-3 rounded-lg px-3 py-2.5 text-left text-sm outline-none transition-[background-color,scale] hover:bg-accent/50 focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-inset motion-safe:active:scale-[0.99]",
+                                "grid w-full grid-cols-[56px_minmax(0,1fr)] items-baseline gap-3 rounded-lg px-3 py-2.5 text-left text-sm outline-none transition-[background-color,scale] hover:bg-accent/50 focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-inset motion-safe:active:scale-99",
                                 index === playingIndex &&
                                     "bg-primary/10 shadow-[inset_3px_0_0_var(--primary)]",
                             )}
@@ -323,7 +323,7 @@ export function CaptionList(props: CaptionListProps): ReactNode {
                 <button
                     type="button"
                     onClick={() => setIsFollowing(true)}
-                    className="absolute bottom-3 left-1/2 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-full bg-foreground px-3 text-sm font-semibold whitespace-nowrap text-background outline-none focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99]"
+                    className="absolute bottom-3 left-1/2 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-lg bg-foreground px-3 text-sm font-semibold whitespace-nowrap text-background outline-none transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
                 >
                     <LocateIcon className="size-4" aria-hidden="true" />
                     Voltar ao trecho tocando

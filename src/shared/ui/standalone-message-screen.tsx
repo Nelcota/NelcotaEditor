@@ -1,6 +1,8 @@
 import ArrowLeftIcon from "~icons/lucide/arrow-left";
 import { Link } from "@tanstack/react-router";
+import { use } from "react";
 import type { ReactNode, Ref } from "react";
+import { AppPanelContext } from "#/shared/ui/app-panel-context";
 import { BrandMark } from "#/shared/ui/brand-logo";
 import { Button } from "#/shared/ui/button";
 
@@ -15,6 +17,10 @@ interface StandaloneMessageScreenProps {
     headingRef?: Ref<HTMLHeadingElement>;
 }
 
+interface MessageBodyProps extends StandaloneMessageScreenProps {
+    hasBrand: boolean;
+}
+
 function HomeLink(): ReactNode {
     return (
         <Button asChild variant="secondary">
@@ -26,32 +32,52 @@ function HomeLink(): ReactNode {
     );
 }
 
-/** A full page for when there is no screen to show: an unknown address or an unexpected error. */
-export function StandaloneMessageScreen({
+function MessageBody({
     title,
     description,
     actions,
     returnLink,
     headingRef,
-}: StandaloneMessageScreenProps) {
+    hasBrand,
+}: MessageBodyProps): ReactNode {
+    return (
+        <div className="grid max-w-md justify-items-center gap-4 text-center">
+            {hasBrand === true && <BrandMark className="h-14" />}
+            {/* Focused only from code, to announce the page; it is not a stop for Tab. */}
+            <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-title font-semibold tracking-title outline-none"
+            >
+                {title}
+            </h1>
+            <p className="text-muted-foreground">{description}</p>
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+                {actions}
+                {returnLink ?? <HomeLink />}
+            </div>
+        </div>
+    );
+}
+
+/**
+ * A full page for when there is no screen to show: an unknown address or an unexpected error.
+ * Inside the app's panel it keeps the layout, whose main landmark and brand it does not repeat.
+ */
+export function StandaloneMessageScreen(props: StandaloneMessageScreenProps): ReactNode {
+    const isInsideAppPanel = use(AppPanelContext);
+
+    if (isInsideAppPanel === true) {
+        return (
+            <div className="grid place-items-center py-12">
+                <MessageBody {...props} hasBrand={false} />
+            </div>
+        );
+    }
+
     return (
         <main className="grid min-h-dvh place-items-center px-4 py-12">
-            <div className="grid max-w-md justify-items-center gap-4 text-center">
-                <BrandMark className="h-14" />
-                {/* Focused only from code, to announce the page; it is not a stop for Tab. */}
-                <h1
-                    ref={headingRef}
-                    tabIndex={-1}
-                    className="text-title font-semibold tracking-[-0.02em] outline-none"
-                >
-                    {title}
-                </h1>
-                <p className="text-muted-foreground">{description}</p>
-                <div className="mt-2 flex flex-wrap justify-center gap-2">
-                    {actions}
-                    {returnLink ?? <HomeLink />}
-                </div>
-            </div>
+            <MessageBody {...props} hasBrand={true} />
         </main>
     );
 }

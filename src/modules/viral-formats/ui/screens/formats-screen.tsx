@@ -6,6 +6,7 @@ import { VIRAL_FORMATS } from "#/modules/viral-formats/model/viral-formats";
 import { FormatShowcase } from "#/modules/viral-formats/ui/components/format-showcase";
 import { FormatStrip } from "#/modules/viral-formats/ui/components/format-strip";
 import { Button } from "#/shared/ui/button";
+import { ScreenTitle } from "#/shared/ui/screen-title";
 
 interface FormatsScreenProps {
     /** The format id from the URL; null or unknown shows the first format. */
@@ -25,14 +26,9 @@ export function FormatsScreen({ shownFormatId, subscriptionPanel }: FormatsScree
     }
 
     return (
-        <div className="@container/formats grid grid-cols-[minmax(0,1fr)] gap-6">
+        <div className="@container/formats grid grid-cols-[minmax(0,1fr)] gap-8">
             <header className="grid max-w-2xl gap-2">
-                <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
-                    Editor Oculto
-                </p>
-                <h1 className="text-title font-extrabold tracking-[-0.02em] sm:text-4xl">
-                    Formatos Virais
-                </h1>
+                <ScreenTitle eyebrow="Editor Oculto" title="Formatos Virais" />
                 <p className="max-w-xl text-pretty text-muted-foreground">
                     Escolha o formato e veja o exemplo antes de mandar seus vídeos.
                 </p>

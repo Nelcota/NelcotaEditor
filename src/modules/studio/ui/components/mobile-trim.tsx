@@ -30,19 +30,21 @@ function EdgeRow({ label, seconds, isLocked, onMove }: EdgeRowProps): ReactNode 
             <div className="grid grid-cols-[56px_1fr_56px] gap-2">
                 <Button
                     variant="outline"
-                    className="h-11"
+                    size="lg"
+                    className="px-0"
                     aria-label={`${label}: meio segundo antes`}
                     disabled={isLocked}
                     onClick={() => onMove(-STEP_SECONDS)}
                 >
                     −0,5
                 </Button>
-                <span className="grid h-11 place-items-center rounded-lg border bg-background text-base tabular-nums">
+                <span className="grid h-11 place-items-center rounded-xl border bg-background text-base tabular-nums">
                     {formatPreciseClock(seconds).replace(".", ",")}
                 </span>
                 <Button
                     variant="outline"
-                    className="h-11"
+                    size="lg"
+                    className="px-0"
                     aria-label={`${label}: meio segundo depois`}
                     disabled={isLocked}
                     onClick={() => onMove(STEP_SECONDS)}
@@ -100,7 +102,7 @@ export function MobileTrim(props: MobileTrimProps): ReactNode {
             />
             <Button
                 variant="outline"
-                className="h-11"
+                size="lg"
                 disabled={isLocked}
                 onClick={() => moveStart(readCurrentSeconds())}
             >

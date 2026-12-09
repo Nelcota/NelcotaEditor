@@ -18,8 +18,10 @@ import { ClipLengthPicker } from "#/modules/videos/ui/components/clip-length-pic
 import { useIsLinkBlocked } from "#/modules/videos/ui/hooks/use-is-link-blocked";
 import { useVideoSubmission } from "#/modules/videos/ui/hooks/use-video-submission";
 import { Button } from "#/shared/ui/button";
+import { DialogClose } from "#/shared/ui/dialog";
 import { pluralize } from "#/shared/ui/pluralize";
 import { Skeleton } from "#/shared/ui/skeleton";
+import { StepDialogFrame } from "#/shared/ui/step-dialog-frame";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
 
 const MISSING_LINK_MESSAGE = "Cole o link de um vídeo do YouTube.";
@@ -63,7 +65,7 @@ function describeOrder(clipCount: number, clipLength: ClipLength): string {
 
 function UploadFileLink(): ReactNode {
     return (
-        <Button asChild variant="secondary">
+        <Button asChild variant="secondary" size="lg" className="max-sm:flex-1">
             <Link to="/videos" search={{ newVideo: true }}>
                 <UploadIcon aria-hidden="true" />
                 Enviar arquivo
@@ -72,18 +74,43 @@ function UploadFileLink(): ReactNode {
     );
 }
 
-// The dialog around it is the container, so the form draws no card of its own.
-const MAKER_CLASS = "grid gap-5";
+interface MakerFrameProps {
+    footer: ReactNode;
+    children: ReactNode;
+}
 
-/** In place of the card while links are paused: the full form still takes a file. */
+/** The single-step dialog frame every state of the maker shares, so only its body changes. */
+function MakerFrame({ footer, children }: MakerFrameProps): ReactNode {
+    return (
+        <StepDialogFrame
+            kind="dialog"
+            rail={null}
+            progress={null}
+            title="Gerar cortes"
+            description="Cole o link de um vídeo longo. O Editor escolhe os melhores trechos."
+            footer={footer}
+        >
+            {children}
+        </StepDialogFrame>
+    );
+}
+
+function CloseButton(): ReactNode {
+    return (
+        <DialogClose asChild>
+            <Button variant="ghost" size="lg" className="ms-auto">
+                Fechar
+            </Button>
+        </DialogClose>
+    );
+}
+
+/** In place of the form while links are paused: the full form still takes a file. */
 function PausedLinkNotice(): ReactNode {
     return (
-        <div className={MAKER_CLASS}>
+        <MakerFrame footer={<UploadFileLink />}>
             <p className="text-muted-foreground">{FEATURE_TURNED_OFF_MESSAGES["youtube-links"]}</p>
-            <div>
-                <UploadFileLink />
-            </div>
-        </div>
+        </MakerFrame>
     );
 }
 
@@ -102,7 +129,7 @@ function LinkField({ id, inputRef, value, problem, isBusy, onChange }: LinkField
             <label htmlFor={`${id}-input`} className="text-sm font-medium">
                 Link do vídeo no YouTube
             </label>
-            <div className="flex h-12 items-center gap-3 rounded-xl border border-input bg-background px-4 transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-4 focus-within:ring-ring/30">
+            <div className="flex h-11 items-center gap-3 rounded-xl border border-input bg-background px-4 transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-4 focus-within:ring-ring/30">
                 <ScissorsIcon
                     aria-hidden="true"
                     className="size-5 shrink-0 text-muted-foreground"
@@ -135,6 +162,7 @@ function LinkField({ id, inputRef, value, problem, isBusy, onChange }: LinkField
 /** The card itself, once the saved preferences are known: they are the starting choices. */
 function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode {
     const problemId = useId();
+    const formId = useId();
     const linkRef = useRef<HTMLInputElement>(null);
     const [text, setText] = useState("");
     const [clipCount, setClipCount] = useState(preferences.defaultClipCount);
@@ -173,42 +201,47 @@ function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode
         });
     };
 
+    const footer = (
+        <>
+            <UploadFileLink />
+            <Button
+                type="submit"
+                form={formId}
+                size="lg"
+                className="ms-auto max-sm:flex-1"
+                disabled={isBusy}
+                aria-busy={isBusy}
+            >
+                <ScissorsIcon aria-hidden="true" />
+                Gerar cortes
+            </Button>
+        </>
+    );
+
     return (
-        <form noValidate onSubmit={submit} className={MAKER_CLASS}>
-            <LinkField
-                id={problemId}
-                inputRef={linkRef}
-                value={text}
-                problem={problem}
-                isBusy={isBusy}
-                onChange={(next) => {
-                    setIsSubmitAttempted(false);
-                    submission.reset();
-                    setText(next);
-                }}
-            />
-            <div className="grid items-start gap-5 md:grid-cols-2">
-                <ClipCountPicker value={clipCount} onValueChange={setClipCount} />
-                <ClipLengthPicker value={clipLength} onValueChange={setClipLength} />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+        <MakerFrame footer={footer}>
+            <form id={formId} noValidate onSubmit={submit} className="grid gap-5">
+                <LinkField
+                    id={problemId}
+                    inputRef={linkRef}
+                    value={text}
+                    problem={problem}
+                    isBusy={isBusy}
+                    onChange={(next) => {
+                        setIsSubmitAttempted(false);
+                        submission.reset();
+                        setText(next);
+                    }}
+                />
+                <div className="grid items-start gap-5 md:grid-cols-2">
+                    <ClipCountPicker value={clipCount} onValueChange={setClipCount} />
+                    <ClipLengthPicker value={clipLength} onValueChange={setClipLength} />
+                </div>
                 <p aria-live="polite" className="text-muted-foreground">
                     {describeOrder(clipCount, clipLength)}
                 </p>
-                <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
-                    <UploadFileLink />
-                    <Button
-                        type="submit"
-                        className="font-bold"
-                        disabled={isBusy}
-                        aria-busy={isBusy}
-                    >
-                        <ScissorsIcon aria-hidden="true" />
-                        Gerar cortes
-                    </Button>
-                </div>
-            </div>
-        </form>
+            </form>
+        </MakerFrame>
     );
 }
 
@@ -218,22 +251,29 @@ function ClipMakerWithPreferences(): ReactNode {
 
     if (preferencesQuery.isError === true) {
         return (
-            <p role="alert" className={`${MAKER_CLASS} text-destructive`}>
-                {PREFERENCES_FAILED_MESSAGE}
-            </p>
+            <MakerFrame footer={<CloseButton />}>
+                <p role="alert" className="text-destructive">
+                    {PREFERENCES_FAILED_MESSAGE}
+                </p>
+            </MakerFrame>
         );
     }
 
     if (preferences === undefined) {
-        return <Skeleton className="h-72 w-full rounded-2xl" />;
+        return (
+            <MakerFrame footer={<Skeleton className="ms-auto h-11 w-40 rounded-xl" />}>
+                <Skeleton className="h-56 w-full rounded-2xl" />
+            </MakerFrame>
+        );
     }
 
     return <ClipMakerForm preferences={preferences} />;
 }
 
 /**
- * Meus cortes' main action: paste a link, pick how many cuts and how long, and send. The choices
- * start from the saved preferences; a file or a title go through the full form.
+ * Meus cortes' main action, as the body of its dialog: paste a link, pick how many cuts and how
+ * long, and send. The choices start from the saved preferences; a file or a title go through the
+ * full form.
  */
 export function ClipMaker(): ReactNode {
     const { data: switches } = useQuery(appSwitchStatesQueryOptions());

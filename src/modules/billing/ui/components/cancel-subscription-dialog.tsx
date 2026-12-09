@@ -54,7 +54,11 @@ export function CancelSubscriptionDialog({ accessEndsOn }: { accessEndsOn: strin
                     description={`Não haverá novas cobranças. Os formatos de assinante continuam liberados até ${accessEndsOn}.`}
                     footer={
                         <>
-                            <AlertDialogCancel variant="ghost" className="text-muted-foreground">
+                            <AlertDialogCancel
+                                variant="ghost"
+                                size="lg"
+                                className="text-muted-foreground"
+                            >
                                 Manter assinatura
                             </AlertDialogCancel>
                             <AlertDialogAction

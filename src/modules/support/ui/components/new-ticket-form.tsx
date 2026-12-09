@@ -13,7 +13,8 @@ import type { NewTicketInput, TicketTopic } from "#/modules/support/model/suppor
 import { openSupportTicket } from "#/modules/support/server/support-functions";
 import { TicketTopicIcon } from "#/modules/support/ui/components/ticket-topic-icon";
 import { TicketVideoField } from "#/modules/support/ui/components/ticket-video-field";
-import { Button } from "#/shared/ui/button";
+import { Button, textLinkClass } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
@@ -69,14 +70,12 @@ function useNewTicketForm({ topic, videoId }: NewTicketDraft) {
 function ChosenTopic({ draft }: { draft: NewTicketDraft }): ReactNode {
     return (
         <div className="flex flex-wrap items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-lg bg-primary-solid text-primary-foreground [&>svg]:size-4">
-                <TicketTopicIcon topic={draft.topic} />
-            </span>
+            <TicketTopicIcon topic={draft.topic} className="size-5 text-primary-ink" />
             <p className="font-bold">Área: {TICKET_TOPIC_LABELS[draft.topic]}</p>
             <Link
                 to="/support/new"
                 search={{ videoId: draft.videoId ?? undefined }}
-                className="rounded-sm text-sm text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring"
+                className={cn(textLinkClass, "text-sm text-muted-foreground")}
             >
                 Trocar
             </Link>
@@ -92,7 +91,7 @@ export function NewTicketForm({ draft }: { draft: NewTicketDraft }): ReactNode {
     return (
         <form
             noValidate
-            className="grid max-w-2xl gap-5 rounded-2xl border border-card-border bg-card p-5 sm:p-6"
+            className="grid max-w-2xl gap-5 rounded-2xl border border-card-border bg-card p-4 sm:p-6"
             onSubmit={(event) => {
                 event.preventDefault();
                 track(form.handleSubmit());
@@ -142,12 +141,7 @@ export function NewTicketForm({ draft }: { draft: NewTicketDraft }): ReactNode {
                 </Button>
                 <form.Subscribe selector={(state) => state.isSubmitting}>
                     {(isSubmitting) => (
-                        <Button
-                            type="submit"
-                            className="font-bold"
-                            disabled={isSubmitting}
-                            aria-busy={isSubmitting}
-                        >
+                        <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
                             Iniciar conversa
                         </Button>
                     )}

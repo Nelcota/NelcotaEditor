@@ -17,11 +17,14 @@ interface AuthEntryLayoutProps {
     };
     /** The row of format covers above the card, on the screens a visitor meets first. */
     hasFormatStrip?: boolean;
+    /** Off on the contact page itself, which is where the link leads. */
+    hasSupportLink?: boolean;
     children: ReactNode;
 }
 
 /**
- * The frame of every way into the app (sign in, sign up, password reset, email confirmation): one
+ * The frame of every way into the app (sign in, sign up, password reset, email confirmation,
+ * Claude's consent and the contact form for people who cannot sign in): one
  * centred column with the logo, the card holding the title and the form, and the way to support.
  */
 export function AuthEntryLayout({
@@ -29,6 +32,7 @@ export function AuthEntryLayout({
     description,
     accountLink,
     hasFormatStrip = false,
+    hasSupportLink = true,
     children,
 }: AuthEntryLayoutProps): ReactNode {
     const layout = useRef<HTMLElement>(null);
@@ -68,12 +72,12 @@ export function AuthEntryLayout({
                 {hasFormatStrip === true && <FormatPosterStrip />}
                 <section
                     aria-labelledby="auth-entry-title"
-                    className="grid w-full min-w-0 gap-6 rounded-2xl border border-card-border bg-card p-6 sm:p-8"
+                    className="grid w-full min-w-0 gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-6"
                 >
                     <div className="grid gap-3 text-center">
                         <h1
                             id="auth-entry-title"
-                            className="text-center text-2xl font-extrabold tracking-display text-balance"
+                            className="text-center text-title font-extrabold tracking-title text-balance"
                         >
                             {title}
                         </h1>
@@ -91,11 +95,13 @@ export function AuthEntryLayout({
                         </p>
                     )}
                 </section>
-                <footer>
-                    <Link to="/contact" className={cn(textLinkClass, "text-sm")}>
-                        Fale com o suporte
-                    </Link>
-                </footer>
+                {hasSupportLink === true && (
+                    <footer>
+                        <Link to="/contact" className={cn(textLinkClass, "text-sm")}>
+                            Fale com o suporte
+                        </Link>
+                    </footer>
+                )}
             </div>
         </main>
     );

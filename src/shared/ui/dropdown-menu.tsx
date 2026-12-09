@@ -63,7 +63,7 @@ function DropdownMenuItem({
                 onSelect(event);
             }}
             className={cn(
-                "relative flex items-center gap-2 rounded-sm px-2.5 py-2 text-sm outline-hidden select-none transition-[color,background-color,box-shadow,scale] focus:bg-accent focus:text-accent-foreground focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-inset motion-safe:active:scale-[0.99] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:active:scale-100 data-[variant=destructive]:text-destructive [&_svg]:pointer-events-none [&_svg]:size-5 [&_svg]:shrink-0",
+                "relative flex items-center gap-2 rounded-sm px-2.5 py-2 text-sm outline-hidden select-none transition-[color,background-color,box-shadow,scale] focus:bg-accent focus:text-accent-foreground focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-inset motion-safe:active:scale-99 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:active:scale-100 data-[variant=destructive]:text-destructive [&_svg]:pointer-events-none [&_svg]:size-5 [&_svg]:shrink-0",
                 className,
             )}
             {...props}

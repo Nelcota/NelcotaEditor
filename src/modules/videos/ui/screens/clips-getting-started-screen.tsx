@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "#/shared/ui/button";
 import { LessonPlayer } from "#/shared/ui/lesson-player";
 import type { Lesson } from "#/shared/ui/lesson-player";
+import { ScreenTitle } from "#/shared/ui/screen-title";
 
 const CLIPS_LESSON: Lesson = {
     eyebrow: "Aula",
@@ -52,12 +53,7 @@ export function ClipsGettingStartedScreen(): ReactNode {
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
             <header className="grid max-w-2xl gap-2">
-                <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
-                    Cortes
-                </p>
-                <h1 className="text-title font-extrabold tracking-[-0.02em] sm:text-4xl">
-                    Como fazer cortes
-                </h1>
+                <ScreenTitle eyebrow="Cortes" title="Como fazer cortes" />
                 <p className="max-w-xl text-pretty text-muted-foreground">
                     Veja como transformar um vídeo longo em vários cortes prontos para postar.
                 </p>
@@ -66,7 +62,7 @@ export function ClipsGettingStartedScreen(): ReactNode {
                 <LessonPlayer lesson={CLIPS_LESSON} />
                 <section
                     aria-labelledby="how-clips-work"
-                    className="grid gap-4 rounded-2xl border border-card-border p-6"
+                    className="grid gap-4 rounded-2xl border border-card-border p-4 sm:p-6"
                 >
                     <h2 id="how-clips-work" className="text-lg font-bold">
                         Como funciona
@@ -76,9 +72,9 @@ export function ClipsGettingStartedScreen(): ReactNode {
                             <li key={step.id}>{step.text}</li>
                         ))}
                     </ol>
-                    <Button asChild size="lg" className="mt-1 font-bold">
+                    <Button asChild size="lg">
                         <Link to="/clips">
-                            <ScissorsIcon aria-hidden="true" className="size-4" />
+                            <ScissorsIcon aria-hidden="true" />
                             Fazer meu primeiro corte
                         </Link>
                     </Button>

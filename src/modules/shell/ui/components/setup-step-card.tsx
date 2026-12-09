@@ -27,7 +27,7 @@ function ClaudeStepLink({ link }: { link: ClaudeLink }): ReactNode {
             <a href={link.href} target="_blank" rel="noopener noreferrer">
                 <ClaudeLogo className="size-5" />
                 {link.label}
-                <ExternalLinkIcon aria-hidden="true" className="size-4" />
+                <ExternalLinkIcon aria-hidden="true" />
                 <span className="sr-only"> (abre em nova aba)</span>
             </a>
         </Button>
@@ -47,7 +47,7 @@ export function SetupStepCard({ entry, position, onDone }: SetupStepCardProps): 
     return (
         <section
             aria-labelledby={headingId}
-            className={`grid gap-6 rounded-2xl border border-card-border bg-card p-6 sm:p-8 ${STEP_ENTRANCE}`}
+            className={`grid gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-6 ${STEP_ENTRANCE}`}
         >
             <div className="grid max-w-xl gap-2">
                 <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">

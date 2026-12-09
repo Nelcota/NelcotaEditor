@@ -30,7 +30,7 @@ const LOAD_FALLBACK_MESSAGE = "Confira sua conexão e tente de novo.";
 // One shrinkable track: without it the grid sizes to its widest child (the tab list) and pushes
 // the menu and the last tab past a 320px screen.
 const PAGE_COLUMN_CLASS =
-    "grid min-w-0 content-start grid-cols-[minmax(0,1fr)] gap-6 px-4 pt-4 pb-12 md:px-8 md:pt-6";
+    "grid min-w-0 content-start grid-cols-[minmax(0,1fr)] gap-8 px-4 pt-4 pb-12 md:px-8 md:pt-6";
 
 function LoadingState() {
     return (
@@ -48,7 +48,7 @@ function LoadingState() {
             </div>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                 {Array.from({ length: SKELETON_CLIP_COUNT }, (_, index) => (
-                    <Skeleton key={index} className="aspect-[9/16] rounded-2xl" />
+                    <Skeleton key={index} className="aspect-9/16 rounded-2xl" />
                 ))}
             </div>
         </div>

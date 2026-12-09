@@ -40,8 +40,6 @@ export function RetrySessionEditButton({
             <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                className="min-h-11"
                 aria-label={`Tentar de novo: ${title}`}
                 isLoading={retry.isPending}
                 loadingLabel="Colocando na fila…"

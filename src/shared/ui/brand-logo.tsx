@@ -37,7 +37,7 @@ export function BrandLogo({ className }: { className?: string }): ReactNode {
     return (
         <span
             className={cn(
-                "inline-flex items-center gap-2.5 text-2xl leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap text-foreground",
+                "inline-flex items-center gap-2.5 text-2xl leading-none font-extrabold tracking-logo whitespace-nowrap text-foreground",
                 className,
             )}
         >

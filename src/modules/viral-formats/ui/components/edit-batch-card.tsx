@@ -7,6 +7,7 @@ import type { EditView } from "#/modules/viral-formats/model/edit-view";
 import { EditFileLinks } from "#/modules/viral-formats/ui/components/edit-file-links";
 import { EditSessionStatusBadge } from "#/modules/viral-formats/ui/components/edit-session-status-badge";
 import { EditStatusBadge } from "#/modules/viral-formats/ui/components/edit-status-badge";
+import { Progress } from "#/shared/ui/progress";
 
 function EditLine({ edit }: { edit: EditView }): ReactNode {
     return (
@@ -27,6 +28,8 @@ function EditLine({ edit }: { edit: EditView }): ReactNode {
 
 /** More frames than this make the card taller than the list it sits in. */
 const MAX_SHOWN_COVERS = 6;
+
+const FULL_PERCENT = 100;
 
 /** The batch's raw videos as frames, so the person recognizes the batch before opening it. */
 function BatchCovers({ covers }: { covers: ReadonlyArray<BatchCover> }): ReactNode {
@@ -83,11 +86,10 @@ function BatchProgress({ batch }: { batch: EditBatch }): ReactNode {
 
     return (
         <span className="flex items-center gap-2 text-meta text-muted-foreground tabular-nums">
-            <progress
-                value={doneCount}
-                max={batch.videoCount}
+            <Progress
+                value={(doneCount / batch.videoCount) * FULL_PERCENT}
                 aria-hidden="true"
-                className="h-1.5 w-16 overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary-solid [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary-solid"
+                className="h-1.5 w-16 shrink-0"
             />
             {doneCount} de {batch.videoCount} prontos
         </span>
@@ -103,7 +105,7 @@ export function EditBatchCard({ batch }: { batch: EditBatch }): ReactNode {
             open={batch.stage !== "ready"}
             className="group rounded-2xl border border-card-border bg-card"
         >
-            <summary className="grid min-h-11 list-none gap-2 rounded-2xl p-4 outline-none hover:bg-accent focus-visible:ring-4 focus-visible:ring-ring sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-4 [&::-webkit-details-marker]:hidden">
+            <summary className="grid min-h-11 list-none gap-2 rounded-2xl p-4 outline-none hover:bg-accent sm:p-5 focus-visible:ring-4 focus-visible:ring-ring sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-4 [&::-webkit-details-marker]:hidden">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 font-bold">
                     {batch.title}
                     <EditSessionStatusBadge stage={batch.stage} />
@@ -114,7 +116,7 @@ export function EditBatchCard({ batch }: { batch: EditBatch }): ReactNode {
                     className="size-4 text-muted-foreground group-open:rotate-180 max-sm:hidden motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
                 />
             </summary>
-            <div className="grid gap-1 border-t border-card-border px-4 pb-3">
+            <div className="grid gap-1 border-t border-card-border px-4 pb-3 sm:px-5">
                 {batchEdits.length > 0 && (
                     <ul className="divide-y divide-card-border">
                         {batchEdits.map((edit) => (

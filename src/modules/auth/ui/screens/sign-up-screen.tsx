@@ -136,7 +136,6 @@ export function SignUpScreen({
                             required
                             autoCapitalize="words"
                             enterKeyHint="next"
-                            className="h-12"
                             value={field.state.value}
                             onBlur={field.handleBlur}
                             onValueChange={field.handleChange}
@@ -156,7 +155,6 @@ export function SignUpScreen({
                             spellCheck={false}
                             autoCapitalize="none"
                             enterKeyHint="next"
-                            className="h-12"
                             value={field.state.value}
                             onBlur={field.handleBlur}
                             onValueChange={field.handleChange}
@@ -174,7 +172,6 @@ export function SignUpScreen({
                             autoComplete="new-password"
                             required
                             enterKeyHint="go"
-                            className="h-12"
                             hint={NEW_PASSWORD_HINT}
                             value={field.state.value}
                             onBlur={field.handleBlur}
@@ -199,12 +196,11 @@ export function SignUpScreen({
                         <Button
                             type="submit"
                             size="lg"
-                            className="h-12 font-semibold"
                             isLoading={isSubmitting}
                             loadingLabel="Criando conta…"
                         >
                             Criar conta
-                            <ArrowRightIcon aria-hidden="true" className="size-4" />
+                            <ArrowRightIcon aria-hidden="true" />
                         </Button>
                     )}
                 </form.Subscribe>

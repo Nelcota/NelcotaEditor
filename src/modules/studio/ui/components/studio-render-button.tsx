@@ -38,7 +38,7 @@ export function StudioRenderButton(props: StudioRenderButtonProps): ReactNode {
 
     return (
         <Button
-            className="font-semibold max-sm:px-3"
+            className="max-sm:px-3"
             disabled={
                 editor.changeCount === 0 || isBusy === true || editor.autosave.status === "offline"
             }

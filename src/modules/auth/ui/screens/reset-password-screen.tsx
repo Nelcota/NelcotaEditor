@@ -88,7 +88,6 @@ function ResetPasswordForm({ token }: { token: string }): ReactNode {
                             autoComplete="new-password"
                             enterKeyHint="go"
                             hint={NEW_PASSWORD_HINT}
-                            className="h-12"
                             value={field.state.value}
                             onBlur={field.handleBlur}
                             onValueChange={field.handleChange}
@@ -102,7 +101,6 @@ function ResetPasswordForm({ token }: { token: string }): ReactNode {
                         <Button
                             type="submit"
                             size="lg"
-                            className="h-12 font-semibold"
                             disabled={isSubmitting}
                             aria-busy={isSubmitting}
                         >

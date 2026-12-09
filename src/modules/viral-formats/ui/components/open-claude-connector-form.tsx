@@ -1,7 +1,8 @@
 import ArrowUpRightIcon from "~icons/lucide/arrow-up-right";
 import type { ReactNode } from "react";
 import { reportClientProblem } from "#/shared/errors/report-client-problem";
-import { Button } from "#/shared/ui/button";
+import { Button, textLinkClass } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 
@@ -28,7 +29,7 @@ export function OpenClaudeConnectorForm({ mcpUrl }: { mcpUrl: string }): ReactNo
     return (
         <div className="grid justify-items-start gap-2">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <Button asChild className="font-bold">
+                <Button asChild>
                     <a href={DESKTOP_APP_URL} onClick={() => track(copyAddress(mcpUrl))}>
                         Conectar ao Claude
                     </a>
@@ -38,7 +39,7 @@ export function OpenClaudeConnectorForm({ mcpUrl }: { mcpUrl: string }): ReactNo
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => track(copyAddress(mcpUrl))}
-                    className="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold underline decoration-primary-ink/40 underline-offset-4 outline-none hover:decoration-primary-ink focus-visible:ring-4 focus-visible:ring-ring"
+                    className={cn(textLinkClass, "gap-1.5")}
                 >
                     <ClaudeLogo className="size-4 shrink-0" />
                     Usar o Claude no navegador

@@ -34,12 +34,12 @@ export function GuidedFormatLesson({
     return (
         <article
             aria-labelledby={headingId}
-            className="grid gap-6 rounded-2xl border border-card-border bg-card p-5 @3xl/lessons:grid-cols-[minmax(0,1fr)_13rem] @3xl/lessons:p-8"
+            className="grid gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-5 @3xl/lessons:grid-cols-[minmax(0,1fr)_13rem] @3xl/lessons:p-6"
         >
             <div className="grid content-between gap-6 @3xl/lessons:min-h-80">
                 <div className="grid gap-5">
                     <header className="grid gap-1">
-                        <h2 id={headingId} className="text-title font-extrabold tracking-tight">
+                        <h2 id={headingId} className="text-title font-extrabold tracking-title">
                             {format.name}
                         </h2>
                         <p className="text-sm text-muted-foreground">{format.tagline}</p>
@@ -67,19 +67,14 @@ export function GuidedFormatLesson({
                             size="lg"
                             onClick={() => showStep(current - 1)}
                         >
-                            <ArrowLeftIcon aria-hidden="true" className="size-4" />
+                            <ArrowLeftIcon aria-hidden="true" />
                             Voltar
                         </Button>
                     )}
                     {isLastStep === false && (
-                        <Button
-                            type="button"
-                            size="lg"
-                            className="font-bold"
-                            onClick={() => showStep(current + 1)}
-                        >
+                        <Button type="button" size="lg" onClick={() => showStep(current + 1)}>
                             Próximo passo
-                            <ArrowRightIcon aria-hidden="true" className="size-4" />
+                            <ArrowRightIcon aria-hidden="true" />
                         </Button>
                     )}
                     {isLastStep && (

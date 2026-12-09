@@ -42,7 +42,7 @@ export function SubscribeOffer({
                 <div className="grid items-center gap-3 border-t border-card-border pt-4 @lg:grid-cols-[minmax(0,1fr)_auto] @lg:gap-5 @2xl:border-t-0 @2xl:border-s @2xl:pt-0 @2xl:ps-6">
                     <div id="subscription-terms" className="grid gap-1">
                         <p className="flex flex-wrap items-baseline gap-x-1.5">
-                            <span className="text-2xl leading-none font-bold tracking-tight tabular-nums">
+                            <span className="text-2xl leading-none font-bold tracking-title tabular-nums">
                                 {MONTHLY_PRICE}
                             </span>
                             <span className="text-meta text-muted-foreground">por mês</span>
@@ -51,10 +51,10 @@ export function SubscribeOffer({
                             Cancele quando quiser. Pague com o e-mail desta conta.
                         </p>
                     </div>
-                    <Button asChild size="lg" className="font-bold">
+                    <Button asChild size="lg">
                         <a href={SUBSCRIPTION_CHECKOUT_URL} aria-describedby="subscription-terms">
                             Assinar
-                            <ArrowRightIcon aria-hidden="true" className="size-4" />
+                            <ArrowRightIcon aria-hidden="true" />
                         </a>
                     </Button>
                 </div>

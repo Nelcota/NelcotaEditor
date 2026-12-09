@@ -31,7 +31,7 @@ function SourceLink({ video }: { video: VideoSummary }) {
             href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded underline-offset-4 outline-none transition-colors hover:text-foreground hover:underline focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99]"
+            className="inline-flex items-center gap-1.5 rounded underline-offset-4 outline-none transition-colors hover:text-foreground hover:underline focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
         >
             Abrir no YouTube
             <ArrowUpRightIcon className="size-4" aria-hidden="true" />
@@ -81,7 +81,7 @@ export function VideoHeader({ video, isInspectorShown }: VideoHeaderProps): Reac
                 <div className="grid min-w-0 flex-1 gap-1.5">
                     <h1
                         className={cn(
-                            "line-clamp-2 text-title font-semibold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]",
+                            "line-clamp-2 text-title font-semibold tracking-title text-balance [overflow-wrap:anywhere]",
                             isInspectorShown === true && "lg:sr-only",
                         )}
                     >

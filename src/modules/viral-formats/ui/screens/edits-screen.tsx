@@ -14,6 +14,7 @@ import { AsyncButton } from "#/shared/ui/async-button";
 import { Button } from "#/shared/ui/button";
 import { EmptyState } from "#/shared/ui/empty-state";
 import { Skeleton } from "#/shared/ui/skeleton";
+import { ScreenTitle } from "#/shared/ui/screen-title";
 
 const SKELETON_ROW_COUNT = 3;
 
@@ -35,10 +36,10 @@ function NoEditsYet(): ReactNode {
             title="Você ainda não editou nenhum vídeo"
             description="Escolha um formato e suba seus vídeos brutos."
             action={
-                <Button asChild className="font-bold">
+                <Button asChild>
                     <Link to="/formats">
                         Ver os formatos
-                        <ArrowRightIcon aria-hidden="true" className="size-4" />
+                        <ArrowRightIcon aria-hidden="true" />
                     </Link>
                 </Button>
             }
@@ -56,7 +57,7 @@ function EditsSections({ history }: { history: EditHistory }): ReactNode {
     return (
         <div className="grid gap-8">
             {batches.length > 0 && (
-                <section aria-labelledby="edit-batches" className="grid gap-3">
+                <section aria-labelledby="edit-batches" className="grid gap-4">
                     <h2 id="edit-batches" className="text-lg font-bold">
                         Lotes
                     </h2>
@@ -64,7 +65,7 @@ function EditsSections({ history }: { history: EditHistory }): ReactNode {
                 </section>
             )}
             {looseEdits.length > 0 && (
-                <section aria-labelledby="loose-edits" className="grid gap-3">
+                <section aria-labelledby="loose-edits" className="grid gap-4">
                     <h2 id="loose-edits" className="text-lg font-bold">
                         Feitas direto no Claude
                     </h2>
@@ -124,12 +125,7 @@ export function EditsScreen(): ReactNode {
                 {announcement}
             </p>
             <header className="grid max-w-2xl gap-2">
-                <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
-                    Histórico
-                </p>
-                <h1 className="text-title font-extrabold tracking-[-0.02em] sm:text-4xl">
-                    Minhas edições
-                </h1>
+                <ScreenTitle eyebrow="Histórico" title="Minhas edições" />
                 <p className="max-w-xl text-pretty text-muted-foreground">
                     Cada lote com os vídeos que saíram dele, do mais novo ao mais antigo.
                 </p>

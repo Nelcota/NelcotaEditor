@@ -17,33 +17,32 @@ import type { AdminUserAction } from "#/modules/admin/model/admin-user-confirmat
 import { startImpersonation } from "#/modules/auth/client/account-switch";
 import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
-import { Input } from "#/shared/ui/input";
-import { Label } from "#/shared/ui/label";
+import { TextField } from "#/shared/ui/text-field";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
 
 const BAN_REASON_ID = "ban-reason";
 const MAX_BAN_REASON_LENGTH = 300;
+// The reason is free text with a length cap the input enforces, so it never has an error.
+const NO_ERRORS: Array<string> = [];
 const IMPERSONATION_ERROR_MESSAGE =
     "Não foi possível entrar nesta conta. Confira sua conexão e tente de novo.";
 
 function BanReasonField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
     return (
-        <div className="grid gap-2">
-            <Label htmlFor={BAN_REASON_ID}>Motivo (opcional, só admins veem)</Label>
-            <Input
-                id={BAN_REASON_ID}
-                value={value}
-                maxLength={MAX_BAN_REASON_LENGTH}
-                onChange={(event) => onChange(event.target.value)}
-                className="h-11"
-            />
-        </div>
+        <TextField
+            id={BAN_REASON_ID}
+            label="Motivo (opcional, só admins veem)"
+            value={value}
+            maxLength={MAX_BAN_REASON_LENGTH}
+            errors={NO_ERRORS}
+            onValueChange={onChange}
+        />
     );
 }
 
 function OwnAccountNote(): ReactNode {
     return (
-        <p className="max-w-prose rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
+        <p className="max-w-prose rounded-2xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
             Esta é a sua conta. Bloquear, excluir ou tirar o seu acesso de admin fica desligado
             aqui, para você não se trancar fora do painel.
         </p>

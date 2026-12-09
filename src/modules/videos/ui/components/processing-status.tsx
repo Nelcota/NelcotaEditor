@@ -64,7 +64,7 @@ export function ProcessingStatus({ video }: { video: VideoSummary }): ReactNode 
     return (
         <div className="grid gap-3">
             <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-                <p className="text-xl font-semibold @md:text-2xl">{describeStage(video)}</p>
+                <p className="text-lg font-semibold @md:text-title">{describeStage(video)}</p>
                 <p className="text-sm text-muted-foreground tabular-nums">
                     {describeProgress(progressPercent, timing)}
                 </p>

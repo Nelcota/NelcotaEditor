@@ -61,11 +61,15 @@ function TileValue({
 
     // An empty value reads quieter than a number, so it never looks like a fault.
     if (value === null) {
-        return <p className="text-2xl font-semibold text-muted-foreground">{EMPTY_VALUE}</p>;
+        return (
+            <p className="text-title font-bold tracking-title text-muted-foreground">
+                {EMPTY_VALUE}
+            </p>
+        );
     }
 
     return (
-        <p className="text-3xl font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums">
+        <p className="text-title font-bold tracking-title whitespace-nowrap tabular-nums">
             {definition.format(value)}
         </p>
     );
@@ -107,7 +111,7 @@ function FailedVideosLink(): ReactNode {
         <Button asChild variant="secondary" size="sm">
             <Link to="/videos" search={{ status: "failed" }}>
                 Ver todas as falhas
-                <ArrowRightIcon aria-hidden="true" className="size-4" />
+                <ArrowRightIcon aria-hidden="true" />
             </Link>
         </Button>
     );

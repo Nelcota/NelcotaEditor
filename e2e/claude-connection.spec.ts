@@ -376,7 +376,10 @@ for (const format of EDITABLE_FORMATS) {
         }
 
         const prepareRequest = page.getByRole("button", { name: PREPARE_REQUEST_LABEL });
-        await expect(prepareRequest).toBeDisabled();
+        await prepareRequest.click();
+        await expect(
+            page.getByText("Adicione pelo menos um vídeo para preparar o pedido."),
+        ).toBeFocused();
 
         if (format === "Dinâmico gamificado") {
             await page.setViewportSize({ width: 320, height: 780 });
@@ -392,6 +395,7 @@ for (const format of EDITABLE_FORMATS) {
         await expectNoAccessibilityViolations(page);
         await page.getByLabel("Selecionar vídeos").setInputFiles(UPLOAD_FIXTURE);
         await expect(page.getByLabel("Adicionar vídeos")).toBeVisible();
+        await expect(page.getByText("Depois, copie o pedido e envie no Claude.")).toBeVisible();
         await prepareRequest.click();
         await expect(page.getByRole("button", { name: "Copiar pedido" })).toBeVisible();
         await expect(page.getByText("Envie o pedido no Claude", { exact: true })).toBeVisible();

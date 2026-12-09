@@ -17,7 +17,7 @@ import {
     formatTicketNumber,
     toThreadMessages,
 } from "#/modules/support/model/ticket-display";
-import { Button } from "#/shared/ui/button";
+import { Button, textLinkClass } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { formatDate } from "#/shared/ui/format";
 import { MessageThread } from "#/shared/ui/message-thread";
@@ -34,14 +34,14 @@ function TicketContext({ ticket }: { ticket: StaffTicketDetails }): ReactNode {
     const { customer, contactEmail, video } = ticket;
 
     return (
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-2xl border px-4 py-3.5 text-sm">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-2xl border p-4 text-sm sm:p-5">
             <dt className="text-muted-foreground">Conta</dt>
             <dd className="[overflow-wrap:anywhere]">
                 {customer !== null && (
                     <Link
                         to="/admin/users/$userId"
                         params={{ userId: customer.id }}
-                        className="font-semibold text-primary-ink outline-none hover:underline focus-visible:ring-4 focus-visible:ring-ring"
+                        className={textLinkClass}
                     >
                         {customer.name}
                     </Link>

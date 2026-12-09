@@ -42,7 +42,7 @@ function AdminAppSwitchGroups({ switches }: { switches: Array<AdminAppSwitch> })
     const switchesByKey = new Map(switches.map((appSwitch) => [appSwitch.key, appSwitch]));
 
     return (
-        <div className="grid max-w-3xl gap-6">
+        <div className="grid max-w-3xl gap-8">
             <AwayFromDefaultNotice switches={switches} />
             {APP_SWITCH_GROUPS.map((group) => (
                 <SettingsGroup key={group.title} title={group.title}>

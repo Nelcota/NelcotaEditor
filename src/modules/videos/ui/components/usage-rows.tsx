@@ -133,7 +133,7 @@ function CrewRow({ stat }: { stat: CrewStat }): ReactNode {
             label={ROW_LABELS[stat.stage] ?? capitalize(stat.label)}
             description={`${CREW_NAMES[stat.stage]} · ${stat.detail}`}
         >
-            <span className="text-lg font-bold tracking-[-0.02em] tabular-nums">{stat.value}</span>
+            <span className="text-lg font-bold tracking-title tabular-nums">{stat.value}</span>
         </SettingsRow>
     );
 }

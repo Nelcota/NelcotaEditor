@@ -18,13 +18,13 @@ export function OverviewLoading(): ReactNode {
                     <Skeleton className="h-6 w-64 max-w-full" />
                     <div className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-4">
                         {Array.from({ length: CREW_CARD_COUNT }, (_, index) => (
-                            <Skeleton key={index} className="h-[248px] rounded-2xl" />
+                            <Skeleton key={index} className="h-62 rounded-2xl" />
                         ))}
                     </div>
                 </div>
-                <Skeleton className="h-[118px] rounded-2xl" />
-                <Skeleton className="h-[480px] rounded-2xl @2xl:h-[600px]" />
-                <Skeleton className="h-[410px] rounded-2xl" />
+                <Skeleton className="h-29.5 rounded-2xl" />
+                <Skeleton className="h-120 rounded-2xl @2xl:h-150" />
+                <Skeleton className="h-102.5 rounded-2xl" />
             </div>
         </div>
     );

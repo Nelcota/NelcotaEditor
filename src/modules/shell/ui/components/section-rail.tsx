@@ -16,7 +16,7 @@ import { HintTooltip } from "#/shared/ui/hint-tooltip";
 
 const SHOW_LABEL = "Abrir a barra lateral";
 const RAIL_ITEM_CLASS =
-    "grid size-11 place-items-center rounded-xl text-muted-foreground outline-none transition-[background-color,scale] hover:bg-foreground/5 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99] aria-[current=page]:bg-primary/12 aria-[current=page]:text-primary-ink data-[parent=true]:bg-primary/12 data-[parent=true]:text-primary-ink [&>svg]:size-5";
+    "grid size-11 place-items-center rounded-xl text-muted-foreground outline-none transition-[background-color,scale] hover:bg-foreground/5 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99 aria-[current=page]:bg-primary/12 aria-[current=page]:text-primary-ink data-[parent=true]:bg-primary/12 data-[parent=true]:text-primary-ink [&>svg]:size-5";
 
 function RailLink({ section, pathname }: { section: NavSection; pathname: string }): ReactNode {
     const state = getSectionState(section, pathname);

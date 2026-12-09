@@ -9,6 +9,7 @@ import { CaptionOverlay } from "#/modules/studio/ui/components/caption-overlay";
 import { usePlaybackValue } from "#/modules/studio/ui/hooks/playback-clock";
 import type { StudioPlayback } from "#/modules/studio/ui/hooks/use-studio-playback";
 import { cn } from "#/shared/ui/cn";
+import { ControlButton } from "#/shared/ui/media-player/control-button";
 import { formatClock } from "#/shared/ui/format";
 
 const TENTHS_PER_SECOND = 10;
@@ -61,14 +62,7 @@ function PreviewControls({ draft, playback }: Pick<StudioPreviewProps, "draft" |
 
     return (
         <div className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-black/60 p-2 text-white">
-            <button
-                type="button"
-                aria-label={label}
-                onClick={playback.togglePlay}
-                className="grid size-9 pointer-coarse:size-11 place-items-center rounded-full outline-none transition-colors hover:bg-white/15 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99]"
-            >
-                <Icon className="size-5" aria-hidden="true" />
-            </button>
+            <ControlButton label={label} icon={Icon} size="md" onClick={playback.togglePlay} />
             <span className="text-xs font-semibold tabular-nums">
                 {formatClock(playedSeconds)} / {formatClock(lengthSeconds)}
             </span>

@@ -58,8 +58,8 @@ export function SessionDropzone({ onFiles, variant }: SessionDropzoneProps): Rea
                         }),
                 )}
             >
-                {isEmpty && <UploadIcon aria-hidden="true" className="size-4" />}
-                {isEmpty === false && <PlusIcon aria-hidden="true" className="size-4" />}
+                {isEmpty && <UploadIcon aria-hidden="true" />}
+                {isEmpty === false && <PlusIcon aria-hidden="true" />}
                 {isEmpty && "Selecionar vídeos"}
                 {isEmpty === false && "Adicionar vídeos"}
             </label>

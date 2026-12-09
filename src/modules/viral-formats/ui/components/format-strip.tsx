@@ -22,7 +22,7 @@ export function FormatStrip({ shownId }: { shownId: ViralFormatId }): ReactNode 
                             replace
                             resetScroll={false}
                             aria-current={format.id === shownId && "page"}
-                            className="group grid gap-2 rounded-xl outline-none transition-[scale] focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
+                            className="group grid gap-2 rounded-md outline-none transition-[scale] focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
                         >
                             <FormatCover
                                 format={format}

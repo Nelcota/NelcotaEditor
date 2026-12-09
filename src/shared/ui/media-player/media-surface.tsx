@@ -26,7 +26,7 @@ function BigPlayButton({ player, size }: { player: MediaPlayer; size: "md" | "sm
             aria-label="Tocar"
             onClick={player.togglePlay}
             className={cn(
-                "absolute top-1/2 left-1/2 z-10 grid -translate-1/2 place-items-center rounded-full border border-white/20 bg-black/65 text-white outline-none transition-[scale,background-color] hover:bg-black/80 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99]",
+                "absolute top-1/2 left-1/2 z-10 grid -translate-1/2 place-items-center rounded-full border border-white/20 bg-black/65 text-white outline-none transition-[scale,background-color] hover:bg-black/80 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99",
                 size === "md" && "size-18 [&>svg]:size-8",
                 size === "sm" && "size-12 [&>svg]:size-5",
             )}

@@ -8,7 +8,7 @@ const ROW_CLASS =
     "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start text-base outline-none [&>svg:first-child]:size-5 [&>svg:first-child]:shrink-0";
 
 const ACTION_ROW_CLASS =
-    "transition-[background-color,scale] hover:bg-foreground/[0.03] motion-safe:not-disabled:active:scale-[0.99] focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+    "transition-[background-color,scale] hover:bg-foreground/[0.03] motion-safe:not-disabled:active:scale-99 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 interface RowContentProps {
     icon: IconComponent;

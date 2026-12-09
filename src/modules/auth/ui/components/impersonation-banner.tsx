@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { currentUserQueryOptions } from "#/modules/auth/model/current-user-query";
 import { stopImpersonation } from "#/modules/auth/client/account-switch";
+import { Alert } from "#/shared/ui/alert";
 import { Button } from "#/shared/ui/button";
 
 /** While an admin is signed in as someone else, every page says so and offers the way back. */
@@ -18,12 +19,22 @@ export function ImpersonationBanner(): ReactNode {
     }
 
     return (
-        <div
-            role="status"
-            className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm"
+        <Alert
+            tone="info"
+            icon={SpeechIcon}
+            action={
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={isSwitching}
+                    aria-busy={isSwitching}
+                    onClick={() => stop.mutate()}
+                >
+                    Voltar para minha conta
+                </Button>
+            }
         >
-            <SpeechIcon className="size-5 shrink-0 text-primary-ink" aria-hidden="true" />
-            <p className="min-w-0 flex-[1_1_16rem]">
+            <p>
                 Você está vendo o Editor Oculto como <strong>{currentUser.name}</strong> (
                 {currentUser.email}). O que fizer aqui vale para a conta dessa pessoa.
                 {stop.isError === true && (
@@ -32,15 +43,6 @@ export function ImpersonationBanner(): ReactNode {
                     </span>
                 )}
             </p>
-            <Button
-                size="sm"
-                variant="secondary"
-                disabled={isSwitching}
-                aria-busy={isSwitching}
-                onClick={() => stop.mutate()}
-            >
-                Voltar para minha conta
-            </Button>
-        </div>
+        </Alert>
     );
 }

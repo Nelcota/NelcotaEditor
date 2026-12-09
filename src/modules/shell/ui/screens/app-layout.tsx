@@ -5,6 +5,7 @@ import { PageBar } from "#/modules/shell/ui/components/page-bar";
 import { PhoneTabBar } from "#/modules/shell/ui/components/phone-tab-bar";
 import { SectionRail } from "#/modules/shell/ui/components/section-rail";
 import { useFocusMainOnNavigate } from "#/modules/shell/ui/hooks/use-focus-main-on-navigate";
+import { AppPanelContext } from "#/shared/ui/app-panel-context";
 import { InspectorToggle } from "#/shared/ui/inspector-toggle";
 import { cn } from "#/shared/ui/cn";
 import { NavigationProgress } from "#/shared/ui/navigation-progress";
@@ -133,7 +134,7 @@ export function AppLayout({
                 )}
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:my-2 md:rounded-frame md:border">
                     <PageBar>
-                        <ThemeToggle className="size-9 rounded-xl" />
+                        <ThemeToggle />
                         {isVideoPage === true && <InspectorToggle className="max-lg:hidden" />}
                     </PageBar>
                     {/* Hidden while every banner is absent or an empty status region. */}
@@ -154,7 +155,9 @@ export function AppLayout({
                             batchMatch === "success" && "md:overscroll-y-none",
                         )}
                     >
-                        <Outlet />
+                        <AppPanelContext value={true}>
+                            <Outlet />
+                        </AppPanelContext>
                     </main>
                 </div>
             </div>

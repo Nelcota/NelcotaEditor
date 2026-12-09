@@ -26,7 +26,7 @@ function CompactValue({ definition, metric }: CompactMetricProps): ReactNode {
 
     return (
         <p className="flex items-baseline gap-1">
-            <strong className="text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums">
+            <strong className="text-title font-bold tracking-title whitespace-nowrap tabular-nums">
                 {definition.format(value)}
             </strong>
             {definition.unit !== null && (

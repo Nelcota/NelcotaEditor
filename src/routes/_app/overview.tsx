@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_app/overview")({
 
 function OverviewRoute(): ReactNode {
     return (
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 gap-8">
             <ClipsSectionNav />
             <OverviewScreen firstVideoEmptyState={<FirstVideoEmptyState />} />
         </div>

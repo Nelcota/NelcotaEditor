@@ -25,7 +25,7 @@ export function VideoListLoading(): ReactNode {
             <div className="divide-y rounded-2xl border">
                 {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
                     <div key={index} className="flex items-center gap-4 px-4 py-3">
-                        <Skeleton className="h-[63px] w-28 rounded-lg" />
+                        <Skeleton className="aspect-video w-28 rounded-lg" />
                         <div className="grid flex-1 gap-2">
                             <Skeleton className="h-4 w-3/5" />
                             <Skeleton className="h-3.5 w-1/4" />
@@ -73,7 +73,7 @@ export function FirstVideoEmptyState() {
             title="Envie seu primeiro vídeo"
             description="Um link do YouTube ou um arquivo. O Editor Oculto cuida do resto."
             action={
-                <Button asChild size="lg" className="font-semibold">
+                <Button asChild size="lg">
                     <Link to="/videos" search={{ newVideo: true }}>
                         <PlusIcon aria-hidden="true" />
                         Enviar o primeiro vídeo

@@ -35,7 +35,7 @@ function Stat({ label, value, note, isAlert = false }: StatProps): ReactNode {
             <p className="text-sm font-medium text-muted-foreground">{label}</p>
             <p
                 className={cn(
-                    "text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums",
+                    "text-2xl font-semibold tracking-title whitespace-nowrap tabular-nums",
                     isAlert === true && "text-destructive",
                 )}
             >

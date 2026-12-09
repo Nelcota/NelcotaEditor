@@ -107,7 +107,6 @@ export function ForgotPasswordScreen({ captchaSiteKey }: ForgotPasswordScreenPro
                             spellCheck={false}
                             autoCapitalize="none"
                             enterKeyHint="send"
-                            className="h-12"
                             value={field.state.value}
                             onBlur={field.handleBlur}
                             onValueChange={field.handleChange}
@@ -122,7 +121,6 @@ export function ForgotPasswordScreen({ captchaSiteKey }: ForgotPasswordScreenPro
                         <Button
                             type="submit"
                             size="lg"
-                            className="h-12 font-semibold"
                             disabled={isSubmitting}
                             aria-busy={isSubmitting}
                         >

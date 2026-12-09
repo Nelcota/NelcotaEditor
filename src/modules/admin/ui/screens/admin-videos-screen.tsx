@@ -108,7 +108,7 @@ function VideoResults({ search, onSearchChange }: ResultsProps): ReactNode {
     }
 
     return (
-        <div className="grid gap-3">
+        <div className="grid gap-4">
             <AdminVideoList videos={result.videos} showOwner={true} />
             <AdminPager page={page} totalCount={result.totalCount} onPageChange={goToPage} />
         </div>

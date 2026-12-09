@@ -53,7 +53,7 @@ const TranscriptLine = memo(function TranscriptLine({
                 aria-current={toAriaCurrent(isPlaying)}
                 // Inset ring: the row's content-visibility clips whatever is drawn outside it.
                 className={cn(
-                    "grid w-full grid-cols-[3.5rem_minmax(0,1fr)] gap-3 rounded-lg px-2.5 py-2 text-start text-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-inset motion-safe:active:scale-[0.99]",
+                    "grid w-full grid-cols-[3.5rem_minmax(0,1fr)] gap-3 rounded-lg px-2.5 py-2 text-start text-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-inset motion-safe:active:scale-99",
                     "aria-[current=time]:bg-accent",
                 )}
             >
@@ -86,7 +86,7 @@ export function TranscriptLines({ lines, currentSeconds, onSeek }: TranscriptLin
     const stableSeek = useStableSeek(onSeek);
 
     return (
-        <ol className="grid max-h-[28rem] gap-0.5 overflow-y-auto rounded-xl border bg-background/40 p-1.5">
+        <ol className="grid max-h-112 gap-0.5 overflow-y-auto rounded-xl border bg-background/40 p-1.5">
             {lines.map((line, index) => (
                 <TranscriptLine
                     key={`${line.startSeconds}-${line.endSeconds}`}

@@ -97,7 +97,7 @@ function StatusPill({ video }: { video: VideoSummary }): ReactNode {
     return (
         <span
             className={cn(
-                "inline-flex h-7 w-fit items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap [&>svg]:size-3.5",
+                "inline-flex h-7 w-fit items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold whitespace-nowrap [&>svg]:size-3.5",
                 STATUS_PILL_CLASSES[status.tone],
             )}
         >
@@ -197,7 +197,7 @@ export function VideoListRow({ video }: { video: VideoSummary }): ReactNode {
                         to="/videos/$videoId"
                         params={{ videoId: video.id }}
                         title={video.title}
-                        className="truncate rounded text-sm font-semibold outline-none underline-offset-4 group-hover:underline after:absolute after:inset-0 focus-visible:after:ring-4 focus-visible:after:ring-ring focus-visible:after:ring-inset motion-safe:active:scale-[0.99]"
+                        className="truncate rounded text-sm font-semibold outline-none underline-offset-4 group-hover:underline after:absolute after:inset-0 focus-visible:after:ring-4 focus-visible:after:ring-ring focus-visible:after:ring-inset motion-safe:active:scale-99"
                     >
                         {video.title}
                     </Link>

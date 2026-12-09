@@ -9,7 +9,7 @@ export function Switch({ className, ...props }: SwitchProps): ReactNode {
     return (
         <SwitchPrimitive.Root
             className={cn(
-                "inline-flex h-7 w-12 shrink-0 items-center rounded-full bg-accent p-0.5 outline-none transition-[background-color,box-shadow,scale] hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring disabled:opacity-50 data-[state=checked]:bg-primary-solid data-[state=checked]:hover:bg-primary-solid-hover motion-safe:enabled:active:scale-[0.99]",
+                "inline-flex h-7 w-12 shrink-0 items-center rounded-full bg-accent p-0.5 outline-none transition-[background-color,box-shadow,scale] hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring disabled:opacity-50 data-[state=checked]:bg-primary-solid data-[state=checked]:hover:bg-primary-solid-hover motion-safe:enabled:active:scale-99",
                 className,
             )}
             {...props}

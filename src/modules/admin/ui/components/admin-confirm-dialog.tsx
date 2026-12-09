@@ -77,7 +77,11 @@ export function AdminConfirmDialog({
                     description={confirmation?.description}
                     footer={
                         <>
-                            <AlertDialogCancel variant="ghost" className="text-muted-foreground">
+                            <AlertDialogCancel
+                                variant="ghost"
+                                size="lg"
+                                className="text-muted-foreground"
+                            >
                                 Cancelar
                             </AlertDialogCancel>
                             <AlertDialogAction

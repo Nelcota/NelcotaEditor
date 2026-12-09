@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { appSwitchStatesQueryOptions } from "#/modules/app-switches/model/app-switch-queries";
 import { FEATURE_TURNED_OFF_MESSAGES } from "#/modules/app-switches/model/feature-turned-off-error";
 import { getCaptchaSiteKey } from "#/modules/auth/server/captcha-functions";
+import { AuthEntryLayout } from "#/modules/auth/ui/components/auth-entry-layout";
 import { ContactScreen } from "#/modules/support/ui/screens/contact-screen";
 
 export const Route = createFileRoute("/contact")({
@@ -26,5 +27,17 @@ function ContactRoute(): ReactNode {
         pausedMessage = FEATURE_TURNED_OFF_MESSAGES.support;
     }
 
-    return <ContactScreen captchaSiteKey={captchaSiteKey} pausedMessage={pausedMessage} />;
+    return (
+        <AuthEntryLayout
+            title="Fale com o suporte"
+            accountLink={{
+                text: "Consegue entrar?",
+                label: "Entre e abra um ticket",
+                to: "/sign-in",
+            }}
+            hasSupportLink={false}
+        >
+            <ContactScreen captchaSiteKey={captchaSiteKey} pausedMessage={pausedMessage} />
+        </AuthEntryLayout>
+    );
 }

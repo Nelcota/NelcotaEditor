@@ -31,10 +31,10 @@ function ConnectFirst({ children }: { children?: ReactNode }): ReactNode {
                 <span>Para editar neste formato, conecte o Claude.</span>
             </p>
             <div className="flex flex-wrap gap-2">
-                <Button asChild size="lg" className="font-bold">
+                <Button asChild size="lg">
                     <Link to="/claude">
                         Conectar o Claude
-                        <ArrowRightIcon aria-hidden="true" className="size-4" />
+                        <ArrowRightIcon aria-hidden="true" />
                     </Link>
                 </Button>
                 {children}
@@ -50,10 +50,10 @@ function SubscribeFirst({ children }: { children?: ReactNode }): ReactNode {
                 Para editar neste formato, assine o Editor Oculto. Pague com o e-mail desta conta.
             </p>
             <div className="flex flex-wrap gap-2">
-                <Button asChild size="lg" className="font-bold">
+                <Button asChild size="lg" variant="outline">
                     <a href={SUBSCRIPTION_CHECKOUT_URL}>
                         Assinar
-                        <ArrowRightIcon aria-hidden="true" className="size-4" />
+                        <ArrowRightIcon aria-hidden="true" />
                     </a>
                 </Button>
                 {children}
@@ -77,13 +77,12 @@ function OpenSessionButton(props: {
                 <Button
                     type="button"
                     size="lg"
-                    className="font-bold"
                     disabled={open.isPending}
                     aria-busy={open.isPending}
                     onClick={() => open.mutate()}
                 >
                     {label}
-                    <ArrowRightIcon aria-hidden="true" className="size-4" />
+                    <ArrowRightIcon aria-hidden="true" />
                 </Button>
                 {children}
             </div>

@@ -113,7 +113,7 @@ function FrameHeader(props: FrameHeaderProps): ReactNode {
             {progress !== null && (
                 <>
                     <StepSegments current={progress.current} total={progress.total} />
-                    <p className="mt-2 text-xs font-bold tracking-[0.06em] text-primary-ink uppercase sm:mt-0">
+                    <p className="mt-2 text-xs font-bold tracking-eyebrow text-primary-ink uppercase sm:mt-0">
                         Passo {progress.current} de {progress.total}
                     </p>
                 </>
