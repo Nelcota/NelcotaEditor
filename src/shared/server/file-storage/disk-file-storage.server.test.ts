@@ -146,6 +146,20 @@ describe("diskFileStorage", () => {
         await rm(localDirectory, { recursive: true, force: true });
     });
 
+    it("reads only the start of a file, or all of a shorter one", async () => {
+        await diskFileStorage.storeStream("edit-assets/u/a/a.png", streamOf("header-and-rest"));
+
+        const start = await diskFileStorage.readFileStart("edit-assets/u/a/a.png", {
+            byteCount: 6,
+        });
+        const whole = await diskFileStorage.readFileStart("edit-assets/u/a/a.png", {
+            byteCount: 100,
+        });
+
+        expect(new TextDecoder().decode(start)).toBe("header");
+        expect(new TextDecoder().decode(whole)).toBe("header-and-rest");
+    });
+
     it("measures a missing file as 0", async () => {
         expect(await diskFileStorage.measureFile("videos/missing/source.mp4")).toBe(0);
     });

@@ -20,6 +20,7 @@ import { trackTransferProgress } from "#/shared/server/file-storage/track-transf
 import type {
     FileStorage,
     LocalFileOptions,
+    ReadFileStartOptions,
     ServedFile,
     TransferOptions,
     UploadSlot,
@@ -241,6 +242,31 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
         return localPath;
     }
 
+    /** A ranged GET, so a header check never downloads the rest of the file. */
+    async function readFileStart(key: string, options: ReadFileStartOptions): Promise<Uint8Array> {
+        assertValidKey(key);
+        const byteCount = options.byteCount;
+
+        if (Number.isSafeInteger(byteCount) === false || byteCount < 1) {
+            throw new RangeError(`Byte count must be a positive integer, got ${byteCount}`);
+        }
+
+        const deadline = smallRequestSignal().abortSignal;
+        const runSignal = options.signal ?? deadline;
+        const response = await client.send(
+            new GetObjectCommand({ Bucket: bucket, Key: key, Range: `bytes=0-${byteCount - 1}` }),
+            { abortSignal: AbortSignal.any([deadline, runSignal]) },
+        );
+        const body = response.Body;
+
+        if (body === undefined) {
+            throw new StoredFileUnreadableError(key);
+        }
+
+        const bytes = await body.transformToByteArray();
+        return bytes.subarray(0, byteCount);
+    }
+
     async function measureFile(key: string): Promise<number> {
         assertValidKey(key);
 
@@ -374,6 +400,7 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
         createUploadUrl,
         storeStream,
         getLocalFile,
+        readFileStart,
         measureFile,
         deleteFile,
         deleteFolder,

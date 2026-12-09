@@ -35,6 +35,10 @@ export interface TransferOptions {
     signal?: AbortSignal;
 }
 
+export interface ReadFileStartOptions extends TransferOptions {
+    byteCount: number;
+}
+
 export interface LocalFileOptions extends TransferOptions {
     /** How much of the file has arrived (0 to 100); only a store that downloads reports it. */
     onProgress?: (percent: number) => void;
@@ -64,6 +68,11 @@ export interface FileStorage {
         workDirectory: string,
         options?: LocalFileOptions,
     ) => Promise<string>;
+    /**
+     * Up to `byteCount` bytes from the start of the file, in memory: a header to check the real
+     * file type, or a small file read whole. Fewer when the file is shorter.
+     */
+    readFileStart: (key: string, options: ReadFileStartOptions) => Promise<Uint8Array>;
     /** The file's size; 0 when it is gone, which is the space it takes. */
     measureFile: (key: string) => Promise<number>;
     deleteFile: (key: string) => Promise<void>;

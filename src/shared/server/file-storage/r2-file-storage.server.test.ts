@@ -222,6 +222,31 @@ describe("createR2FileStorage measureFile", () => {
     });
 });
 
+describe("createR2FileStorage readFileStart", () => {
+    it("asks the store for only the bytes it needs", async () => {
+        const send = vi.spyOn(S3Client.prototype, "send");
+        send.mockImplementationOnce(() => ({
+            Body: { transformToByteArray: async () => new Uint8Array([1, 2, 3, 4]) },
+        }));
+
+        try {
+            const bytes = await storage.readFileStart("edit-assets/a/b.png", { byteCount: 4 });
+            const command = send.mock.calls[0]?.[0];
+
+            expect(Array.from(bytes)).toEqual([1, 2, 3, 4]);
+            expect(command?.input).toMatchObject({ Range: "bytes=0-3" });
+        } finally {
+            send.mockRestore();
+        }
+    });
+
+    it("refuses a byte count that is not a positive integer", async () => {
+        await expect(
+            storage.readFileStart("edit-assets/a/b.png", { byteCount: 0 }),
+        ).rejects.toThrow(RangeError);
+    });
+});
+
 describe("createR2FileStorage createUploadUrl", () => {
     it("signs a PUT that only creates a new object of the declared size", async () => {
         const uploadUrl = await storage.createUploadUrl("videos/abc/source.mp4", {

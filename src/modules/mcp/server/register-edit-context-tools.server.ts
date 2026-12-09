@@ -1,6 +1,3 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { editAssetIdSchema } from "#/modules/viral-formats/model/edit-format-asset";
 import { sessionNoteInputSchema } from "#/modules/viral-formats/model/edit-session";
@@ -12,21 +9,32 @@ import {
 import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
 
 const READ_PREVIEW_TIMEOUT_MS = 10_000;
+// The worker writes a 640 px JPEG, tens of kilobytes; anything near this is not that preview.
+const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
+
+class PreviewTooLargeError extends Error {
+    constructor(key: string) {
+        super(`The edit asset preview ${key} is larger than ${MAX_PREVIEW_BYTES} bytes`);
+        this.name = "PreviewTooLargeError";
+    }
+}
 
 function textResult(text: string, isError: boolean): CallToolResult {
     return { content: [{ type: "text", text }], isError };
 }
 
+/** Read straight into memory: the web server has no scratch folder that a sweep cleans. */
 async function readPreview(key: string): Promise<string> {
-    const folder = await mkdtemp(path.join(tmpdir(), "nelcota-asset-preview-"));
+    const bytes = await getFileStorage().readFileStart(key, {
+        byteCount: MAX_PREVIEW_BYTES + 1,
+        signal: AbortSignal.timeout(READ_PREVIEW_TIMEOUT_MS),
+    });
 
-    try {
-        const signal = AbortSignal.timeout(READ_PREVIEW_TIMEOUT_MS);
-        const localFile = await getFileStorage().getLocalFile(key, folder, { signal });
-        return (await readFile(localFile, { signal })).toString("base64");
-    } finally {
-        await rm(folder, { recursive: true, force: true });
+    if (bytes.length > MAX_PREVIEW_BYTES) {
+        throw new PreviewTooLargeError(key);
     }
+
+    return Buffer.from(bytes).toString("base64");
 }
 
 function registerPreviewTool(server: McpServer, userId: string): void {
