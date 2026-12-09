@@ -16,8 +16,8 @@ export interface DailyPoint {
     clips: number;
 }
 
-/** Day labels under the chart; five short dates fit the narrowest card without touching. */
-const MAX_DAY_LABELS = 5;
+/** Day labels under the chart; four short dates fit the narrowest card (320 px screen) without touching. */
+const MAX_DAY_LABELS = 4;
 /** Share of the axis near each edge where a label above the dot would be cut by the chart's side. */
 const EDGE_SHARE = 0.2;
 const FULL_PERCENT = 100;

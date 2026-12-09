@@ -45,21 +45,27 @@ export function buildValueTicks(maxValue: number): Array<number> {
     return ticks;
 }
 
-/** Up to `maxLabels` indexes spread evenly from the first to the last item. */
+/**
+ * Every step-th index from the first, with the smallest step that keeps at most `maxLabels`: the
+ * gaps stay even, so the last label never crowds the one before it.
+ */
 export function pickLabelIndexes(count: number, maxLabels: number): Array<number> {
     if (count <= 0 || maxLabels <= 0) {
         return [];
     }
 
-    if (count <= maxLabels || maxLabels === 1) {
-        return Array.from({ length: Math.min(count, maxLabels) }, (_, index) => index);
+    if (maxLabels === 1) {
+        return [0];
     }
 
-    const indexes = Array.from({ length: maxLabels }, (_, index) =>
-        Math.round((index * (count - 1)) / (maxLabels - 1)),
-    );
+    const step = Math.max(1, Math.ceil((count - 1) / (maxLabels - 1)));
+    const indexes: Array<number> = [];
 
-    return [...new Set(indexes)];
+    for (let index = 0; index < count; index += step) {
+        indexes.push(index);
+    }
+
+    return indexes;
 }
 
 /** Left edge in percent of the item at `index`; a single item sits in the middle. */

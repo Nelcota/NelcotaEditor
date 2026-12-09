@@ -31,8 +31,9 @@ describe("pickLabelIndexes", () => {
         expect(pickLabelIndexes(3, 5)).toEqual([0, 1, 2]);
     });
 
-    it("spreads the labels from the first to the last item", () => {
-        expect(pickLabelIndexes(30, 5)).toEqual([0, 7, 15, 22, 29]);
+    it("spreads the labels at even steps from the first item", () => {
+        expect(pickLabelIndexes(30, 5)).toEqual([0, 8, 16, 24]);
+        expect(pickLabelIndexes(7, 5)).toEqual([0, 2, 4, 6]);
     });
 
     it("returns no labels for an empty list", () => {
