@@ -5,7 +5,6 @@ import { clips } from "#/modules/clips/clips.schema";
 import { CLIP_VIEW_COLUMNS, toClipView } from "#/modules/clips/server/clip-views.server";
 import type { ClipViewRow } from "#/modules/clips/server/clip-views.server";
 import type { ClipOrder } from "#/modules/videos/model/clip-order";
-import { toLibraryClipCursor } from "#/modules/videos/model/library-clips-page";
 import type {
     LibraryClipCursor,
     LibraryClipsInput,
@@ -15,12 +14,7 @@ import type { LibraryClip } from "#/modules/videos/model/video-views";
 import { videos } from "#/modules/video-records/video-records.schema";
 import { normalizeForSearch } from "#/shared/ui/normalize-for-search";
 import { normalizeForSearchSql } from "#/modules/videos/server/normalize-for-search-sql.server";
-
-/**
- * JavaScript dates keep milliseconds and Postgres keeps microseconds; the cursor goes through the
- * browser as an ISO string, so the order and the comparison both use the millisecond value.
- */
-const createdAtMilliseconds = sql`date_trunc('milliseconds', ${clips.createdAt})`;
+import { comparedTime, cursorTime, cursorTimeValue } from "#/shared/server/timestamp-cursor.server";
 
 function matchesSearch(query: string): SQL | undefined {
     const normalizedQuery = normalizeForSearch(query);
@@ -37,12 +31,13 @@ function matchesSearch(query: string): SQL | undefined {
 
 /** Newest first; clips of one video share the creation time, so they follow their position. */
 function comesAfterByDate(cursor: LibraryClipCursor): SQL | undefined {
-    const cursorCreatedAt = new Date(cursor.createdAt);
+    const createdAt = comparedTime(clips.createdAt, cursor.createdAt);
+    const cursorCreatedAt = cursorTimeValue(cursor.createdAt);
 
     return or(
-        sql`${createdAtMilliseconds} < ${cursorCreatedAt}`,
+        sql`${createdAt} < ${cursorCreatedAt}`,
         and(
-            sql`${createdAtMilliseconds} = ${cursorCreatedAt}`,
+            sql`${createdAt} = ${cursorCreatedAt}`,
             sql`(${clips.position}, ${clips.id}) > (${cursor.position}, ${cursor.id})`,
         ),
     );
@@ -60,7 +55,7 @@ const COMES_AFTER: Record<ClipOrder, (cursor: LibraryClipCursor) => SQL | undefi
     best: comesAfterByScore,
 };
 
-const BY_DATE = [desc(createdAtMilliseconds), asc(clips.position), asc(clips.id)];
+const BY_DATE = [desc(clips.createdAt), asc(clips.position), asc(clips.id)];
 
 const ORDER_BY: Record<ClipOrder, Array<SQL>> = {
     newest: BY_DATE,
@@ -97,7 +92,12 @@ export async function listLibraryClipsPage(
     const matching = and(eq(videos.userId, userId), eq(clips.status, "done"), matchesSearch(query));
     const [rows, countRows] = await Promise.all([
         db
-            .select({ clip: CLIP_VIEW_COLUMNS, videoId: videos.id, videoTitle: videos.title })
+            .select({
+                clip: CLIP_VIEW_COLUMNS,
+                videoId: videos.id,
+                videoTitle: videos.title,
+                cursorCreatedAt: cursorTime(clips.createdAt),
+            })
             .from(clips)
             .innerJoin(videos, eq(videos.id, clips.videoId))
             .where(and(matching, startAfter(order, cursor)))
@@ -110,13 +110,21 @@ export async function listLibraryClipsPage(
             .innerJoin(videos, eq(videos.id, clips.videoId))
             .where(matching),
     ]);
-    const items = rows.slice(0, limit).map(toLibraryClip);
+    const pageRows = rows.slice(0, limit);
+    const items = pageRows.map(toLibraryClip);
     const totalCount = countRows[0]?.total ?? 0;
-    const lastItem = items.at(-1);
+    const lastRow = pageRows.at(-1);
 
-    if (rows.length <= limit || lastItem === undefined) {
+    if (rows.length <= limit || lastRow === undefined) {
         return { items, nextCursor: null, totalCount };
     }
 
-    return { items, nextCursor: toLibraryClipCursor(lastItem), totalCount };
+    const { clip } = lastRow;
+    const nextCursor = {
+        id: clip.id,
+        createdAt: lastRow.cursorCreatedAt,
+        score: clip.score,
+        position: clip.position,
+    };
+    return { items, nextCursor, totalCount };
 }

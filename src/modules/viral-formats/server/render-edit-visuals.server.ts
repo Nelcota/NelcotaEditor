@@ -10,6 +10,7 @@ import {
     toRenderSeconds,
     VIDEO_ENCODING,
 } from "#/modules/viral-formats/server/render-presenter.server";
+import { runParallelDownloads } from "#/modules/viral-formats/server/run-parallel-downloads.server";
 import { editFormatAssets } from "#/modules/viral-formats/viral-formats.schema";
 import type { Edit } from "#/modules/viral-formats/viral-formats.schema";
 import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
@@ -59,17 +60,23 @@ async function loadVisualInputs(
     const storage = getFileStorage();
     const argumentsById = new Map<string, Array<string>>();
     const { workDirectory, signal } = input;
-
-    for (const id of ids) {
+    const assets = ids.map((id) => {
         const asset = byId.get(id);
 
         if (asset === undefined || asset.kind === "audio") {
             throw new Error(`The visual edit asset ${id} is unavailable`);
         }
 
-        const localPath = await storage.getLocalFile(asset.storageKey, workDirectory, { signal });
-        argumentsById.set(id, editAssetFileInput(localPath, asset.kind));
-    }
+        return { id, storageKey: asset.storageKey, kind: asset.kind };
+    });
+
+    // Each asset's key ends in its own id, so the downloads never share a file name.
+    await runParallelDownloads(assets, signal, async (asset, downloadSignal) => {
+        const localPath = await storage.getLocalFile(asset.storageKey, workDirectory, {
+            signal: downloadSignal,
+        });
+        argumentsById.set(asset.id, editAssetFileInput(localPath, asset.kind));
+    });
 
     return visualAssets.flatMap(({ assetId }) => argumentsById.get(assetId) ?? []);
 }

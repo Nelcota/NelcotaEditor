@@ -43,6 +43,7 @@ const CLIP: ClipView = {
     captionStyle: "karaoke",
     fileUrl: null,
     downloadUrl: null,
+    posterUrl: null,
     sharePath: null,
     isShared: false,
 };

@@ -4,8 +4,11 @@ import { afterAll, describe, test } from "vitest";
 import { inArray, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { findVideosWithoutJob } from "#/modules/processing/server/find-videos-without-job.server";
+import { fromDrizzle } from "pg-boss";
 import {
     PROCESS_VIDEO_QUEUE,
+    VIDEO_RUN_QUEUE_NAMES,
+    enqueueStudioClipRender,
     enqueueVideoProcessing,
     ensureProcessVideoQueue,
 } from "#/modules/processing/server/video-processing-queue.server";
@@ -73,7 +76,7 @@ describe("findVideosWithoutJob", () => {
         // Gone, so the oldest-first limit of a later run never meets these.
         await db.delete(videos).where(inArray(videos.id, createdVideoIds));
         await db.execute(
-            sql`delete from pgboss.job where name = ${PROCESS_VIDEO_QUEUE} and singleton_key in (${sql.join(createdVideoIds, sql`, `)})`,
+            sql`delete from pgboss.job where name in (${VIDEO_RUN_QUEUE_NAMES}) and singleton_key in (${sql.join(createdVideoIds, sql`, `)})`,
         );
         const jobQueue = await getJobQueue();
         await jobQueue.stop({ graceful: false });
@@ -89,6 +92,18 @@ describe("findVideosWithoutJob", () => {
     test("leaves a video that a job waits for", async () => {
         const { videoId, userId } = await insertVideo("queued", LONG_AGO);
         await enqueueVideoProcessing({ videoId, userId, processingStartedAt: null }, null);
+
+        assert.equal((await findStuckVideoIds()).includes(videoId), false);
+    });
+
+    test("leaves a video that a Studio render waits for", async () => {
+        const { videoId, userId } = await insertVideo("queued", LONG_AGO);
+        await db.transaction(async (transaction) => {
+            await enqueueStudioClipRender(
+                { videoId, userId, processingStartedAt: null },
+                fromDrizzle(transaction, sql),
+            );
+        });
 
         assert.equal((await findStuckVideoIds()).includes(videoId), false);
     });

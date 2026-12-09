@@ -1,7 +1,10 @@
 import { once } from "node:events";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AudioChunk } from "#/modules/transcription/server/extract-audio-chunks.server";
-import { transcribeChunks } from "#/modules/transcription/server/transcribe-chunks.server";
+import {
+    transcribeChunks,
+    transcribeWithinLimit,
+} from "#/modules/transcription/server/transcribe-chunks.server";
 import { transcribeAudioChunk } from "#/modules/transcription/server/whisper-client.server";
 
 vi.mock("#/modules/transcription/server/whisper-client.server", () => ({
@@ -119,5 +122,33 @@ describe("transcribeChunks", () => {
         expect(transcribeAudioChunk).toHaveBeenCalledTimes(2);
         expect(transcription.language).toBe("pt");
         expect(transcription.words.map((word) => word.startSeconds)).toEqual([0, 120]);
+    });
+});
+
+describe("transcribeWithinLimit", () => {
+    it("sends no more requests at once than TRANSCRIPTION_CONCURRENCY, across callers", async () => {
+        const releases: Array<() => void> = [];
+        vi.mocked(transcribeAudioChunk).mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    releases.push(() => resolve({ language: null, words: [] }));
+                }),
+        );
+        const signal = new AbortController().signal;
+        const chunks = [0, 1, 2, 3].map((index) => ({
+            absolutePath: `/audio/asset-${index}.wav`,
+            offsetSeconds: 0,
+        }));
+
+        const requests = chunks.map((chunk) => transcribeWithinLimit(chunk, null, signal));
+        await vi.waitFor(() => expect(transcribeAudioChunk).toHaveBeenCalledTimes(3));
+        releases[0]?.();
+        await vi.waitFor(() => expect(transcribeAudioChunk).toHaveBeenCalledTimes(4));
+        for (const release of releases) {
+            release();
+        }
+
+        await Promise.all(requests);
+        expect(transcribeAudioChunk).toHaveBeenCalledTimes(4);
     });
 });

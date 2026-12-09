@@ -29,7 +29,13 @@ export function ClipPreview({ clip }: { clip: ClipView }): ReactNode {
     const fileUrl = clip.fileUrl;
 
     if (fileUrl !== null) {
-        return <VerticalClipPlayer label={`Corte: ${clip.title}`} fileUrl={fileUrl} />;
+        return (
+            <VerticalClipPlayer
+                label={`Corte: ${clip.title}`}
+                fileUrl={fileUrl}
+                posterUrl={clip.posterUrl ?? undefined}
+            />
+        );
     }
 
     return (

@@ -10,7 +10,8 @@ export const MAX_CLIP_SEARCH_LENGTH = 120;
 
 /**
  * Where the previous page stopped: the last clip's sort values, so the next page starts right
- * after it (keyset) even when clips are added or deleted between the two requests.
+ * after it (keyset) even when clips are added or deleted between the two requests. The server
+ * writes createdAt with the database's microseconds; the item's own createdAt stops at milliseconds.
  */
 export const libraryClipCursorSchema = z.object({
     id: z.uuid(),
@@ -36,10 +37,4 @@ export interface LibraryClipsPage {
     nextCursor: LibraryClipCursor | null;
     /** Every ready clip that matches the search, across all pages. */
     totalCount: number;
-}
-
-export function toLibraryClipCursor(item: LibraryClip): LibraryClipCursor {
-    const clip = item.clip;
-
-    return { id: clip.id, createdAt: item.createdAt, score: clip.score, position: clip.position };
 }

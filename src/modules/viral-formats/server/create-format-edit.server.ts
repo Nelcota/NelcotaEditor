@@ -300,7 +300,7 @@ export async function createFormatEdit(
             throw new Error("Inserting an edit returned no row");
         }
 
-        await enqueueEditRender(editId, fromDrizzle(transaction, sql));
+        await enqueueEditRender({ editId, userId }, fromDrizzle(transaction, sql));
         return { editId, status: "queued", isNewPlan: true };
     });
 }

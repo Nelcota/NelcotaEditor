@@ -51,6 +51,7 @@ import { Route as AppVideosVideoIdRouteImport } from './routes/_app/videos.$vide
 import { Route as ApiAccountAvatarRouteImport } from './routes/api/account/avatar'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiShareTokenRouteImport } from './routes/api/share/$token'
+import { Route as ApiViralFormatsFileRouteImport } from './routes/api/viral-formats/$file'
 import { Route as ApiWebhooksAsaasRouteImport } from './routes/api/webhooks/asaas'
 import { Route as ApiWebhooksHublaRouteImport } from './routes/api/webhooks/hubla'
 import { Route as AppAdminSupportIndexRouteImport } from './routes/_app/admin/support/index'
@@ -58,6 +59,7 @@ import { Route as AppAdminSupportTicketIdRouteImport } from './routes/_app/admin
 import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/users/index'
 import { Route as AppAdminUsersUserIdRouteImport } from './routes/_app/admin/users/$userId'
 import { Route as ApiClipsClipIdFileRouteImport } from './routes/api/clips/$clipId/file'
+import { Route as ApiClipsClipIdPosterRouteImport } from './routes/api/clips/$clipId/poster'
 import { Route as ApiEditsEditIdFileRouteImport } from './routes/api/edits/$editId/file'
 import { Route as ApiShareTokenPosterRouteImport } from './routes/api/share/$token_.poster'
 import { Route as ApiVideosVideoIdCaptionsRouteImport } from './routes/api/videos/$videoId/captions'
@@ -275,6 +277,11 @@ const ApiShareTokenRoute = ApiShareTokenRouteImport.update({
   path: '/api/share/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiViralFormatsFileRoute = ApiViralFormatsFileRouteImport.update({
+  id: '/api/viral-formats/$file',
+  path: '/api/viral-formats/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksAsaasRoute = ApiWebhooksAsaasRouteImport.update({
   id: '/api/webhooks/asaas',
   path: '/api/webhooks/asaas',
@@ -308,6 +315,11 @@ const AppAdminUsersUserIdRoute = AppAdminUsersUserIdRouteImport.update({
 const ApiClipsClipIdFileRoute = ApiClipsClipIdFileRouteImport.update({
   id: '/api/clips/$clipId/file',
   path: '/api/clips/$clipId/file',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiClipsClipIdPosterRoute = ApiClipsClipIdPosterRouteImport.update({
+  id: '/api/clips/$clipId/poster',
+  path: '/api/clips/$clipId/poster',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiEditsEditIdFileRoute = ApiEditsEditIdFileRouteImport.update({
@@ -388,6 +400,7 @@ export interface FileRoutesByFullPath {
   '/api/account/avatar': typeof ApiAccountAvatarRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/share/$token': typeof ApiShareTokenRoute
+  '/api/viral-formats/$file': typeof ApiViralFormatsFileRoute
   '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
   '/api/webhooks/hubla': typeof ApiWebhooksHublaRoute
   '/admin/': typeof AppAdminIndexRoute
@@ -397,6 +410,7 @@ export interface FileRoutesByFullPath {
   '/admin/support/$ticketId': typeof AppAdminSupportTicketIdRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/api/clips/$clipId/file': typeof ApiClipsClipIdFileRoute
+  '/api/clips/$clipId/poster': typeof ApiClipsClipIdPosterRoute
   '/api/edits/$editId/file': typeof ApiEditsEditIdFileRoute
   '/api/share/$token/poster': typeof ApiShareTokenPosterRoute
   '/api/videos/$videoId/captions': typeof ApiVideosVideoIdCaptionsRoute
@@ -442,6 +456,7 @@ export interface FileRoutesByTo {
   '/api/account/avatar': typeof ApiAccountAvatarRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/share/$token': typeof ApiShareTokenRoute
+  '/api/viral-formats/$file': typeof ApiViralFormatsFileRoute
   '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
   '/api/webhooks/hubla': typeof ApiWebhooksHublaRoute
   '/admin': typeof AppAdminIndexRoute
@@ -451,6 +466,7 @@ export interface FileRoutesByTo {
   '/admin/support/$ticketId': typeof AppAdminSupportTicketIdRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/api/clips/$clipId/file': typeof ApiClipsClipIdFileRoute
+  '/api/clips/$clipId/poster': typeof ApiClipsClipIdPosterRoute
   '/api/edits/$editId/file': typeof ApiEditsEditIdFileRoute
   '/api/share/$token/poster': typeof ApiShareTokenPosterRoute
   '/api/videos/$videoId/captions': typeof ApiVideosVideoIdCaptionsRoute
@@ -501,6 +517,7 @@ export interface FileRoutesById {
   '/api/account/avatar': typeof ApiAccountAvatarRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/share/$token': typeof ApiShareTokenRoute
+  '/api/viral-formats/$file': typeof ApiViralFormatsFileRoute
   '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
   '/api/webhooks/hubla': typeof ApiWebhooksHublaRoute
   '/_app/admin/': typeof AppAdminIndexRoute
@@ -510,6 +527,7 @@ export interface FileRoutesById {
   '/_app/admin/support/$ticketId': typeof AppAdminSupportTicketIdRoute
   '/_app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/api/clips/$clipId/file': typeof ApiClipsClipIdFileRoute
+  '/api/clips/$clipId/poster': typeof ApiClipsClipIdPosterRoute
   '/api/edits/$editId/file': typeof ApiEditsEditIdFileRoute
   '/api/share/$token_/poster': typeof ApiShareTokenPosterRoute
   '/api/videos/$videoId/captions': typeof ApiVideosVideoIdCaptionsRoute
@@ -560,6 +578,7 @@ export interface FileRouteTypes {
     | '/api/account/avatar'
     | '/api/auth/$'
     | '/api/share/$token'
+    | '/api/viral-formats/$file'
     | '/api/webhooks/asaas'
     | '/api/webhooks/hubla'
     | '/admin/'
@@ -569,6 +588,7 @@ export interface FileRouteTypes {
     | '/admin/support/$ticketId'
     | '/admin/users/$userId'
     | '/api/clips/$clipId/file'
+    | '/api/clips/$clipId/poster'
     | '/api/edits/$editId/file'
     | '/api/share/$token/poster'
     | '/api/videos/$videoId/captions'
@@ -614,6 +634,7 @@ export interface FileRouteTypes {
     | '/api/account/avatar'
     | '/api/auth/$'
     | '/api/share/$token'
+    | '/api/viral-formats/$file'
     | '/api/webhooks/asaas'
     | '/api/webhooks/hubla'
     | '/admin'
@@ -623,6 +644,7 @@ export interface FileRouteTypes {
     | '/admin/support/$ticketId'
     | '/admin/users/$userId'
     | '/api/clips/$clipId/file'
+    | '/api/clips/$clipId/poster'
     | '/api/edits/$editId/file'
     | '/api/share/$token/poster'
     | '/api/videos/$videoId/captions'
@@ -672,6 +694,7 @@ export interface FileRouteTypes {
     | '/api/account/avatar'
     | '/api/auth/$'
     | '/api/share/$token'
+    | '/api/viral-formats/$file'
     | '/api/webhooks/asaas'
     | '/api/webhooks/hubla'
     | '/_app/admin/'
@@ -681,6 +704,7 @@ export interface FileRouteTypes {
     | '/_app/admin/support/$ticketId'
     | '/_app/admin/users/$userId'
     | '/api/clips/$clipId/file'
+    | '/api/clips/$clipId/poster'
     | '/api/edits/$editId/file'
     | '/api/share/$token_/poster'
     | '/api/videos/$videoId/captions'
@@ -709,9 +733,11 @@ export interface RootRouteChildren {
   ApiAccountAvatarRoute: typeof ApiAccountAvatarRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiShareTokenRoute: typeof ApiShareTokenRoute
+  ApiViralFormatsFileRoute: typeof ApiViralFormatsFileRoute
   ApiWebhooksAsaasRoute: typeof ApiWebhooksAsaasRoute
   ApiWebhooksHublaRoute: typeof ApiWebhooksHublaRoute
   ApiClipsClipIdFileRoute: typeof ApiClipsClipIdFileRoute
+  ApiClipsClipIdPosterRoute: typeof ApiClipsClipIdPosterRoute
   ApiEditsEditIdFileRoute: typeof ApiEditsEditIdFileRoute
   ApiShareTokenPosterRoute: typeof ApiShareTokenPosterRoute
   ApiVideosVideoIdCaptionsRoute: typeof ApiVideosVideoIdCaptionsRoute
@@ -1017,6 +1043,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiShareTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/viral-formats/$file': {
+      id: '/api/viral-formats/$file'
+      path: '/api/viral-formats/$file'
+      fullPath: '/api/viral-formats/$file'
+      preLoaderRoute: typeof ApiViralFormatsFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/asaas': {
       id: '/api/webhooks/asaas'
       path: '/api/webhooks/asaas'
@@ -1064,6 +1097,13 @@ declare module '@tanstack/react-router' {
       path: '/api/clips/$clipId/file'
       fullPath: '/api/clips/$clipId/file'
       preLoaderRoute: typeof ApiClipsClipIdFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/clips/$clipId/poster': {
+      id: '/api/clips/$clipId/poster'
+      path: '/api/clips/$clipId/poster'
+      fullPath: '/api/clips/$clipId/poster'
+      preLoaderRoute: typeof ApiClipsClipIdPosterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/edits/$editId/file': {
@@ -1233,9 +1273,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAccountAvatarRoute: ApiAccountAvatarRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiShareTokenRoute: ApiShareTokenRoute,
+  ApiViralFormatsFileRoute: ApiViralFormatsFileRoute,
   ApiWebhooksAsaasRoute: ApiWebhooksAsaasRoute,
   ApiWebhooksHublaRoute: ApiWebhooksHublaRoute,
   ApiClipsClipIdFileRoute: ApiClipsClipIdFileRoute,
+  ApiClipsClipIdPosterRoute: ApiClipsClipIdPosterRoute,
   ApiEditsEditIdFileRoute: ApiEditsEditIdFileRoute,
   ApiShareTokenPosterRoute: ApiShareTokenPosterRoute,
   ApiVideosVideoIdCaptionsRoute: ApiVideosVideoIdCaptionsRoute,

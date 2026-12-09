@@ -15,10 +15,12 @@ import {
 import type { ListObjectsV2CommandOutput } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { contentTypeForKey } from "#/shared/server/file-storage/content-type-for-key";
+import { planSignedLink } from "#/shared/server/file-storage/plan-signed-link";
 import { trackTransferProgress } from "#/shared/server/file-storage/track-transfer-progress";
 import type {
     FileStorage,
     LocalFileOptions,
+    ReadFileStartOptions,
     ServedFile,
     TransferOptions,
     UploadSlot,
@@ -240,6 +242,31 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
         return localPath;
     }
 
+    /** A ranged GET, so a header check never downloads the rest of the file. */
+    async function readFileStart(key: string, options: ReadFileStartOptions): Promise<Uint8Array> {
+        assertValidKey(key);
+        const byteCount = options.byteCount;
+
+        if (Number.isSafeInteger(byteCount) === false || byteCount < 1) {
+            throw new RangeError(`Byte count must be a positive integer, got ${byteCount}`);
+        }
+
+        const deadline = smallRequestSignal().abortSignal;
+        const runSignal = options.signal ?? deadline;
+        const response = await client.send(
+            new GetObjectCommand({ Bucket: bucket, Key: key, Range: `bytes=0-${byteCount - 1}` }),
+            { abortSignal: AbortSignal.any([deadline, runSignal]) },
+        );
+        const body = response.Body;
+
+        if (body === undefined) {
+            throw new StoredFileUnreadableError(key);
+        }
+
+        const bytes = await body.transformToByteArray();
+        return bytes.subarray(0, byteCount);
+    }
+
     async function measureFile(key: string): Promise<number> {
         assertValidKey(key);
 
@@ -343,6 +370,13 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
         }
 
         const headers = file.headers;
+        const plan = planSignedLink({
+            nowMilliseconds: Date.now(),
+            lifetimeSeconds: file.linkLifetimeSeconds,
+            windowSeconds: file.stableLinkWindowSeconds,
+        });
+        // The store answers with the route's caching too, so a stable link's file is cached like
+        // the route asked instead of fetched again on every view.
         const signedUrl = await getSignedUrl(
             client,
             new GetObjectCommand({
@@ -350,14 +384,14 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
                 Key: key,
                 ResponseContentType: headers.get("Content-Type") ?? undefined,
                 ResponseContentDisposition: headers.get("Content-Disposition") ?? undefined,
+                ResponseCacheControl: headers.get("Cache-Control") ?? undefined,
             }),
-            { expiresIn: file.linkLifetimeSeconds },
+            { expiresIn: plan.expiresInSeconds, signingDate: plan.signingDate },
         );
 
         return new Response(null, {
             status: HTTP_FOUND,
-            // Each request gets a fresh link; a cached redirect would outlive it.
-            headers: { Location: signedUrl, "Cache-Control": "private, no-store" },
+            headers: { Location: signedUrl, "Cache-Control": plan.redirectCacheControl },
         });
     }
 
@@ -366,6 +400,7 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
         createUploadUrl,
         storeStream,
         getLocalFile,
+        readFileStart,
         measureFile,
         deleteFile,
         deleteFolder,

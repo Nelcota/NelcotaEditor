@@ -13,6 +13,8 @@ if (existsSync(TEST_ENV_FILE) === false) {
 // The app under test reads the test database and has every outside service off. Unlike
 // process.loadEnvFile, this replaces values the shell already set; see test-environment.ts.
 Object.assign(process.env, readTestEnvironment());
+// Read by vite.config.ts: one test's server error must not cover another test's page.
+process.env.HIDE_DEV_ERROR_OVERLAY = "true";
 
 export default defineConfig({
     testDir: "e2e",

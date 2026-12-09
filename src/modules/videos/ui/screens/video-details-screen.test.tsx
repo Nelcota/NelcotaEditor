@@ -3,8 +3,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { videoDetailsQueryOptions } from "#/modules/videos/model/video-queries";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+    invalidateVideoQueries,
+    videoDetailsQueryOptions,
+} from "#/modules/videos/model/video-queries";
 import type { VideoDetails } from "#/modules/videos/model/video-views";
 import { getVideoDetails } from "#/modules/videos/server/video-functions";
 import { VideoDetailsScreen } from "#/modules/videos/ui/screens/video-details-screen";
@@ -35,7 +38,6 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 });
 
 const VIDEO_ID = "0193b4a0-0000-7000-8000-000000000001";
-const POLL_INTERVAL_MILLISECONDS = 2_500;
 
 const TRANSCRIBING_DETAILS: VideoDetails = {
     video: {
@@ -63,12 +65,7 @@ function StudioTabStub(): ReactNode {
     return <p>Studio aberto</p>;
 }
 
-beforeEach(() => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-});
-
 afterEach(() => {
-    vi.useRealTimers();
     cleanup();
     vi.clearAllMocks();
 });
@@ -76,7 +73,8 @@ afterEach(() => {
 describe("VideoDetailsScreen", () => {
     it("shows the not found page when the video is deleted in another tab while it processes", async () => {
         vi.mocked(getVideoDetails).mockRejectedValue(notFound());
-        // Only the poll asks the server again, as on a page that has been open for a while.
+        // Only the layout's progress poll asks again: a watched video missing from its answer
+        // refreshes the video queries.
         const queryClient = new QueryClient({
             defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
         });
@@ -93,7 +91,7 @@ describe("VideoDetailsScreen", () => {
         expect(screen.getByText("Studio aberto")).toBeDefined();
 
         await act(async () => {
-            await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MILLISECONDS);
+            await invalidateVideoQueries(queryClient);
         });
 
         expect(await screen.findByRole("heading", { name: "Página não encontrada" })).toBeDefined();

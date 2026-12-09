@@ -1,15 +1,13 @@
 import ClapperboardIcon from "~icons/lucide/clapperboard";
 import RotateCwIcon from "~icons/lucide/rotate-cw";
 import SearchXIcon from "~icons/lucide/search-x";
-import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { isVideoFinished } from "#/modules/video-records/model/video-status";
+import captionFontsCss from "#/modules/studio/ui/screens/studio-tab.css?url";
 import type { StudioTabProps } from "#/modules/videos/model/studio-tab-props";
 import { rankClips } from "#/modules/videos/model/clip-ranking";
 import {
     clipDraftLeaveSaveKey,
-    clipStudioQueryKey,
     clipStudioQueryOptions,
     studioWordsQueryOptions,
 } from "#/modules/studio/model/studio-queries";
@@ -22,27 +20,13 @@ import type { StudioClipPick } from "#/modules/studio/model/pick-studio-clip";
 import type { ClipView } from "#/modules/clips/model/clip-view";
 import { Button } from "#/shared/ui/button";
 import { EmptyState } from "#/shared/ui/empty-state";
-import { Skeleton } from "#/shared/ui/skeleton";
+import { StudioLoading } from "#/modules/studio/ui/components/studio-loading";
 import { STAGE_CREW } from "#/modules/videos/model/stage-crew";
 import { Mascot } from "#/shared/ui/mascot";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 
 const LOAD_FALLBACK_MESSAGE = "Confira sua conexão e tente de novo.";
-
-function StudioLoading(): ReactNode {
-    return (
-        <div
-            role="status"
-            aria-busy="true"
-            className="grid grid-cols-[minmax(0,1fr)] gap-px @4xl/studio:h-full @4xl/studio:grid-cols-[400px_minmax(0,1fr)]"
-        >
-            <span className="sr-only">Carregando o Studio</span>
-            <Skeleton className="order-last h-80 rounded-none @4xl/studio:order-none @4xl/studio:h-full" />
-            <Skeleton className="h-[min(46dvh,520px)] rounded-none @4xl/studio:h-full" />
-        </div>
-    );
-}
 
 function NotReady({ details, onShowClips }: Pick<StudioTabProps, "details" | "onShowClips">) {
     return (
@@ -96,14 +80,13 @@ function toSelectedClip(pick: StudioClipPick): ClipView | undefined {
     return undefined;
 }
 
-/** The Studio tab: picks the clip, loads what it needs and hands it to the workspace. */
-export function StudioTab({ details, clipId, onSelectClip, onShowClips }: StudioTabProps) {
+/** Picks the clip, loads what it needs and hands it to the workspace. */
+function StudioTabContent({ details, clipId, onSelectClip, onShowClips }: StudioTabProps) {
     const track = useTrackPromise();
     const video = details.video;
     const rankedClips = rankClips(details.clips);
     const pick = pickStudioClip(rankedClips, clipId);
     const selectedClip = toSelectedClip(pick);
-    const queryClient = useQueryClient();
     const selectedClipId = selectedClip?.id ?? null;
     const studioQuery = useQuery({
         ...clipStudioQueryOptions(video.id, selectedClipId ?? ""),
@@ -119,7 +102,6 @@ export function StudioTab({ details, clipId, onSelectClip, onShowClips }: Studio
     const pendingLeaveSaves = useIsMutating({
         mutationKey: clipDraftLeaveSaveKey(video.id, selectedClipId ?? ""),
     });
-    const isFinished = isVideoFinished(video.status);
     const snapshot = studioQuery.data;
     const words = wordsQuery.data;
     // The compiler keeps this value while the query data stays the same, so the applied draft
@@ -129,19 +111,6 @@ export function StudioTab({ details, clipId, onSelectClip, onShowClips }: Studio
     if (snapshot !== undefined && words !== undefined) {
         studio = toClipStudioState(snapshot, words);
     }
-
-    // When Brasa finishes, the clip's applied version and file are new.
-    useEffect(() => {
-        if (isFinished === false || selectedClipId === null) {
-            return;
-        }
-
-        track(
-            queryClient.invalidateQueries({
-                queryKey: clipStudioQueryKey(video.id, selectedClipId),
-            }),
-        );
-    }, [isFinished, queryClient, track, video.id, selectedClipId]);
 
     if (pick.kind === "missing") {
         return (
@@ -190,11 +159,7 @@ export function StudioTab({ details, clipId, onSelectClip, onShowClips }: Studio
     }
 
     if (studio === undefined || words === undefined || pendingLeaveSaves > 0) {
-        return (
-            <StudioFrame videoId={video.id} clipId={selectedClip.id} isFilling={true}>
-                <StudioLoading />
-            </StudioFrame>
-        );
+        return <StudioLoading videoId={video.id} clipId={selectedClip.id} />;
     }
 
     return (
@@ -205,5 +170,15 @@ export function StudioTab({ details, clipId, onSelectClip, onShowClips }: Studio
             rankedClips={rankedClips}
             onSelectClip={onSelectClip}
         />
+    );
+}
+
+/** The Studio tab, with the caption faces only it previews (React hoists the link into the head). */
+export function StudioTab(props: StudioTabProps): ReactNode {
+    return (
+        <>
+            <link rel="stylesheet" href={captionFontsCss} precedence="default" />
+            <StudioTabContent {...props} />
+        </>
     );
 }

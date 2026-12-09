@@ -19,7 +19,7 @@ export function FormatPosterStrip(): ReactNode {
             {POSTERS.map((poster) => (
                 <img
                     key={poster.formatId}
-                    src={`/viral-formats/${poster.formatId}-example-poster.webp`}
+                    src={`/viral-formats/${poster.formatId}-example-poster-small.webp`}
                     alt=""
                     width={POSTER_WIDTH}
                     height={POSTER_HEIGHT}

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import {
-    FORMAT_EXAMPLE_HEIGHT,
-    FORMAT_EXAMPLE_WIDTH,
+    FORMAT_COVER_HEIGHT,
+    FORMAT_COVER_WIDTH,
 } from "#/modules/viral-formats/model/viral-formats";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { cn } from "#/shared/ui/cn";
@@ -65,10 +65,10 @@ export function FormatCover({ format, className, loading = "eager" }: FormatCove
         >
             {example !== undefined && (
                 <img
-                    src={example.posterUrl}
+                    src={example.coverUrl}
                     alt=""
-                    width={FORMAT_EXAMPLE_WIDTH}
-                    height={FORMAT_EXAMPLE_HEIGHT}
+                    width={FORMAT_COVER_WIDTH}
+                    height={FORMAT_COVER_HEIGHT}
                     loading={loading}
                     className="size-full min-h-0 object-contain"
                 />

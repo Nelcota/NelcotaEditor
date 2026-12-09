@@ -5,7 +5,11 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { user } from "#/modules/auth/auth.schema";
 import { clips } from "#/modules/clips/clips.schema";
-import { listReadyClipsSince } from "#/modules/clips/server/clip-views.server";
+import {
+    CLIP_VIEW_COLUMNS,
+    listReadyClipsSince,
+    toClipView,
+} from "#/modules/clips/server/clip-views.server";
 import { readStoredCaptionCues } from "#/modules/clips/server/read-stored-caption-cues.server";
 import { videos } from "#/modules/video-records/video-records.schema";
 import type { VideoStatus } from "#/modules/video-records/model/video-status";
@@ -51,7 +55,7 @@ async function insertVideoWithReadyClip(userId: string, status: VideoStatus): Pr
     return videoId;
 }
 
-describe("listReadyClipsSince", () => {
+describe("clip views", () => {
     afterAll(async () => {
         await db.$client.end();
     });
@@ -114,5 +118,37 @@ describe("listReadyClipsSince", () => {
 
         assert.ok(clip);
         assert.equal(readStoredCaptionCues(clip), null);
+    });
+
+    test("names the render in the file and poster URLs, so a new render gets new URLs", async () => {
+        const userId = await createTestUser();
+        const videoId = await insertVideoWithReadyClip(userId, "done");
+        const [row] = await db
+            .update(clips)
+            .set({
+                outputPath: `videos/${videoId}/clips/clip-v2.mp4`,
+                posterPath: `videos/${videoId}/clips/clip-v2.jpg`,
+            })
+            .where(eq(clips.videoId, videoId))
+            .returning(CLIP_VIEW_COLUMNS);
+
+        assert.ok(row);
+        const view = toClipView(row);
+
+        assert.equal(view.fileUrl, `/api/clips/${row.id}/file?v=clip-v2`);
+        assert.equal(view.downloadUrl, `/api/clips/${row.id}/file?v=clip-v2&download=1`);
+        assert.equal(view.posterUrl, `/api/clips/${row.id}/poster?v=clip-v2`);
+    });
+
+    test("gives no poster to a render made before posters existed", async () => {
+        const userId = await createTestUser();
+        const videoId = await insertVideoWithReadyClip(userId, "done");
+        const [row] = await db
+            .select(CLIP_VIEW_COLUMNS)
+            .from(clips)
+            .where(eq(clips.videoId, videoId));
+
+        assert.ok(row);
+        assert.equal(toClipView(row).posterUrl, null);
     });
 });

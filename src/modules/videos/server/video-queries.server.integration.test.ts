@@ -9,7 +9,12 @@ import { MAX_VIDEOS_PER_PAGE, videoListInputSchema } from "#/modules/videos/mode
 import type { VideoListInput, VideoListPage } from "#/modules/videos/model/video-list-page";
 import type { VideoSort } from "#/modules/videos/model/video-sort";
 import type { VideoSummary } from "#/modules/videos/model/video-views";
-import { countUserVideos, listUserVideosPage } from "#/modules/videos/server/video-queries.server";
+import {
+    countUserVideos,
+    findUserVideoSummaryRow,
+    listUserVideosPage,
+} from "#/modules/videos/server/video-queries.server";
+import { clips } from "#/modules/clips/clips.schema";
 
 // Runs against the test database from .env.test: bun run test:integration
 
@@ -122,23 +127,28 @@ describe("listUserVideosPage", () => {
 
     test("pages videos created in the same millisecond without duplicates or gaps", async () => {
         const userId = await createTestUser();
-        const videoIds = await insertVideos(userId, [
+        await insertVideos(userId, [
             { title: "Um", createdAt: "2026-11-20 12:00:00.123100+00" },
             { title: "Dois", createdAt: "2026-11-20 12:00:00.123200+00" },
             { title: "Três", createdAt: "2026-11-20 12:00:00.123300+00" },
             { title: "Quatro", createdAt: "2026-11-20 12:00:00.123400+00" },
             { title: "Cinco", createdAt: "2026-11-20 12:00:00.123500+00" },
         ]);
-        const idsNewestFirst = videoIds.toSorted().toReversed();
 
         const listed = await listEveryPage(userId, firstPageInput("newest", 2));
 
-        expect(listed.map((video) => video.id)).toEqual(idsNewestFirst);
+        expect(listed.map((video) => video.title)).toEqual([
+            "Cinco",
+            "Quatro",
+            "Três",
+            "Dois",
+            "Um",
+        ]);
     });
 
-    test("pages the oldest first by id when videos share a millisecond", async () => {
+    test("pages the oldest first by the database's microseconds", async () => {
         const userId = await createTestUser();
-        const videoIds = await insertVideos(userId, [
+        await insertVideos(userId, [
             { title: "Um", createdAt: "2026-11-20 12:00:00.123100+00" },
             { title: "Dois", createdAt: "2026-11-20 12:00:00.123900+00" },
             { title: "Três", createdAt: "2026-11-20 12:00:00.123500+00" },
@@ -146,7 +156,61 @@ describe("listUserVideosPage", () => {
 
         const listed = await listEveryPage(userId, firstPageInput("oldest", 1));
 
-        expect(listed.map((video) => video.id)).toEqual(videoIds.toSorted());
+        expect(listed.map((video) => video.title)).toEqual(["Um", "Três", "Dois"]);
+    });
+
+    test("pages videos with the same time by id", async () => {
+        const userId = await createTestUser();
+        const videoIds = await insertVideos(userId, [
+            { title: "Um", createdAt: "2026-11-20 12:00:00.123456+00" },
+            { title: "Dois", createdAt: "2026-11-20 12:00:00.123456+00" },
+            { title: "Três", createdAt: "2026-11-20 12:00:00.123456+00" },
+        ]);
+
+        const newest = await listEveryPage(userId, firstPageInput("newest", 1));
+        const oldest = await listEveryPage(userId, firstPageInput("oldest", 1));
+
+        expect(newest.map((video) => video.id)).toEqual(videoIds.toSorted().toReversed());
+        expect(oldest.map((video) => video.id)).toEqual(videoIds.toSorted());
+    });
+
+    test("hands out a cursor with the database's microseconds", async () => {
+        const userId = await createTestUser();
+        await insertVideos(userId, [
+            { title: "Um", createdAt: "2026-11-20 12:00:00.123456+00" },
+            { title: "Dois", createdAt: "2026-11-20 12:00:00.123400+00" },
+        ]);
+
+        const page = await listUserVideosPage(userId, firstPageInput("newest", 1));
+
+        expect(page.nextCursor?.createdAt).toBe("2026-11-20T12:00:00.123456Z");
+        expect(page.items[0]?.createdAt).toBe("2026-11-20T12:00:00.123Z");
+        expect(
+            videoListInputSchema.safeParse({
+                ...firstPageInput("newest", 1),
+                cursor: page.nextCursor,
+            }).success,
+        ).toBe(true);
+    });
+
+    test("resumes a millisecond cursor from before microsecond cursors without repeating its video", async () => {
+        const userId = await createTestUser();
+        const [, middleId] = await insertVideos(userId, [
+            { title: "Antigo", createdAt: "2026-11-20 12:00:01.000100+00" },
+            { title: "Meio", createdAt: "2026-11-20 12:00:02.000500+00" },
+            { title: "Recente", createdAt: "2026-11-20 12:00:03.000900+00" },
+        ]);
+
+        if (middleId === undefined) {
+            throw new Error("The middle video was not inserted");
+        }
+
+        const cursor = { id: middleId, createdAt: "2026-11-20T12:00:02.000Z", title: "Meio" };
+        const newer = await listEveryPage(userId, { ...firstPageInput("newest", 1), cursor });
+        const older = await listEveryPage(userId, { ...firstPageInput("oldest", 1), cursor });
+
+        expect(newer.map((video) => video.title)).toEqual(["Antigo"]);
+        expect(older.map((video) => video.title)).toEqual(["Recente"]);
     });
 
     test("sorts titles without case or accents and pages equal titles by id", async () => {
@@ -264,5 +328,59 @@ describe("countUserVideos", () => {
         const counts = await countUserVideos(userId);
 
         expect(counts).toEqual({ all: 4, processing: 2, done: 1, failed: 1, cancelled: 0 });
+    });
+});
+
+async function insertClips(videoId: string, statuses: Array<"done" | "failed">): Promise<void> {
+    await db.insert(clips).values(
+        statuses.map((status, position) => ({
+            videoId,
+            position,
+            title: `Corte ${position}`,
+            reason: "Test reason",
+            startSeconds: 0,
+            endSeconds: 30,
+            score: 50,
+            status,
+            outputPath: `videos/${videoId}/clips/${position}.mp4`,
+        })),
+    );
+}
+
+describe("ready clip counts", () => {
+    test("counts only each listed video's ready clips", async () => {
+        const userId = await createTestUser();
+        const [withClips, withoutClips] = await insertVideos(userId, [
+            { title: "Com cortes", createdAt: "2026-11-20 12:00:02+00" },
+            { title: "Sem cortes", createdAt: "2026-11-20 12:00:01+00" },
+        ]);
+
+        if (withClips === undefined || withoutClips === undefined) {
+            throw new Error("The videos were not inserted");
+        }
+
+        await insertClips(withClips, ["done", "failed", "done"]);
+
+        const page = await listUserVideosPage(userId, firstPageInput("newest", 10));
+
+        expect(page.items.map((video) => [video.title, video.readyClipCount])).toEqual([
+            ["Com cortes", 2],
+            ["Sem cortes", 0],
+        ]);
+    });
+});
+
+describe("findUserVideoSummaryRow", () => {
+    test("finds the user's own video and hides another user's", async () => {
+        const userId = await createTestUser();
+        const otherUserId = await createTestUser();
+        const [videoId] = await insertVideos(userId, [{ title: "Meu vídeo" }]);
+
+        if (videoId === undefined) {
+            throw new Error("The video was not inserted");
+        }
+
+        expect((await findUserVideoSummaryRow(userId, videoId))?.title).toBe("Meu vídeo");
+        expect(await findUserVideoSummaryRow(otherUserId, videoId)).toBeNull();
     });
 });

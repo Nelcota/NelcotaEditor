@@ -1,12 +1,9 @@
-import { mkdtemp, rm, stat } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { db } from "#/db/database.server";
-import {
-    ensureWhisperModel,
-    transcribeAudioChunk,
-} from "#/modules/transcription/server/whisper-client.server";
+import { transcribeWithinLimit } from "#/modules/transcription/server/transcribe-chunks.server";
+import { ensureWhisperModel } from "#/modules/transcription/server/whisper-client.server";
 import { MAX_EDIT_ASSET_AUDIO_SECONDS } from "#/modules/viral-formats/model/edit-format-asset";
 import { editAssetFileInput } from "#/modules/viral-formats/server/edit-asset-file-input.server";
 import {
@@ -14,6 +11,8 @@ import {
     editAssetJobSchema,
     ensureEditAssetQueue,
 } from "#/modules/viral-formats/server/edit-asset-queue.server";
+import { startEditAssetUploadSweepWorker } from "#/modules/viral-formats/server/edit-asset-upload-sweep.server";
+import { createEditAssetWorkspace } from "#/modules/viral-formats/server/edit-workspace.server";
 import { runFormatFfmpeg } from "#/modules/viral-formats/server/render-presenter.server";
 import { editFormatAssets } from "#/modules/viral-formats/viral-formats.schema";
 import type { StoredEditFormatAsset } from "#/modules/viral-formats/viral-formats.schema";
@@ -67,7 +66,7 @@ async function transcribeAsset(
     }
 
     await ensureWhisperModel(signal);
-    const speech = await transcribeAudioChunk({ absolutePath, offsetSeconds: 0 }, "", signal);
+    const speech = await transcribeWithinLimit({ absolutePath, offsetSeconds: 0 }, "", signal);
     const transcript = speech.words.map((word) => word.text).join(" ");
 
     if (transcript.length === 0) {
@@ -123,7 +122,7 @@ export async function processEditAsset(assetId: string, signal: AbortSignal): Pr
         return;
     }
 
-    const workDirectory = await mkdtemp(path.join(tmpdir(), "nelcota-edit-asset-"));
+    const workDirectory = await createEditAssetWorkspace(assetId);
 
     try {
         const content = await prepareAsset(asset, { workDirectory, signal });
@@ -142,6 +141,7 @@ export async function processEditAsset(assetId: string, signal: AbortSignal): Pr
 }
 
 export async function startEditAssetWorker(): Promise<void> {
+    await startEditAssetUploadSweepWorker();
     await ensureEditAssetQueue();
     const queue = await getJobQueue();
     await queue.work(EDIT_ASSET_QUEUE, { includeMetadata: true }, async (jobs) => {

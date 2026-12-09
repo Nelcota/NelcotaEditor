@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { tickSeconds, toPercent } from "#/modules/studio/client/timeline-geometry";
+import {
+    filmstripSeconds,
+    tickSeconds,
+    toPercent,
+} from "#/modules/studio/client/timeline-geometry";
 
 describe("timeline geometry", () => {
     it("keeps valid endpoints and returns zero for an invalid or empty span", () => {
@@ -12,5 +16,12 @@ describe("timeline geometry", () => {
         expect(tickSeconds({ fromSeconds: 10, toSeconds: 20 })).toEqual([10, 15, 20]);
         expect(tickSeconds({ fromSeconds: 10, toSeconds: Number.POSITIVE_INFINITY })).toEqual([]);
         expect(tickSeconds({ fromSeconds: 10, toSeconds: Number.MAX_SAFE_INTEGER })).toEqual([]);
+    });
+
+    it("takes the middle of each filmstrip slice", () => {
+        expect(filmstripSeconds({ fromSeconds: 10, toSeconds: 20 }, 4)).toEqual([
+            11.3, 13.8, 16.3, 18.8,
+        ]);
+        expect(filmstripSeconds({ fromSeconds: 10, toSeconds: 10 }, 4)).toEqual([]);
     });
 });

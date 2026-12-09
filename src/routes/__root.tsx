@@ -16,6 +16,7 @@ interface RouterContext {
 }
 
 const NOT_FOUND_TITLE = "Página não encontrada · Editor Oculto";
+const INTER_LATIN_FONT_PATH = "/fonts/inter-latin.woff2";
 
 interface MatchState {
     status: string;
@@ -46,6 +47,14 @@ export const Route = createRootRouteWithContext<RouterContext>()({
             ...buildSitePreviewMeta(loaderData?.previewImageUrl ?? SITE_PREVIEW_IMAGE_PATH),
         ],
         links: [
+            // Every screen sets its text in Inter; fetching it beside the stylesheet avoids a swap.
+            {
+                rel: "preload",
+                href: INTER_LATIN_FONT_PATH,
+                as: "font",
+                type: "font/woff2",
+                crossOrigin: "anonymous",
+            },
             { rel: "stylesheet", href: appCss },
             { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
         ],

@@ -6,6 +6,7 @@ import { pipeline } from "node:stream/promises";
 import { measureFileBytes } from "#/shared/server/directory-size.server";
 import type {
     FileStorage,
+    ReadFileStartOptions,
     ServedFile,
     TransferOptions,
 } from "#/shared/server/file-storage/file-storage";
@@ -153,6 +154,24 @@ function getLocalFile(key: string): Promise<string> {
     return Promise.resolve(resolveStoragePath(key));
 }
 
+async function readFileStart(key: string, options: ReadFileStartOptions): Promise<Uint8Array> {
+    const byteCount = options.byteCount;
+
+    if (Number.isSafeInteger(byteCount) === false || byteCount < 1) {
+        throw new RangeError(`Byte count must be a positive integer, got ${byteCount}`);
+    }
+
+    const file = await open(resolveStoragePath(key), "r");
+
+    try {
+        const buffer = new Uint8Array(byteCount);
+        const { bytesRead } = await file.read(buffer, 0, byteCount, 0);
+        return buffer.subarray(0, bytesRead);
+    } finally {
+        await file.close();
+    }
+}
+
 function measureFile(key: string): Promise<number> {
     return measureFileBytes(resolveStoragePath(key));
 }
@@ -175,6 +194,7 @@ export const diskFileStorage: FileStorage = {
     createUploadUrl,
     storeStream,
     getLocalFile,
+    readFileStart,
     measureFile,
     deleteFile,
     deleteFolder,

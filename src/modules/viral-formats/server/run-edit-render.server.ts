@@ -1,4 +1,5 @@
 import { mkdir, rm } from "node:fs/promises";
+import path from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { storeProcessedVideoFile } from "#/modules/processing/server/store-processed-video-file.server";
@@ -24,6 +25,7 @@ import {
 } from "#/modules/viral-formats/model/split-screen-plan";
 import {
     RENDER_EDIT_QUEUE,
+    RENDER_EDIT_WORK_OPTIONS,
     ensureRenderEditQueue,
     renderEditJobSchema,
 } from "#/modules/viral-formats/server/edit-render-queue.server";
@@ -39,6 +41,7 @@ import type { Edit } from "#/modules/viral-formats/viral-formats.schema";
 import { edits, editSessions } from "#/modules/viral-formats/viral-formats.schema";
 import { assertStorageRoomLeft } from "#/modules/viral-formats/server/assert-storage-room-left.server";
 import { resolveEditWorkspace } from "#/modules/viral-formats/server/edit-workspace.server";
+import { runParallelDownloads } from "#/modules/viral-formats/server/run-parallel-downloads.server";
 import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
 import { getJobQueue } from "#/shared/server/job-queue.server";
 import { logger, withLogContext } from "#/shared/server/logger.server";
@@ -74,14 +77,23 @@ async function prepareLocalVideos(
         .where(and(eq(videos.userId, userId), inArray(videos.id, videoIds)));
     const storage = getFileStorage();
     const localPaths = new Map<string, string>();
-
-    for (const row of rows) {
-        if (row.sourcePath === null) {
-            throw new MissingEditSourceError(row.id);
+    const sources = rows.map(({ id, sourcePath }) => {
+        if (sourcePath === null) {
+            throw new MissingEditSourceError(id);
         }
 
-        localPaths.set(row.id, await storage.getLocalFile(row.sourcePath, directory, { signal }));
-    }
+        return { id, sourcePath };
+    });
+
+    // A folder per video: every source is stored as "source.<ext>", and R2 downloads keep the name.
+    await runParallelDownloads(sources, signal, async ({ id, sourcePath }, downloadSignal) => {
+        const videoDirectory = path.join(directory, id);
+        await mkdir(videoDirectory, { recursive: true });
+        const localPath = await storage.getLocalFile(sourcePath, videoDirectory, {
+            signal: downloadSignal,
+        });
+        localPaths.set(id, localPath);
+    });
 
     return localPaths;
 }
@@ -332,7 +344,7 @@ export async function startEditRenderWorker(): Promise<void> {
     await ensureRenderEditQueue();
     const jobQueue = await getJobQueue();
 
-    await jobQueue.work(RENDER_EDIT_QUEUE, async (jobs) => {
+    await jobQueue.work(RENDER_EDIT_QUEUE, RENDER_EDIT_WORK_OPTIONS, async (jobs) => {
         for (const job of jobs) {
             await runEditRender(job.data, job.signal);
         }

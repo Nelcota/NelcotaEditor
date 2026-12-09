@@ -21,25 +21,30 @@ import { EDITOR_MILESTONES } from "#/modules/auth/model/editor-milestone";
 export const USER_ROLE = "user";
 export const ADMIN_ROLE = "admin";
 
-export const user = pgTable("user", {
-    id: text("id").primaryKey(),
-    name: text("name").notNull(),
-    email: text("email").notNull().unique(),
-    emailVerified: boolean("email_verified").default(false).notNull(),
-    image: text("image"),
-    role: text("role").default(USER_ROLE).notNull(),
-    banned: boolean("banned").default(false).notNull(),
-    banReason: text("ban_reason"),
-    banExpires: timestamp("ban_expires", { withTimezone: true }),
-    editorTrackingStartedAt: timestamp("editor_tracking_started_at", {
-        withTimezone: true,
-    }).defaultNow(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-        .defaultNow()
-        .$onUpdate(() => new Date())
-        .notNull(),
-});
+export const user = pgTable(
+    "user",
+    {
+        id: text("id").primaryKey(),
+        name: text("name").notNull(),
+        email: text("email").notNull().unique(),
+        emailVerified: boolean("email_verified").default(false).notNull(),
+        image: text("image"),
+        role: text("role").default(USER_ROLE).notNull(),
+        banned: boolean("banned").default(false).notNull(),
+        banReason: text("ban_reason"),
+        banExpires: timestamp("ban_expires", { withTimezone: true }),
+        editorTrackingStartedAt: timestamp("editor_tracking_started_at", {
+            withTimezone: true,
+        }).defaultNow(),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true })
+            .defaultNow()
+            .$onUpdate(() => new Date())
+            .notNull(),
+    },
+    // The admin user list (newest first) and the activation cohort's signup range.
+    (table) => [index("user_created_at_idx").on(table.createdAt)],
+);
 
 export const editorMilestones = pgTable(
     "editor_milestones",
@@ -88,7 +93,10 @@ export const session = pgTable(
             .notNull()
             .references(() => user.id, { onDelete: "cascade" }),
     },
-    (table) => [index("session_user_id_idx").on(table.userId)],
+    (table) => [
+        index("session_user_id_idx").on(table.userId),
+        index("session_impersonated_by_idx").on(table.impersonatedBy),
+    ],
 );
 
 export const account = pgTable(

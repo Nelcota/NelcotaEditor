@@ -147,12 +147,13 @@ Use the Compose environment to tune the worker for the server's CPU budget.
 | Setting                                           | Default                            | What it controls                                                                                       |
 | ------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `WORKER_CONCURRENCY`                              | 1 in production, 2 locally         | Videos per worker. Each account can process one video at a time across replicas.                       |
-| `FFMPEG_CPU_BUDGET`                               | Visible CPUs                       | CPU count used to size the encoding pool. Set it when the container has a lower CPU time quota.        |
-| `CLIP_RENDER_CONCURRENCY`                         | Automatic                          | Parallel clip encodes shared by all videos in one worker process.                                      |
+| `FFMPEG_CPU_BUDGET`                               | 3 in production, visible CPUs      | CPU count used to size the encoding pool. Set it when the container has a lower CPU time quota.        |
+| `CLIP_RENDER_CONCURRENCY`                         | Automatic                          | Parallel FFmpeg runs (clips and format edits) shared by all jobs in one worker process.                |
+| `DATABASE_POOL_SIZE`                              | 15 web, 14 worker in production    | Connections of the app's pool. pg-boss keeps its own pool of up to 10 in each process.                 |
 | `CLIP_RENDER_THREADS`                             | Automatic                          | Video decoder and encoder threads per FFmpeg process. The filter chain uses one thread.                |
 | `CLIP_RENDER_MAX_FPS`                             | Empty                              | Set to `30` to cap exports at 30 fps. Leave empty to use the source frame rate.                        |
 | `TRANSCRIPTION_CONCURRENCY`                       | 3                                  | Parallel audio requests shared by all videos in one worker process.                                    |
-| `WHISPER__NUM_WORKERS` and `WHISPER__CPU_THREADS` | 3 × 2 in production, 4 × 2 locally | How the Whisper service divides CPU threads across requests.                                           |
+| `WHISPER__NUM_WORKERS` and `WHISPER__CPU_THREADS` | 3 × 1 in production, 4 × 2 locally | How the Whisper service divides CPU threads across requests.                                           |
 | `WHISPER__USE_BATCHED_MODE`                       | `false`                            | Switches Whisper to batched inference. Validate word error rate and caption timing before enabling it. |
 
 On six logical CPUs, the `small` model in `int8` took 19 seconds with three workers and two

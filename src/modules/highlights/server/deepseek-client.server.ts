@@ -8,7 +8,9 @@ import { logger } from "#/shared/server/logger.server";
 // DeepSeek speaks the OpenAI chat API, so the official SDK brings retries, timeouts and typed errors.
 const DEEPSEEK_BASE_URL = "https://api.deepseek.com";
 const REQUEST_TIMEOUT_MILLISECONDS = 180_000;
-const MAX_RETRIES = 2;
+// The SDK retries a timeout like a dropped connection: two retries let one stuck request hold the
+// only video slot for nine minutes. One still gets past a connection blip.
+const MAX_RETRIES = 1;
 const TEMPERATURE = 0.3;
 
 // The customer cannot fix a missing key, an invalid key or an account without credit, and must

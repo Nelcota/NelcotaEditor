@@ -41,6 +41,13 @@ function loadSolidLucideIcon(name: string): string {
     return wrapLucideBody(solidBody);
 }
 
+const FONT_FILES_ROUTE = "/fonts/**";
+/** The self-hosted fonts in public/fonts never change in place: a new version gets a new file name. */
+const FONT_CACHE_HEADERS = { "cache-control": "public, max-age=31536000, immutable" };
+const FORMAT_ASSETS_ROUTE = "/viral-formats/**";
+/** Format posters and captions keep their names when redone, so a week instead of forever. */
+const FORMAT_ASSET_CACHE_HEADERS = { "cache-control": "public, max-age=604800" };
+
 /**
  * Nitro's dev server treats any request with `Sec-Fetch-Dest: video` (sent by <video>) as a
  * static asset and answers 404 before our API route runs. Dropping the header for /api/
@@ -73,7 +80,18 @@ function appServerPlugins(): Array<PluginOption> {
         return [];
     }
 
-    return [apiRequestsAreNeverAssets(), nitro({ preset: "bun" }), tailwindcss(), tanstackStart()];
+    return [
+        apiRequestsAreNeverAssets(),
+        nitro({
+            preset: "bun",
+            routeRules: {
+                [FONT_FILES_ROUTE]: { headers: FONT_CACHE_HEADERS },
+                [FORMAT_ASSETS_ROUTE]: { headers: FORMAT_ASSET_CACHE_HEADERS },
+            },
+        }),
+        tailwindcss(),
+        tanstackStart(),
+    ];
 }
 
 /** Integration tests read .env.test, never .env: they write to their own database. */
@@ -108,7 +126,14 @@ export default defineConfig({
             },
         ],
     },
-    server: { port: 3210, strictPort: true },
+    server: {
+        port: 3210,
+        strictPort: true,
+        // Vite sends every server error to every open page as an overlay. In the end-to-end run, a
+        // request one test drops (socket hang up) put the overlay on another test's page, and axe
+        // failed that test for the overlay's markup.
+        hmr: { overlay: process.env.HIDE_DEV_ERROR_OVERLAY !== "true" },
+    },
     plugins: [
         ...appServerPlugins(),
         viteReact(),

@@ -29,6 +29,7 @@ function UserItem({ user }: { user: AdminUserRow }): ReactNode {
                     name={user.name}
                     avatar={toAvatar(user.image, toAdminAvatarPath(user.id))}
                     className="size-10"
+                    loading="lazy"
                 />
                 <span className="grid min-w-0 gap-0.5">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

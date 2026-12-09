@@ -1,7 +1,7 @@
+import { openAsBlob } from "node:fs";
 import { stat } from "node:fs/promises";
 import { parseByteRange } from "#/shared/server/byte-range.server";
 import type { ByteRange } from "#/shared/server/byte-range.server";
-import { createFileStream } from "#/shared/server/file-stream.server";
 import { isFileNotFoundError } from "#/shared/server/fs-errors";
 import {
     HTTP_NOT_FOUND,
@@ -24,10 +24,15 @@ export class NotAFileError extends Error {
     }
 }
 
-function partialResponse(file: FileOnDisk, range: ByteRange, headers: Headers): Response {
+async function partialResponse(
+    file: FileOnDisk,
+    range: ByteRange,
+    headers: Headers,
+): Promise<Response> {
+    const wholeFile = await openAsBlob(file.absolutePath);
     headers.set("Content-Range", `bytes ${range.start}-${range.end}/${file.fileSize}`);
-    headers.set("Content-Length", String(range.end - range.start + 1));
-    return new Response(createFileStream(file.absolutePath, range.start, range.end), {
+    // A sized Blob body keeps Content-Length on the wire; a stream body went out chunked.
+    return new Response(wholeFile.slice(range.start, range.end + 1), {
         status: HTTP_PARTIAL_CONTENT,
         headers,
     });
@@ -108,9 +113,8 @@ export async function respondWithFileRange(
     }
 
     if (range !== undefined) {
-        return partialResponse({ absolutePath, fileSize }, range, headers);
+        return await partialResponse({ absolutePath, fileSize }, range, headers);
     }
 
-    headers.set("Content-Length", String(fileSize));
-    return new Response(createFileStream(absolutePath, 0, fileSize - 1), { headers });
+    return new Response(await openAsBlob(absolutePath), { headers });
 }

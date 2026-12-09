@@ -16,6 +16,7 @@ function createClip(id: string): ClipView {
         captionStyle: "karaoke",
         fileUrl: null,
         downloadUrl: null,
+        posterUrl: null,
         sharePath: null,
         isShared: false,
     };

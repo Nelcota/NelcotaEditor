@@ -1,7 +1,7 @@
-import { and, count, eq, gte, inArray, notInArray, or } from "drizzle-orm";
+import { and, count, eq, exists, gte, inArray, notInArray, or, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { clips } from "#/modules/clips/clips.schema";
-import type { Clip } from "#/modules/clips/clips.schema";
 import { transcripts } from "#/modules/transcription/transcription.schema";
 import { FINISHED_VIDEO_STATUSES } from "#/modules/video-records/model/video-status";
 import type { VideoStatus } from "#/modules/video-records/model/video-status";
@@ -14,6 +14,19 @@ export interface OverviewVideoRow {
     firstFinishedAt: Date | null;
     durationSeconds: number | null;
     hasTranscript: boolean;
+    /** Moments were picked: the video has clips of any status. */
+    hasClips: boolean;
+    hasReadyClip: boolean;
+}
+
+/** Whether the row's video has a clip matching the condition, read in the same statement. */
+function hasClipWhere(condition: SQL | undefined): SQL<boolean> {
+    const clipOfVideo = db
+        .select({ found: sql`1` })
+        .from(clips)
+        .where(and(eq(clips.videoId, videos.id), condition));
+
+    return sql<boolean>`${exists(clipOfVideo)}`;
 }
 
 /**
@@ -32,6 +45,8 @@ export async function listFinishedVideos(
             firstFinishedAt: videos.firstFinishedAt,
             durationSeconds: videos.durationSeconds,
             transcriptVideoId: transcripts.videoId,
+            hasClips: hasClipWhere(undefined),
+            hasReadyClip: hasClipWhere(eq(clips.status, "done")),
         })
         .from(videos)
         .leftJoin(transcripts, eq(transcripts.videoId, videos.id))
@@ -50,37 +65,18 @@ export async function listFinishedVideos(
     }));
 }
 
-/** Every clip (any status) of the given videos, to know which videos got moments picked. */
-export async function listClipStatuses(
-    videoIds: Array<string>,
-): Promise<Array<{ videoId: string; status: Clip["status"] }>> {
-    if (videoIds.length === 0) {
-        return [];
-    }
-
-    return db
-        .select({ videoId: clips.videoId, status: clips.status })
-        .from(clips)
-        .where(inArray(clips.videoId, videoIds));
-}
-
+/** Every clips video of the user and the ones still in progress, in one scan. */
 export async function countVideos(userId: string): Promise<{ total: number; inProgress: number }> {
-    const [totalRows, inProgressRows] = await Promise.all([
-        db
-            .select({ total: count() })
-            .from(videos)
-            .where(and(eq(videos.userId, userId), eq(videos.purpose, "clips"))),
-        db
-            .select({ inProgress: count() })
-            .from(videos)
-            .where(
-                and(
-                    eq(videos.userId, userId),
-                    eq(videos.purpose, "clips"),
-                    notInArray(videos.status, FINISHED_VIDEO_STATUSES),
+    const [row] = await db
+        .select({
+            total: count(),
+            inProgress:
+                sql<number>`count(*) filter (where ${notInArray(videos.status, FINISHED_VIDEO_STATUSES)})`.mapWith(
+                    Number,
                 ),
-            ),
-    ]);
+        })
+        .from(videos)
+        .where(and(eq(videos.userId, userId), eq(videos.purpose, "clips")));
 
-    return { total: totalRows[0]?.total ?? 0, inProgress: inProgressRows[0]?.inProgress ?? 0 };
+    return { total: row?.total ?? 0, inProgress: row?.inProgress ?? 0 };
 }

@@ -2,6 +2,7 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { FRAME_HEIGHT, FRAME_WIDTH } from "#/modules/viral-formats/model/ass-overlay";
 import type { PresenterPlan, PresenterTake } from "#/modules/viral-formats/model/presenter-plan";
+import { getClipRenderCapacity } from "#/shared/server/clip-render-capacity.server";
 import { localFileInput } from "#/shared/server/local-media-input.server";
 import { runCommand } from "#/shared/server/run-command.server";
 
@@ -48,13 +49,64 @@ export function toRenderSeconds(value: number): string {
     return value.toFixed(TIME_DECIMALS);
 }
 
+interface FfmpegThreads {
+    decoderThreads: string;
+    encoderThreads: string;
+}
+
+/**
+ * ffmpeg starts one thread per host core for every decoder, filter graph and encoder unless told
+ * otherwise, and the container's CPU quota is far smaller than the host. Each input gets the
+ * decoder threads, the filters and the encoder (the last argument is the output) the encoder's.
+ */
+export function buildFormatFfmpegArguments(
+    args: ReadonlyArray<string>,
+    threads: FfmpegThreads,
+): Array<string> {
+    const { decoderThreads, encoderThreads } = threads;
+    const output = args.at(-1);
+
+    if (output === undefined) {
+        throw new RangeError("An ffmpeg run needs at least an output");
+    }
+
+    const options = args.slice(0, -1).flatMap((arg) => {
+        if (arg === "-i") {
+            return ["-threads", decoderThreads, arg];
+        }
+
+        return [arg];
+    });
+
+    return [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-filter_complex_threads",
+        encoderThreads,
+        "-filter_threads",
+        encoderThreads,
+        ...options,
+        "-threads",
+        encoderThreads,
+        output,
+    ];
+}
+
+/** Takes one of the worker's render slots, shared with clip renders, so encodes never pile up. */
 export async function runFormatFfmpeg(
     args: Array<string>,
     workspace: RenderWorkspace,
 ): Promise<void> {
-    await runCommand("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], {
-        workingDirectory: workspace.workDirectory,
-        signal: workspace.signal,
+    const { slots, decoderThreads, encoderThreads } = getClipRenderCapacity();
+    const ffmpegArguments = buildFormatFfmpegArguments(args, { decoderThreads, encoderThreads });
+
+    await slots.run(workspace.signal, async () => {
+        await runCommand("ffmpeg", ffmpegArguments, {
+            workingDirectory: workspace.workDirectory,
+            signal: workspace.signal,
+        });
     });
 }
 

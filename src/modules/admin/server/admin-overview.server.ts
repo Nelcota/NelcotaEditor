@@ -14,6 +14,16 @@ import { videos } from "#/modules/video-records/video-records.schema";
 
 const RECENT_DAYS = 30;
 const HIGHLIGHT_ROW_COUNT = 5;
+const OVERVIEW_CACHE_MILLISECONDS = 60_000;
+
+interface CachedOverview {
+    expiresAt: number;
+    overview: Promise<AdminOverview>;
+}
+
+// The overview counts every table and is the same for every admin, while each open admin tab
+// polls it. Module scope holds only this shared aggregate, never anything about the request.
+let cachedOverview: CachedOverview | null = null;
 
 interface UserCounts {
     total: number;
@@ -87,7 +97,7 @@ async function countClips(since: Date): Promise<ClipCounts | undefined> {
     return rows[0];
 }
 
-export async function summarizeAdminOverview(): Promise<AdminOverview> {
+async function computeAdminOverview(): Promise<AdminOverview> {
     const since = subDays(new Date(), RECENT_DAYS);
     const [userCounts, videoCounts, clipCounts, recentFailures, topStorageUsers, editorActivation] =
         await Promise.all([
@@ -132,4 +142,30 @@ export async function summarizeAdminOverview(): Promise<AdminOverview> {
         topStorageUsers,
         editorActivation,
     };
+}
+
+/**
+ * Computed at most once a minute for all admins: concurrent requests share the running
+ * computation, and a failed one is dropped so the next request tries again.
+ */
+export async function summarizeAdminOverview(now = Date.now()): Promise<AdminOverview> {
+    if (cachedOverview !== null && cachedOverview.expiresAt > now) {
+        return await cachedOverview.overview;
+    }
+
+    const entry = {
+        expiresAt: now + OVERVIEW_CACHE_MILLISECONDS,
+        overview: computeAdminOverview(),
+    };
+    cachedOverview = entry;
+
+    try {
+        return await entry.overview;
+    } catch (error) {
+        if (cachedOverview === entry) {
+            cachedOverview = null;
+        }
+
+        throw error;
+    }
 }

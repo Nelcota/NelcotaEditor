@@ -1,4 +1,6 @@
-import { and, count, eq, gte, sql, sum } from "drizzle-orm";
+import { count, eq, sql, sum } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
+import type { SubqueryWithSelection } from "drizzle-orm/pg-core";
 import { db } from "#/db/database.server";
 import { clips } from "#/modules/clips/clips.schema";
 import type { StorageUsage, UsageSummary } from "#/modules/videos/model/video-views";
@@ -16,6 +18,20 @@ interface VideoCounts {
     ready: number;
     seconds: number;
 }
+
+interface ClipCounts {
+    selected: number;
+    ready: number;
+    readyThisMonth: number;
+}
+
+/** One table's stored bytes and how many of its files still wait to be measured. */
+type StoredBytesTotals<Alias extends string> = SubqueryWithSelection<
+    { bytes: SQL.Aliased<string | null>; unmeasured: SQL.Aliased<number> },
+    Alias
+>;
+
+type EditBytesTotals = SubqueryWithSelection<{ bytes: SQL.Aliased<string | null> }, "edit_totals">;
 
 /** "This month" on the users' calendar (São Paulo), not the server process' time zone. */
 function startOfCurrentMonth(): Date {
@@ -37,48 +53,48 @@ function toSumNumber(sumText: string | null | undefined): number {
     return total;
 }
 
+/** count(*) comes back as text from Postgres; every count here is a plain number. */
+function countWhere(condition: SQLWrapper): SQL<number> {
+    return sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
+}
+
 async function countVideos(userId: string): Promise<VideoCounts> {
-    const [totalRows, readyRows] = await Promise.all([
-        db.select({ total: count() }).from(videos).where(eq(videos.userId, userId)),
-        db
-            .select({ ready: count(), seconds: sum(videos.durationSeconds) })
-            .from(videos)
-            .where(and(eq(videos.userId, userId), eq(videos.status, "done"))),
-    ]);
-    const totalRow = totalRows[0];
-    const readyRow = readyRows[0];
+    const isReady = eq(videos.status, "done");
+    const [row] = await db
+        .select({
+            total: count(),
+            ready: countWhere(isReady),
+            seconds: sql<string | null>`sum(${videos.durationSeconds}) filter (where ${isReady})`,
+        })
+        .from(videos)
+        .where(eq(videos.userId, userId));
 
     return {
-        total: totalRow?.total ?? 0,
-        ready: readyRow?.ready ?? 0,
-        seconds: toSumNumber(readyRow?.seconds),
+        total: row?.total ?? 0,
+        ready: row?.ready ?? 0,
+        seconds: toSumNumber(row?.seconds),
     };
 }
 
-async function countReadyClips(userId: string, since: Date | null): Promise<number> {
-    const conditions = [eq(videos.userId, userId), eq(clips.status, "done")];
-
-    if (since !== null) {
-        conditions.push(gte(clips.createdAt, since));
-    }
-
-    const rows = await db
-        .select({ ready: count() })
-        .from(clips)
-        .innerJoin(videos, eq(videos.id, clips.videoId))
-        .where(and(...conditions));
-
-    return rows[0]?.ready ?? 0;
-}
-
-async function countSelectedClips(userId: string): Promise<number> {
-    const rows = await db
-        .select({ selected: count() })
+async function countClips(userId: string): Promise<ClipCounts> {
+    const isReady = eq(clips.status, "done");
+    const [row] = await db
+        .select({
+            selected: count(),
+            ready: countWhere(isReady),
+            readyThisMonth: countWhere(
+                sql`${isReady} and ${clips.createdAt} >= ${startOfCurrentMonth()}`,
+            ),
+        })
         .from(clips)
         .innerJoin(videos, eq(videos.id, clips.videoId))
         .where(eq(videos.userId, userId));
 
-    return rows[0]?.selected ?? 0;
+    return {
+        selected: row?.selected ?? 0,
+        ready: row?.ready ?? 0,
+        readyThisMonth: row?.readyThisMonth ?? 0,
+    };
 }
 
 export function getStorageQuotaBytes(): number {
@@ -87,75 +103,87 @@ export function getStorageQuotaBytes(): number {
     return Math.floor(environment.STORAGE_QUOTA_GIGABYTES * BYTES_PER_GIBIBYTE);
 }
 
-async function sumSourceBytes(userId: string, executor: QueryExecutor): Promise<number | null> {
-    const rows = await executor
+function sourceTotalsOf(userId: string): StoredBytesTotals<"source_totals"> {
+    return db
         .select({
-            bytes: sum(videos.sourceBytes),
-            unmeasured: count(
-                sql`case when ${videos.sourceBytes} is null and (${videos.sourcePath} is not null or ${videos.thumbnailPath} is not null) then 1 end`,
-            ),
+            bytes: sum(videos.sourceBytes).as("source_bytes"),
+            unmeasured: countWhere(
+                sql`${videos.sourceBytes} is null and (${videos.sourcePath} is not null or ${videos.thumbnailPath} is not null)`,
+            ).as("unmeasured_sources"),
         })
         .from(videos)
-        .where(eq(videos.userId, userId));
-
-    const totals = rows[0];
-
-    if (totals !== undefined && totals.unmeasured > 0) {
-        return null;
-    }
-
-    return toSumNumber(totals?.bytes);
+        .where(eq(videos.userId, userId))
+        .as("source_totals");
 }
 
-async function sumClipBytes(userId: string, executor: QueryExecutor): Promise<number | null> {
-    const rows = await executor
+function clipTotalsOf(userId: string): StoredBytesTotals<"clip_totals"> {
+    return db
         .select({
-            bytes: sum(clips.outputBytes),
-            unmeasured: count(
-                sql`case when ${clips.outputBytes} is null and (${clips.outputPath} is not null or ${clips.posterPath} is not null) then 1 end`,
-            ),
+            bytes: sum(clips.outputBytes).as("clip_bytes"),
+            unmeasured: countWhere(
+                sql`${clips.outputBytes} is null and (${clips.outputPath} is not null or ${clips.posterPath} is not null)`,
+            ).as("unmeasured_clips"),
         })
         .from(clips)
         .innerJoin(videos, eq(videos.id, clips.videoId))
-        .where(eq(videos.userId, userId));
+        .where(eq(videos.userId, userId))
+        .as("clip_totals");
+}
 
-    const totals = rows[0];
+function editTotalsOf(userId: string): EditBytesTotals {
+    return db
+        .select({ bytes: sum(edits.outputBytes).as("edit_bytes") })
+        .from(edits)
+        .where(eq(edits.userId, userId))
+        .as("edit_totals");
+}
 
-    if (totals !== undefined && totals.unmeasured > 0) {
+/** A size some file still waits to be measured for is unknown, not zero. */
+function toMeasuredBytes(bytes: string | null, unmeasured: number): number | null {
+    if (unmeasured > 0) {
         return null;
     }
 
-    return toSumNumber(totals?.bytes);
-}
-
-async function sumEditBytes(userId: string, executor: QueryExecutor): Promise<number> {
-    const [totals] = await executor
-        .select({ bytes: sum(edits.outputBytes) })
-        .from(edits)
-        .where(eq(edits.userId, userId));
-
-    return toSumNumber(totals?.bytes);
+    return toSumNumber(bytes);
 }
 
 /**
  * An incomplete size makes the total unknown. A video that has not stored any file need not
- * wait for the backfill.
+ * wait for the backfill. One statement, so a quota check inside a transaction reads the three
+ * totals from the same snapshot in one round trip.
  */
 export async function measureUserStorage(
     userId: string,
     executor: QueryExecutor,
 ): Promise<Omit<StorageUsage, "reservedBytes">> {
-    // Quota checks pass the same PostgreSQL transaction to all three queries.
-    const sourceBytes = await sumSourceBytes(userId, executor);
-    const clipBytes = await sumClipBytes(userId, executor);
-    const editBytes = await sumEditBytes(userId, executor);
+    const sourceTotals = sourceTotalsOf(userId);
+    const clipTotals = clipTotalsOf(userId);
+    const editTotals = editTotalsOf(userId);
+    // Each total aggregates without GROUP BY, so each is exactly one row.
+    const [totals] = await executor
+        .select({
+            sourceBytes: sql<string | null>`${sourceTotals.bytes}`,
+            unmeasuredSources: sql<number>`${sourceTotals.unmeasured}`.mapWith(Number),
+            clipBytes: sql<string | null>`${clipTotals.bytes}`,
+            unmeasuredClips: sql<number>`${clipTotals.unmeasured}`.mapWith(Number),
+            editBytes: sql<string | null>`${editTotals.bytes}`,
+        })
+        .from(sourceTotals)
+        .crossJoin(clipTotals)
+        .crossJoin(editTotals);
 
-    let totalBytes: number | null = null;
-
-    if (sourceBytes !== null && clipBytes !== null) {
-        totalBytes = sourceBytes + clipBytes + editBytes;
+    if (totals === undefined) {
+        throw new Error("Storage totals returned no row");
     }
 
+    const sourceBytes = toMeasuredBytes(totals.sourceBytes, totals.unmeasuredSources);
+    const clipBytes = toMeasuredBytes(totals.clipBytes, totals.unmeasuredClips);
+
+    if (sourceBytes === null || clipBytes === null) {
+        return { totalBytes: null, clipBytes, sourceBytes };
+    }
+
+    const totalBytes = sourceBytes + clipBytes + toSumNumber(totals.editBytes);
     return { totalBytes, clipBytes, sourceBytes };
 }
 
@@ -178,22 +206,19 @@ async function measureStorageWithReservations(userId: string): Promise<StorageUs
 
 /** The queries do not depend on each other, so they all run at once. */
 export async function summarizeUsage(userId: string): Promise<UsageSummary> {
-    const [videoCounts, selectedClipCount, readyClipCount, clipsThisMonth, storage] =
-        await Promise.all([
-            countVideos(userId),
-            countSelectedClips(userId),
-            countReadyClips(userId, null),
-            countReadyClips(userId, startOfCurrentMonth()),
-            measureStorageWithReservations(userId),
-        ]);
+    const [videoCounts, clipCounts, storage] = await Promise.all([
+        countVideos(userId),
+        countClips(userId),
+        measureStorageWithReservations(userId),
+    ]);
 
     return {
         videoCount: videoCounts.total,
         readyVideoCount: videoCounts.ready,
         processedSeconds: videoCounts.seconds,
-        selectedClipCount,
-        readyClipCount,
-        clipsThisMonth,
+        selectedClipCount: clipCounts.selected,
+        readyClipCount: clipCounts.ready,
+        clipsThisMonth: clipCounts.readyThisMonth,
         storage,
         storageQuotaBytes: getStorageQuotaBytes(),
     };

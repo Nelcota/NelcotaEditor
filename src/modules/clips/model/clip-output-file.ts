@@ -17,6 +17,24 @@ export function buildClipOutputFileName(clipId: string, draftVersion: number): s
     return `${clipId}-v${draftVersion}${CLIP_OUTPUT_EXTENSION}`;
 }
 
+/**
+ * Names one render in the clip's file and poster URLs (its stored file name without the
+ * extension), so a Studio render gets new URLs and a cached link to the old file is never reused.
+ */
+export function toClipFileVersion(outputPath: string): string {
+    const fileName = outputPath.slice(outputPath.lastIndexOf("/") + 1);
+
+    if (fileName.trim().length === 0) {
+        throw new RangeError(`A rendered clip file needs a name: ${outputPath}`);
+    }
+
+    if (fileName.endsWith(CLIP_OUTPUT_EXTENSION) === false) {
+        return fileName;
+    }
+
+    return fileName.slice(0, -CLIP_OUTPUT_EXTENSION.length);
+}
+
 /** The poster sits beside its render with the same name, so the two are removed together. */
 export function toClipPosterFileName(outputFileName: string): string {
     if (outputFileName.endsWith(CLIP_OUTPUT_EXTENSION) === false) {

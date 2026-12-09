@@ -1,14 +1,11 @@
 /**
  * Every origin the app loads from, mapped on 2026-11-21:
  * - YouTube thumbnails (i.ytimg.com) before a video has a frame of its own.
- * - Google Fonts: the stylesheet from fonts.googleapis.com, the files from fonts.gstatic.com.
  * - Cloudflare Turnstile: its script and the iframe it renders, both on challenges.cloudflare.com.
  * - blob: for the local preview of a file about to be uploaded; data: for inline images and fonts.
  */
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 const YOUTUBE_THUMBNAIL_ORIGIN = "https://i.ytimg.com";
-const GOOGLE_FONTS_STYLESHEET_ORIGIN = "https://fonts.googleapis.com";
-const GOOGLE_FONTS_FILE_ORIGIN = "https://fonts.gstatic.com";
 
 interface PolicyOptions {
     /** Per-request nonce TanStack Start puts on every inline script it renders. */
@@ -45,8 +42,8 @@ export function buildContentSecurityPolicy(options: PolicyOptions): string {
     const directives = [
         "default-src 'self'",
         `script-src 'self' 'nonce-${options.nonce}' ${TURNSTILE_ORIGIN}`,
-        `style-src 'self' 'unsafe-inline' ${GOOGLE_FONTS_STYLESHEET_ORIGIN}`,
-        `font-src 'self' data: ${GOOGLE_FONTS_FILE_ORIGIN}`,
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self' data:",
         `img-src ${withStorageOrigin(`'self' data: blob: ${YOUTUBE_THUMBNAIL_ORIGIN}`, storageMediaOrigin)}`,
         `media-src ${withStorageOrigin("'self' blob:", storageMediaOrigin)}`,
         // The browser PUTs uploads straight to the store.

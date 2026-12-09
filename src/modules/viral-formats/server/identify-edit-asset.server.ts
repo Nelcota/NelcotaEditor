@@ -8,7 +8,37 @@ interface AssetType {
 }
 
 const MAX_IMAGE_DIMENSION = 8_192;
-const HEADER_BYTES = 128 * 1024;
+/** Enough of the file to read an image's size or a media container's signature. */
+export const EDIT_ASSET_HEADER_BYTES = 128 * 1024;
+const INVALID_ASSET_MESSAGE =
+    "Arquivo inválido. Escolha uma imagem, um vídeo ou um áudio em um dos formatos indicados.";
+const ALLOWED_EXTENSIONS = new Set([
+    "jpg",
+    "jpeg",
+    "png",
+    "mp4",
+    "mov",
+    "m4a",
+    "mp3",
+    "wav",
+    "ogg",
+    "opus",
+    "webm",
+]);
+
+/**
+ * The stored file keeps the extension the person's file has, lowercased, when it is one the
+ * picker offers; anything else is refused before a byte is stored.
+ */
+export function readEditAssetExtension(fileName: string): string {
+    const extension = fileName.split(".").at(-1)?.toLowerCase();
+
+    if (extension === undefined || ALLOWED_EXTENSIONS.has(extension) === false) {
+        throw new UserFacingError(INVALID_ASSET_MESSAGE);
+    }
+
+    return extension;
+}
 
 function isSafeImage(header: Uint8Array): boolean {
     try {
@@ -23,10 +53,9 @@ function isSafeImage(header: Uint8Array): boolean {
     }
 }
 
-export async function identifyEditAsset(file: File): Promise<AssetType> {
-    const extension = file.name.split(".").at(-1)?.toLowerCase();
-    const header = new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer());
-    const signature = Buffer.from(header);
+/** The real file type, from its first bytes; the extension must agree with it. */
+export function identifyEditAssetHeader(header: Uint8Array, fileName: string): AssetType {
+    const extension = readEditAssetExtension(fileName);
 
     if (
         (extension === "jpg" || extension === "jpeg" || extension === "png") &&
@@ -35,10 +64,16 @@ export async function identifyEditAsset(file: File): Promise<AssetType> {
         return { kind: "image", extension };
     }
 
-    return identifyTimedAsset(signature, extension);
+    return identifyTimedAsset(Buffer.from(header), extension);
 }
 
-function identifyTimedAsset(header: Buffer, extension: string | undefined): AssetType {
+export async function identifyEditAsset(file: File): Promise<AssetType> {
+    const header = new Uint8Array(await file.slice(0, EDIT_ASSET_HEADER_BYTES).arrayBuffer());
+
+    return identifyEditAssetHeader(header, file.name);
+}
+
+function identifyTimedAsset(header: Buffer, extension: string): AssetType {
     const firstBox = header.toString("ascii", 4, 8);
 
     if (
@@ -78,9 +113,7 @@ function identifyTimedAsset(header: Buffer, extension: string | undefined): Asse
         return { kind: "audio", extension };
     }
 
-    throw new UserFacingError(
-        "Arquivo inválido. Escolha uma imagem, um vídeo ou um áudio em um dos formatos indicados.",
-    );
+    throw new UserFacingError(INVALID_ASSET_MESSAGE);
 }
 
 function hasMp3Header(header: Buffer): boolean {

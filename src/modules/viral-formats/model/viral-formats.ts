@@ -4,6 +4,8 @@ export type ViralFormatId = Exclude<EditFormat, "hacking">;
 
 export const FORMAT_EXAMPLE_WIDTH = 720;
 export const FORMAT_EXAMPLE_HEIGHT = 1280;
+export const FORMAT_COVER_WIDTH = 270;
+export const FORMAT_COVER_HEIGHT = 480;
 
 /** Free formats are open to everyone; each month a new one arrives for subscribers only. */
 export type FormatAccess = "free" | "subscriber";
@@ -12,6 +14,8 @@ export type FormatAccess = "free" | "subscriber";
 export interface FormatExample {
     videoUrl: string;
     posterUrl: string;
+    /** The poster at 270 by 480, for the small covers of the format lists. */
+    coverUrl: string;
     /** WebVTT captions of what is said, in Portuguese. */
     captionsUrl: string;
 }
@@ -40,8 +44,9 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Legenda dinâmica palavra por palavra",
         ],
         example: {
-            videoUrl: "/viral-formats/split-screen-example.mp4",
+            videoUrl: "/api/viral-formats/split-screen-example",
             posterUrl: "/viral-formats/split-screen-example-poster.webp",
+            coverUrl: "/viral-formats/split-screen-example-poster-small.webp",
             captionsUrl: "/viral-formats/split-screen-example.vtt",
         },
     },
@@ -58,8 +63,9 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Bom para listas, dicas e comparativos",
         ],
         example: {
-            videoUrl: "/viral-formats/hacking-example.mp4",
+            videoUrl: "/api/viral-formats/hacking-example",
             posterUrl: "/viral-formats/ranking-example-poster.webp",
+            coverUrl: "/viral-formats/ranking-example-poster-small.webp",
             captionsUrl: "/viral-formats/hacking-example.vtt",
         },
     },
@@ -76,8 +82,9 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Bom para comparar produtos, hábitos e estratégias",
         ],
         example: {
-            videoUrl: "/viral-formats/contrast-example.mp4",
+            videoUrl: "/api/viral-formats/contrast-example",
             posterUrl: "/viral-formats/contrast-example-poster.webp",
+            coverUrl: "/viral-formats/contrast-example-poster-small.webp",
             captionsUrl: "/viral-formats/contrast-example.vtt",
         },
     },
@@ -94,8 +101,9 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Mudanças de enquadramento nos momentos de ênfase",
         ],
         example: {
-            videoUrl: "/viral-formats/dynamic-gamified-example.mp4",
+            videoUrl: "/api/viral-formats/dynamic-gamified-example",
             posterUrl: "/viral-formats/dynamic-gamified-example-poster.webp",
+            coverUrl: "/viral-formats/dynamic-gamified-example-poster-small.webp",
             captionsUrl: "/viral-formats/dynamic-gamified-example.vtt",
         },
     },
@@ -112,8 +120,9 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Trilha instrumental baixa para preservar a voz",
         ],
         example: {
-            videoUrl: "/viral-formats/dynamic-captions-example.mp4",
+            videoUrl: "/api/viral-formats/dynamic-captions-example",
             posterUrl: "/viral-formats/dynamic-captions-gallery-poster.webp",
+            coverUrl: "/viral-formats/dynamic-captions-gallery-poster-small.webp",
             captionsUrl: "/viral-formats/dynamic-captions-example.vtt",
         },
     },
@@ -130,8 +139,9 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Ícones e efeitos sonoros pontuam a explicação",
         ],
         example: {
-            videoUrl: "/viral-formats/yap-example.mp4",
+            videoUrl: "/api/viral-formats/yap-example",
             posterUrl: "/viral-formats/yap-example-poster.webp",
+            coverUrl: "/viral-formats/yap-example-poster-small.webp",
             captionsUrl: "/viral-formats/yap-example.vtt",
         },
     },

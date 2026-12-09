@@ -5,15 +5,21 @@ import type { VideoProgress } from "#/modules/videos/server/video-progress-funct
 import type { VideoListPage } from "#/modules/videos/model/video-list-page";
 import type { VideoSummary } from "#/modules/videos/model/video-views";
 import {
+    findFinishedVideoIds,
+    hasNewReadyClips,
     mergeVideoProgress,
+    writeDetailsProgress,
     writeVideoProgress,
 } from "#/modules/videos/model/merge-video-progress";
 import {
     PROGRESS_KEY_SEGMENT,
     VIDEOS_QUERY_KEY,
     VIDEO_LIST_QUERY_KEY,
+    invalidateAfterClipsReady,
+    invalidateFinishedStudios,
     invalidateVideoQueries,
     pollWhileProcessing,
+    videoDetailsQueryOptions,
     workingVideosQueryOptions,
 } from "#/modules/videos/model/video-queries";
 
@@ -34,14 +40,36 @@ function writeProgressIntoPages(
     };
 }
 
-/** Writes the polled numbers into the lists, or refreshes every video query when a stage changed. */
-async function syncVideoLists(
+/** The polled numbers into the watched list, every page of the Vídeos list and the open video. */
+function writeProgressIntoCaches(
+    queryClient: QueryClient,
+    merged: Array<VideoSummary>,
+    progress: Array<VideoProgress>,
+): void {
+    queryClient.setQueryData(workingVideosQueryOptions().queryKey, merged);
+    queryClient.setQueriesData<InfiniteData<VideoListPage>>(
+        { queryKey: VIDEO_LIST_QUERY_KEY },
+        (pages) => writeProgressIntoPages(pages, progress),
+    );
+
+    for (const entry of progress) {
+        queryClient.setQueryData(videoDetailsQueryOptions(entry.id).queryKey, (details) =>
+            writeDetailsProgress(details, entry),
+        );
+    }
+}
+
+/**
+ * The one poll of the videos at work: writes the moving numbers in, and refreshes what a stage
+ * change or a newly ready clip changes (the open video, the Painel, the library, the space used
+ * and, once a render ends, the Studio's clip state).
+ */
+async function syncVideoQueries(
     queryClient: QueryClient,
     watchedIds: Array<string>,
     progress: Array<VideoProgress>,
 ): Promise<void> {
-    const workingQueryKey = workingVideosQueryOptions().queryKey;
-    const working = queryClient.getQueryData(workingQueryKey);
+    const working = queryClient.getQueryData(workingVideosQueryOptions().queryKey);
 
     if (working === undefined) {
         return;
@@ -50,16 +78,18 @@ async function syncVideoLists(
     const merged = mergeVideoProgress(working, watchedIds, progress);
 
     if (merged === null) {
-        // A new stage can change more than the list: ready clips, the space used, the open video.
-        await invalidateVideoQueries(queryClient);
+        await Promise.all([
+            invalidateVideoQueries(queryClient),
+            invalidateFinishedStudios(queryClient, findFinishedVideoIds(progress)),
+        ]);
         return;
     }
 
-    queryClient.setQueryData(workingQueryKey, merged);
-    queryClient.setQueriesData<InfiniteData<VideoListPage>>(
-        { queryKey: VIDEO_LIST_QUERY_KEY },
-        (pages) => writeProgressIntoPages(pages, progress),
-    );
+    writeProgressIntoCaches(queryClient, merged, progress);
+
+    if (hasNewReadyClips(working, progress) === true) {
+        await invalidateAfterClipsReady(queryClient);
+    }
 }
 
 function toProgress(video: VideoSummary): VideoProgress {
@@ -102,7 +132,7 @@ export function useVideoProgressWatch(): Array<VideoProgress> {
         queryKey: [...VIDEOS_QUERY_KEY, PROGRESS_KEY_SEGMENT],
         queryFn: async (): Promise<Array<VideoProgress>> => {
             const progress = await getVideoProgress({ data: { videoIds: watchedIds } });
-            await syncVideoLists(queryClient, watchedIds, progress);
+            await syncVideoQueries(queryClient, watchedIds, progress);
             return progress;
         },
         enabled: watchedIds.length > 0,

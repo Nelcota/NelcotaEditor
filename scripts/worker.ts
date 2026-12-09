@@ -11,8 +11,11 @@ import { startExpiredUploadSweep } from "#/modules/videos/server/expired-upload-
 import { startVideoFolderDeletionWorker } from "#/modules/videos/server/video-folder-deletion-queue.server";
 import {
     ensureProcessVideoQueue,
+    ensureStudioClipRenderQueue,
     PROCESS_VIDEO_QUEUE,
     processVideoJobSchema,
+    STUDIO_CLIP_RENDER_QUEUE,
+    VIDEO_RUN_QUEUES,
 } from "#/modules/processing/server/video-processing-queue.server";
 import type { ProcessVideoJob } from "#/modules/processing/server/video-processing-queue.server";
 import { createVideoWorkSync } from "#/modules/processing/server/video-work-switch.server";
@@ -41,11 +44,12 @@ const VIDEO_WORK_SWITCH_CHECK_MS = 10_000;
  */
 const GRACEFUL_STOP_TIMEOUT_MS = 20_000;
 
+/** A Studio render re-encodes one clip; one at a time keeps it from taking the render slots. */
+const STUDIO_RENDERS_AT_ONCE = 1;
+
 class InvalidJobPayloadError extends Error {
-    constructor(issueCount: number) {
-        super(
-            `Job of queue ${PROCESS_VIDEO_QUEUE} has an invalid payload (${issueCount} issue(s))`,
-        );
+    constructor(queueName: string, issueCount: number) {
+        super(`Job of queue ${queueName} has an invalid payload (${issueCount} issue(s))`);
         this.name = "InvalidJobPayloadError";
     }
 }
@@ -87,32 +91,43 @@ async function processVideoWithLogs(
 }
 
 async function handleJob(job: JobWithMetadata<unknown>): Promise<void> {
-    const { id: jobId, data: payload, signal, createdOn, startAfter, startedOn } = job;
+    const { id: jobId, name: queueName, data: payload, signal } = job;
+    const { createdOn, startAfter, startedOn } = job;
     const result = processVideoJobSchema.safeParse(payload);
 
     // Throwing makes pg-boss record the job as failed instead of silently completing it.
     if (result.success === false) {
         logger.error(
-            { jobId, issueCount: result.error.issues.length },
+            { jobId, queueName, issueCount: result.error.issues.length },
             "Rejecting a job with an invalid payload",
         );
-        throw new InvalidJobPayloadError(result.error.issues.length);
+        throw new InvalidJobPayloadError(queueName, result.error.issues.length);
     }
 
     const processingJob = result.data;
     const videoId = processingJob.videoId;
     const eligibleAt = Math.max(createdOn.getTime(), startAfter.getTime());
     const queueWaitMs = Math.max(0, startedOn.getTime() - eligibleAt);
-    await withLogContext({ jobId, videoId }, () =>
+    await withLogContext({ jobId, videoId, queueName }, () =>
         processVideoWithLogs(processingJob, signal, queueWaitMs),
     );
 }
 
+async function handleJobs(jobs: Array<JobWithMetadata<unknown>>): Promise<void> {
+    for (const job of jobs) {
+        await handleJob(job);
+    }
+}
+
+/**
+ * groupConcurrency is tracked in the database, so "one video per person" holds across replicas.
+ * Studio renders have their own loop, so one never waits behind other people's whole videos.
+ */
 async function startVideoWork(): Promise<void> {
     const jobQueue = await getJobQueue();
     const workerConcurrency = getEnvironment().WORKER_CONCURRENCY;
+    await ensureStudioClipRenderQueue();
 
-    // groupConcurrency is tracked in the database, so "one video per person" holds across replicas.
     await jobQueue.work(
         PROCESS_VIDEO_QUEUE,
         {
@@ -120,17 +135,24 @@ async function startVideoWork(): Promise<void> {
             localConcurrency: workerConcurrency,
             groupConcurrency: VIDEOS_PER_USER_AT_ONCE,
         },
-        async (jobs) => {
-            for (const job of jobs) {
-                await handleJob(job);
-            }
+        handleJobs,
+    );
+    await jobQueue.work(
+        STUDIO_CLIP_RENDER_QUEUE,
+        {
+            includeMetadata: true,
+            localConcurrency: STUDIO_RENDERS_AT_ONCE,
+            groupConcurrency: VIDEOS_PER_USER_AT_ONCE,
         },
+        handleJobs,
     );
 }
 
 async function stopVideoWork(): Promise<void> {
     const jobQueue = await getJobQueue();
-    await jobQueue.offWork(PROCESS_VIDEO_QUEUE, { wait: true });
+    await Promise.all(
+        VIDEO_RUN_QUEUES.map((queueName) => jobQueue.offWork(queueName, { wait: true })),
+    );
 }
 
 const syncVideoWork = createVideoWorkSync({

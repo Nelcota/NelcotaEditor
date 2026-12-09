@@ -99,7 +99,10 @@ export async function retrySessionEdit(userId: string, editId: string): Promise<
             return false;
         }
 
-        await enqueueEditRender(editId, fromDrizzle(transaction, sql), updated.attempt);
+        await enqueueEditRender(
+            { editId, userId, attempt: updated.attempt },
+            fromDrizzle(transaction, sql),
+        );
         return true;
     });
 }
