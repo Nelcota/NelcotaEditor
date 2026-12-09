@@ -1,4 +1,4 @@
-import { and, count, eq, gt, isNull, lte, ne, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { videoUploads } from "#/modules/videos/videos.schema";
@@ -153,6 +153,14 @@ export async function holdUploadOfDeletedVideo(
         .onConflictDoNothing();
 }
 
+async function deleteUploadRows(uploadIds: Array<string>): Promise<void> {
+    if (uploadIds.length === 0) {
+        return;
+    }
+
+    await db.delete(videoUploads).where(inArray(videoUploads.id, uploadIds));
+}
+
 /**
  * Frees what abandoned and cancelled uploads held: any file already sent, then the row. An expired
  * upload can no longer be confirmed or written, so deleting its files first is safe, and a failure keeps the row for the
@@ -164,11 +172,17 @@ export async function removeExpiredUploads(): Promise<void> {
         .from(videoUploads)
         .where(lte(videoUploads.expiresAt, sql`now()`));
     const storage = getFileStorage();
+    const removedIds: Array<string> = [];
 
-    // One at a time: there can be many, and a remote store limits its requests.
-    for (const upload of expired) {
-        await storage.deleteFolder(getVideoDirectory(upload.id));
-        await db.delete(videoUploads).where(eq(videoUploads.id, upload.id));
+    // One at a time: there can be many, and a remote store limits its requests. The rows of the
+    // folders already gone are deleted in one statement, even when a later folder fails.
+    try {
+        for (const upload of expired) {
+            await storage.deleteFolder(getVideoDirectory(upload.id));
+            removedIds.push(upload.id);
+        }
+    } finally {
+        await deleteUploadRows(removedIds);
     }
 
     if (expired.length > 0) {
