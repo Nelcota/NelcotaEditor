@@ -5,7 +5,7 @@ import { z } from "zod";
 import { authClient } from "#/modules/auth/client/auth-client";
 import type { ClaudeConsentRequest } from "#/modules/auth/model/claude-consent";
 import { MCP_SCOPE_DESCRIPTIONS } from "#/modules/auth/model/mcp-connection";
-import { BrandLogo } from "#/shared/ui/brand-logo";
+import { AuthEntryLayout } from "#/modules/auth/ui/components/auth-entry-layout";
 import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { StandaloneMessageScreen } from "#/shared/ui/standalone-message-screen";
@@ -51,68 +51,59 @@ function ConsentQuestion({ request }: { request: ClaudeConsentRequest }): ReactN
     const clientName = request.clientName ?? "Um aplicativo";
 
     return (
-        <main className="grid min-h-dvh place-items-center bg-frame px-6 py-10 text-foreground">
-            <section aria-labelledby="claude-consent-title" className="grid w-full max-w-lg gap-8">
-                <BrandLogo className="justify-self-center gap-3 whitespace-normal sm:text-2xl" />
-                <h1
-                    id="claude-consent-title"
-                    className="text-center text-title font-extrabold tracking-title"
-                >
-                    Conectar o Claude
-                </h1>
-                <div className="grid gap-6">
-                    <p className="text-center text-lg text-muted-foreground">
-                        <strong className="text-foreground">{clientName}</strong> quer usar sua
-                        conta do Editor Oculto. Depois, você volta para{" "}
-                        <strong className="text-foreground">{request.redirectHost}</strong>.
-                    </p>
-                    <ul className="grid gap-3 rounded-2xl border border-card-border bg-card p-4 sm:p-5">
-                        {request.scopes.map((scope) => (
-                            <li key={scope} className="flex items-start gap-3">
-                                <CircleCheckIcon
-                                    aria-hidden="true"
-                                    className="mt-0.5 size-5 shrink-0 text-primary-ink"
-                                />
-                                {describeScope(scope)}
-                            </li>
-                        ))}
-                        <li className="flex items-start gap-3">
+        <AuthEntryLayout title="Conectar o Claude">
+            <div className="grid gap-6">
+                <p className="text-center text-muted-foreground">
+                    <strong className="text-foreground">{clientName}</strong> quer usar sua conta do
+                    Editor Oculto. Depois, você volta para{" "}
+                    <strong className="text-foreground">{request.redirectHost}</strong>.
+                </p>
+                <ul className="grid gap-3">
+                    {request.scopes.map((scope) => (
+                        <li key={scope} className="flex items-start gap-3">
                             <CircleCheckIcon
                                 aria-hidden="true"
                                 className="mt-0.5 size-5 shrink-0 text-primary-ink"
                             />
-                            Ver seus vídeos e as transcrições deles
+                            {describeScope(scope)}
                         </li>
-                    </ul>
-                    <p className="text-center text-sm text-muted-foreground">
-                        O nome acima é o que o aplicativo informou. Só permita se você acabou de
-                        conectar o Claude. Você pode desconectar quando quiser na Etapa 1.
-                    </p>
-                    {answer.isError === true && <FormAlert message={CONSENT_FAILED_MESSAGE} />}
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            size="lg"
-                            disabled={answer.isPending}
-                            onClick={() => answer.mutate(false)}
-                        >
-                            Recusar
-                        </Button>
-                        <Button
-                            type="button"
-                            size="lg"
-                            disabled={answer.isPending}
-                            isLoading={answer.isPending && answer.variables === true}
-                            loadingLabel="Conectando…"
-                            onClick={() => answer.mutate(true)}
-                        >
-                            Permitir acesso
-                        </Button>
-                    </div>
+                    ))}
+                    <li className="flex items-start gap-3">
+                        <CircleCheckIcon
+                            aria-hidden="true"
+                            className="mt-0.5 size-5 shrink-0 text-primary-ink"
+                        />
+                        Ver seus vídeos e as transcrições deles
+                    </li>
+                </ul>
+                <p className="text-center text-sm text-muted-foreground">
+                    O nome acima é o que o aplicativo informou. Só permita se você acabou de
+                    conectar o Claude. Você pode desconectar quando quiser na Etapa 1.
+                </p>
+                {answer.isError === true && <FormAlert message={CONSENT_FAILED_MESSAGE} />}
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        size="lg"
+                        disabled={answer.isPending}
+                        onClick={() => answer.mutate(false)}
+                    >
+                        Recusar
+                    </Button>
+                    <Button
+                        type="button"
+                        size="lg"
+                        disabled={answer.isPending}
+                        isLoading={answer.isPending && answer.variables === true}
+                        loadingLabel="Conectando…"
+                        onClick={() => answer.mutate(true)}
+                    >
+                        Permitir acesso
+                    </Button>
                 </div>
-            </section>
-        </main>
+            </div>
+        </AuthEntryLayout>
     );
 }
 

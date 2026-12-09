@@ -1,13 +1,11 @@
 import ArrowRightIcon from "~icons/lucide/arrow-right";
 import { useForm } from "@tanstack/react-form";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { CONTACT_HONEYPOT_FIELD, contactFormSchema } from "#/modules/support/model/contact-form";
 import type { ContactFormValues } from "#/modules/support/model/contact-form";
 import { sendContactMessage } from "#/modules/support/server/contact-functions";
-import { BrandMark } from "#/shared/ui/brand-logo";
-import { Button, textLinkClass } from "#/shared/ui/button";
+import { Button } from "#/shared/ui/button";
 import { CaptchaField } from "#/shared/ui/captcha-field";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
@@ -30,17 +28,6 @@ interface ContactScreenProps {
     captchaSiteKey: string | null;
     /** Null while support is open; otherwise the line saying it is paused. */
     pausedMessage: string | null;
-}
-
-function SignInLine(): ReactNode {
-    return (
-        <p className="text-sm text-muted-foreground">
-            Consegue entrar?{" "}
-            <Link to="/sign-in" className={textLinkClass}>
-                Entre e abra um ticket
-            </Link>
-        </p>
-    );
 }
 
 function ContactForm({
@@ -143,7 +130,11 @@ function ContactForm({
     );
 }
 
-function ContactBody({ captchaSiteKey, pausedMessage }: ContactScreenProps): ReactNode {
+/**
+ * For people who cannot sign in: one form, the answer by email. The route puts it in the entry
+ * card the sign-in screens share.
+ */
+export function ContactScreen({ captchaSiteKey, pausedMessage }: ContactScreenProps): ReactNode {
     const [isSent, setIsSent] = useState(false);
 
     if (pausedMessage !== null) {
@@ -159,29 +150,4 @@ function ContactBody({ captchaSiteKey, pausedMessage }: ContactScreenProps): Rea
     }
 
     return <ContactForm captchaSiteKey={captchaSiteKey} onSent={() => setIsSent(true)} />;
-}
-
-/** For people who cannot sign in: the public site's look, one form, the answer by email. */
-export function ContactScreen(props: ContactScreenProps): ReactNode {
-    return (
-        <main className="theme-site grid min-h-dvh grid-rows-[auto_1fr] gap-8 bg-background px-5 py-6 text-foreground sm:px-10">
-            <span className="flex items-center gap-2.5 text-xl leading-none font-bold">
-                <BrandMark className="h-7" />
-                Editor Oculto
-            </span>
-            <div className="grid w-full max-w-md content-center gap-6 justify-self-center">
-                <div className="grid gap-3">
-                    <p className="font-mono text-xs font-medium tracking-eyebrow text-muted-foreground uppercase">
-                        <span className="text-primary-ink">[</span> Contato{" "}
-                        <span className="text-primary-ink">]</span>
-                    </p>
-                    <h1 className="text-display font-title tracking-display text-balance">
-                        Fale com o <strong className="font-title-strong">suporte</strong>
-                    </h1>
-                </div>
-                <ContactBody {...props} />
-                <SignInLine />
-            </div>
-        </main>
-    );
 }

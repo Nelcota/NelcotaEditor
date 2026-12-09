@@ -39,7 +39,8 @@ available through the theme toggle.
 - **Entrar and Criar conta:** one centered column up to 28rem wide: the brand, a short row of
   five format covers (the middle one larger), then a card holding the title, the form and the link
   to the other door, and "Fale com o suporte" below the card. The covers are decoration
-  (`aria-hidden`). Password reset and email confirmation use the same card without the covers.
+  (`aria-hidden`). Password reset, email confirmation, Claude's consent and Contato use the same card without the covers
+  (Contato leaves out the link to itself).
 - On narrow screens, the entry forms start at the top with tighter spacing and remain scrollable
   above the on-screen keyboard. Autofilled fields use the themed card fill, a thicker inner border
   and a separate outer focus outline.
