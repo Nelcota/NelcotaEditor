@@ -22,7 +22,7 @@ test("keeps the six format covers in a strip that fits the content pane", async 
     await expect(covers).toHaveCount(6);
     await expect(list).toHaveCSS("grid-template-columns", /^\S+(?: \S+){5}$/u);
     await expect(
-        strip.locator('img[src$="dynamic-gamified-example-poster.webp"]').locator(".."),
+        strip.locator('img[src$="dynamic-gamified-example-poster-small.webp"]').locator(".."),
     ).toHaveCSS("aspect-ratio", "9 / 16");
     await expect(covers.last()).toHaveCSS("object-fit", "contain");
 
