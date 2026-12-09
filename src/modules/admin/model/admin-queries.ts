@@ -17,7 +17,7 @@ import {
 } from "#/modules/admin/server/admin-support-functions";
 import type { StaffTicketFilter } from "#/modules/support/model/staff-ticket-filter";
 import type { TicketCursor } from "#/modules/support/model/support-ticket";
-import { ADMIN_POLLING_OPTIONS } from "#/modules/admin/model/admin-polling";
+import { ADMIN_POLLING_OPTIONS, pollFirstPageOnly } from "#/modules/admin/model/admin-polling";
 
 const ADMIN_QUERY_KEY = "admin";
 
@@ -96,7 +96,7 @@ export function supportQueueQueryOptions(filter: StaffTicketFilter) {
         queryFn: ({ pageParam }) => getSupportQueue({ data: { filter, cursor: pageParam } }),
         initialPageParam: FIRST_TICKET_PAGE,
         getNextPageParam: (lastPage) => lastPage.nextCursor,
-        ...ADMIN_POLLING_OPTIONS,
+        refetchInterval: (query) => pollFirstPageOnly(query.state.data?.pages.length ?? 0),
     });
 }
 
