@@ -13,7 +13,8 @@ export const MAX_VIDEO_SEARCH_LENGTH = 120;
 
 /**
  * Where the previous page stopped: the last video's sort values, so the next page starts right
- * after it (keyset) even when videos are added or deleted between the two requests.
+ * after it (keyset) even when videos are added or deleted between the two requests. The server
+ * writes createdAt with the database's microseconds; the item's own createdAt stops at milliseconds.
  */
 export const videoListCursorSchema = z.object({
     id: z.uuid(),
@@ -43,7 +44,3 @@ export interface VideoListPage {
 
 /** How many of the user's videos each status filter shows; the toolbar and the sidebar read it. */
 export type VideoCounts = Record<VideoFilter, number>;
-
-export function toVideoListCursor(video: VideoSummary): VideoListCursor {
-    return { id: video.id, createdAt: video.createdAt, title: video.title };
-}
