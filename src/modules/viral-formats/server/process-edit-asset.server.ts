@@ -3,10 +3,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { db } from "#/db/database.server";
-import {
-    ensureWhisperModel,
-    transcribeAudioChunk,
-} from "#/modules/transcription/server/whisper-client.server";
+import { transcribeWithinLimit } from "#/modules/transcription/server/transcribe-chunks.server";
+import { ensureWhisperModel } from "#/modules/transcription/server/whisper-client.server";
 import { MAX_EDIT_ASSET_AUDIO_SECONDS } from "#/modules/viral-formats/model/edit-format-asset";
 import { editAssetFileInput } from "#/modules/viral-formats/server/edit-asset-file-input.server";
 import {
@@ -67,7 +65,7 @@ async function transcribeAsset(
     }
 
     await ensureWhisperModel(signal);
-    const speech = await transcribeAudioChunk({ absolutePath, offsetSeconds: 0 }, "", signal);
+    const speech = await transcribeWithinLimit({ absolutePath, offsetSeconds: 0 }, "", signal);
     const transcript = speech.words.map((word) => word.text).join(" ");
 
     if (transcript.length === 0) {
