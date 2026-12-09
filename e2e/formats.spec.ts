@@ -60,6 +60,18 @@ test("offers Claude connection before editing in Ranking or Tela dividida", asyn
     await expect(splitScreen.getByRole("link", { name: "Conectar o Claude" })).toBeVisible();
 });
 
+test("brings the chosen format into view when its cover is below the fold", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 600 });
+    await useOwnClientAddress(page);
+    await signUp(page, createTestAccount());
+    await openPage(page, "/formats");
+
+    await showFormat(page, "Contraste");
+
+    const showcase = page.getByRole("region", { name: "Contraste" });
+    await expect(showcase.getByLabel("Exemplo de vídeo no formato Contraste")).toBeInViewport();
+});
+
 const EXAMPLES: ReadonlyArray<{ format: string; file: string; poster?: string }> = [
     { format: "Tela dividida", file: "split-screen-example" },
     { format: "Ranking", file: "hacking-example", poster: "ranking-example" },
