@@ -4,6 +4,7 @@ import SearchXIcon from "~icons/lucide/search-x";
 import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
+import captionFontsCss from "#/modules/studio/ui/screens/studio-tab.css?url";
 import { isVideoFinished } from "#/modules/video-records/model/video-status";
 import type { StudioTabProps } from "#/modules/videos/model/studio-tab-props";
 import { rankClips } from "#/modules/videos/model/clip-ranking";
@@ -96,8 +97,8 @@ function toSelectedClip(pick: StudioClipPick): ClipView | undefined {
     return undefined;
 }
 
-/** The Studio tab: picks the clip, loads what it needs and hands it to the workspace. */
-export function StudioTab({ details, clipId, onSelectClip, onShowClips }: StudioTabProps) {
+/** Picks the clip, loads what it needs and hands it to the workspace. */
+function StudioTabContent({ details, clipId, onSelectClip, onShowClips }: StudioTabProps) {
     const track = useTrackPromise();
     const video = details.video;
     const rankedClips = rankClips(details.clips);
@@ -205,5 +206,15 @@ export function StudioTab({ details, clipId, onSelectClip, onShowClips }: Studio
             rankedClips={rankedClips}
             onSelectClip={onSelectClip}
         />
+    );
+}
+
+/** The Studio tab, with the caption faces only it previews (React hoists the link into the head). */
+export function StudioTab(props: StudioTabProps): ReactNode {
+    return (
+        <>
+            <link rel="stylesheet" href={captionFontsCss} precedence="default" />
+            <StudioTabContent {...props} />
+        </>
     );
 }

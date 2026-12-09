@@ -175,6 +175,9 @@ Raised one step on 2026-11-19: small grey text on the dark canvas was hard to re
 - One icon set: Solar (linear). Icons help people find things: section titles, filters, sorts, metadata
   (source, date, clip count) and field labels carry one. Not where a mascot already stands (the crew,
   the Brilho score), and never an icon alone on a text that does not need finding.
+- Typefaces are self-hosted in `public/fonts/` (woff2 from Google Fonts, latin and latin-ext): Inter,
+  Geist and Geist Mono in `src/styles.css`, Inter preloaded by the root route. The Studio's caption faces
+  (Montserrat, Bebas Neue, League Spartan) live in `studio-tab.css` and load only with the Studio.
 
 ## Mascots
 

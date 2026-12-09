@@ -41,6 +41,10 @@ function loadSolidLucideIcon(name: string): string {
     return wrapLucideBody(solidBody);
 }
 
+const FONT_FILES_ROUTE = "/fonts/**";
+/** The self-hosted fonts in public/fonts never change in place: a new version gets a new file name. */
+const FONT_CACHE_HEADERS = { "cache-control": "public, max-age=31536000, immutable" };
+
 /**
  * Nitro's dev server treats any request with `Sec-Fetch-Dest: video` (sent by <video>) as a
  * static asset and answers 404 before our API route runs. Dropping the header for /api/
@@ -73,7 +77,15 @@ function appServerPlugins(): Array<PluginOption> {
         return [];
     }
 
-    return [apiRequestsAreNeverAssets(), nitro({ preset: "bun" }), tailwindcss(), tanstackStart()];
+    return [
+        apiRequestsAreNeverAssets(),
+        nitro({
+            preset: "bun",
+            routeRules: { [FONT_FILES_ROUTE]: { headers: FONT_CACHE_HEADERS } },
+        }),
+        tailwindcss(),
+        tanstackStart(),
+    ];
 }
 
 /** Integration tests read .env.test, never .env: they write to their own database. */
