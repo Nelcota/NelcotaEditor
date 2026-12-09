@@ -17,6 +17,7 @@ function clipView(id: string, startSeconds: number, endSeconds: number): ClipVie
         captionStyle: "karaoke",
         fileUrl: null,
         downloadUrl: null,
+        posterUrl: null,
         sharePath: null,
         isShared: false,
     };

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
     buildClipOutputFileName,
+    toClipFileVersion,
     toClipPosterFileName,
 } from "#/modules/clips/model/clip-output-file";
 
@@ -42,5 +43,18 @@ describe("toClipPosterFileName", () => {
 
     it("rejects a file that is not a rendered clip", () => {
         assert.throws(() => toClipPosterFileName("thumbnail.jpg"), RangeError);
+    });
+});
+
+describe("toClipFileVersion", () => {
+    it("names the render after its stored file, so a newer render changes it", () => {
+        const version = toClipFileVersion(`videos/abc/clips/${CLIP_ID}-v2.mp4`);
+
+        assert.equal(version, `${CLIP_ID}-v2`);
+        assert.notEqual(toClipFileVersion(`videos/abc/clips/${CLIP_ID}-v3.mp4`), version);
+    });
+
+    it("rejects a path without a file name", () => {
+        assert.throws(() => toClipFileVersion("videos/abc/clips/"), RangeError);
     });
 });
