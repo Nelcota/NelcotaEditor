@@ -373,6 +373,75 @@ describe("edit sessions", () => {
         ]);
     });
 
+    it("hands Claude each queued batch with its own videos and the adjustments up to it", async () => {
+        const userId = await createPerson();
+        const first = await createEditSession(userId, "split-screen");
+        const firstVideoId = await createVideo(userId, "format");
+        await addSessionVideo(userId, { sessionId: first, videoId: firstVideoId });
+        await queueEditSession(userId, first, "Primeira nota");
+        const second = await createEditSession(userId, "split-screen");
+        const secondVideoId = await createVideo(userId, "format");
+        await addSessionVideo(userId, { sessionId: second, videoId: secondVideoId });
+        await queueEditSession(userId, second, "Segunda nota");
+        const contrast = await createEditSession(userId, "this-or-that");
+        const contrastVideoId = await createVideo(userId, "format");
+        await addSessionVideo(userId, { sessionId: contrast, videoId: contrastVideoId });
+        await queueEditSession(userId, contrast, "Nota do Contraste");
+        await createSplitScreenEdit(userId, planFor(firstVideoId, first));
+
+        const queue = await listQueuedEditSessions(userId);
+
+        expect(queue).toEqual([
+            {
+                sessionId: second,
+                title: "Tela dividida #2",
+                format: "split-screen",
+                adjustments: ["Primeira nota", "Segunda nota"],
+                assets: [],
+                videos: [
+                    {
+                        videoId: secondVideoId,
+                        title: "Bruto",
+                        durationSeconds: 30,
+                        isTranscribed: true,
+                        hasEdit: false,
+                    },
+                ],
+            },
+            expect.objectContaining({
+                sessionId: contrast,
+                adjustments: ["Nota do Contraste"],
+                videos: [expect.objectContaining({ videoId: contrastVideoId, hasEdit: false })],
+            }),
+        ]);
+    });
+
+    it("opens the workspace on its latest batch, or on the batch asked for", async () => {
+        const userId = await createPerson();
+        const first = await createEditSession(userId, "split-screen");
+        await addSessionVideo(userId, {
+            sessionId: first,
+            videoId: await createVideo(userId, "format"),
+        });
+        await queueEditSession(userId, first, "Primeira nota");
+        const second = await createEditSession(userId, "split-screen");
+        const stranger = await createPerson();
+
+        expect(await findUserEditWorkspace(userId, first)).toMatchObject({
+            id: second,
+            workspaceId: first,
+            previousBatches: [{ id: first }],
+        });
+        expect(await findUserEditWorkspace(userId, first, first)).toMatchObject({
+            id: first,
+            workspaceId: first,
+            previousBatches: [{ id: second }],
+            formatNotes: [{ body: "Primeira nota" }],
+        });
+        expect(await findUserEditWorkspace(userId, second, first)).toBeNull();
+        expect(await findUserEditWorkspace(stranger, first)).toBeNull();
+    });
+
     it("links Claude's edit to the queued batch it came from", async () => {
         const userId = await createPerson();
         const sessionId = await createEditSession(userId, "split-screen");

@@ -7,13 +7,20 @@ import {
     inArray,
     isNull,
     lte,
+    max,
+    min,
     ne,
     notExists,
     notInArray,
+    or,
     sql,
 } from "drizzle-orm";
-import type { SQL } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "#/db/database.server";
+import type { QueuedEditAsset } from "#/modules/viral-formats/model/edit-format-asset";
+import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
+import type { EditView } from "#/modules/viral-formats/model/edit-view";
 import { videos } from "#/modules/video-records/video-records.schema";
 import {
     MAX_LISTED_SESSIONS,
@@ -77,6 +84,10 @@ const SESSION_COLUMNS = {
 
 type VideoProgress = { hasFailed: boolean; editStatus: EditStatus | null };
 
+type SessionVideoRow = Omit<SessionVideo, "thumbnailUrl" | "isReady" | "hasFailed"> & {
+    thumbnailPath: string | null;
+};
+
 function toSummary(row: SessionRow, progress: ReadonlyArray<VideoProgress>): EditSessionSummary {
     return {
         id: row.id,
@@ -98,7 +109,7 @@ async function listPreviousBatches(
     userId: string,
     session: SessionRow,
 ): Promise<Array<EditSessionSummary>> {
-    const rows = await db
+    const previousBatches = db
         .select(SESSION_COLUMNS)
         .from(editSessions)
         .where(
@@ -110,17 +121,17 @@ async function listPreviousBatches(
         )
         .orderBy(desc(editSessions.createdAt))
         .limit(MAX_LISTED_SESSIONS);
+    // The progress reads the same batches through a subquery, so both run at once.
+    const previous = previousBatches.as("previous_batch");
+    const previousIds = db.select({ id: previous.id }).from(previous);
+    const [rows, progress] = await Promise.all([previousBatches, listVideoProgress(previousIds)]);
 
-    if (rows.length === 0) {
-        return [];
-    }
-
-    const progress = await listVideoProgress(rows.map((row) => row.id));
     return rows.map((row) => toSummary(row, progress.get(row.id) ?? []));
 }
 
+/** Each batch's raw videos with the status of their latest edit from it. */
 async function listVideoProgress(
-    sessionIds: Array<string>,
+    sessionIds: Array<string> | SQLWrapper,
 ): Promise<Map<string, Array<VideoProgress>>> {
     const latestEdit = db
         .select({ status: edits.status })
@@ -259,9 +270,13 @@ export async function findUserSessionRow(
     return rows[0] ?? null;
 }
 
-async function listSessionVideos(sessionId: string): Promise<Array<SessionVideo>> {
+/** The raw videos of these batches, oldest first in each, grouped by batch. */
+async function listVideosOfSessions(
+    sessionIds: ReadonlyArray<string>,
+): Promise<Map<string, Array<SessionVideo>>> {
     const rows = await db
         .select({
+            sessionId: editSessionVideos.sessionId,
             id: videos.id,
             title: videos.title,
             status: videos.status,
@@ -272,16 +287,35 @@ async function listSessionVideos(sessionId: string): Promise<Array<SessionVideo>
         })
         .from(editSessionVideos)
         .innerJoin(videos, eq(videos.id, editSessionVideos.videoId))
-        .where(eq(editSessionVideos.sessionId, sessionId))
-        .orderBy(asc(editSessionVideos.createdAt))
-        .limit(MAX_SESSION_VIDEOS);
+        .where(inArray(editSessionVideos.sessionId, [...sessionIds]))
+        .orderBy(asc(editSessionVideos.createdAt), asc(editSessionVideos.id))
+        .limit(sessionIds.length * MAX_SESSION_VIDEOS);
+    const videosBySession = new Map<string, Array<SessionVideo>>();
 
-    return rows.map(({ thumbnailPath, ...row }) => ({
-        ...row,
-        thumbnailUrl: toThumbnailUrl(row.id, thumbnailPath),
-        isReady: row.status === "done",
-        hasFailed: row.status === "failed" || row.status === "cancelled",
-    }));
+    for (const { sessionId, ...row } of rows) {
+        const sessionVideos = videosBySession.get(sessionId) ?? [];
+        sessionVideos.push(toSessionVideo(row));
+        videosBySession.set(sessionId, sessionVideos);
+    }
+
+    return videosBySession;
+}
+
+function toSessionVideo(row: SessionVideoRow): SessionVideo {
+    const { thumbnailPath, ...video } = row;
+
+    return {
+        ...video,
+        thumbnailUrl: toThumbnailUrl(video.id, thumbnailPath),
+        isReady: video.status === "done",
+        hasFailed: video.status === "failed" || video.status === "cancelled",
+    };
+}
+
+async function listSessionVideos(sessionId: string): Promise<Array<SessionVideo>> {
+    const videosBySession = await listVideosOfSessions([sessionId]);
+
+    return videosBySession.get(sessionId) ?? [];
 }
 
 async function listSessionNotes(sessionId: string): Promise<Array<SessionNote>> {
@@ -310,6 +344,12 @@ export async function findUserEditSession(
         return null;
     }
 
+    return await buildEditSessionView(userId, session);
+}
+
+/** The batch row was already read with its owner check; this reads what hangs from it. */
+async function buildEditSessionView(userId: string, session: SessionRow): Promise<EditSessionView> {
+    const sessionId = session.id;
     const [sessionVideos, notes, sessionEdits] = await Promise.all([
         listSessionVideos(sessionId),
         listSessionNotes(sessionId),
@@ -341,37 +381,29 @@ export async function findUserEditWorkspace(
         return null;
     }
 
-    const rows = await db
-        .select(SESSION_COLUMNS)
-        .from(editSessions)
-        .where(and(eq(editSessions.userId, userId), eq(editSessions.format, requested.format)))
-        .orderBy(asc(editSessions.number))
-        .limit(1);
-    const workspace = rows[0];
+    const bounds = await findFormatBounds(userId, requested.format);
 
-    if (workspace === undefined || (batchId !== undefined && workspace.id !== sessionId)) {
+    if (bounds === null || (batchId !== undefined && bounds.first.id !== sessionId)) {
         return null;
     }
 
-    const selected = await selectWorkspaceBatch(
-        userId,
-        requested,
-        batchId !== undefined || workspace.id !== requested.id,
-    );
+    // The workspace opens on its latest batch unless a specific batch was asked for.
+    let selected = bounds.last;
+
+    if (batchId !== undefined || bounds.first.id !== requested.id) {
+        selected = requested;
+    }
+
     const [session, previousBatches, formatNotes, assets] = await Promise.all([
-        findUserEditSession(userId, selected.id),
+        buildEditSessionView(userId, selected),
         listPreviousBatches(userId, selected),
         listFormatNotes(userId, selected),
         listFormatAssets(userId, selected.format),
     ]);
 
-    if (session === null) {
-        return null;
-    }
-
     return {
         ...session,
-        workspaceId: workspace.id,
+        workspaceId: bounds.first.id,
         title: toFormatName(session.format),
         previousBatches,
         formatNotes,
@@ -379,23 +411,41 @@ export async function findUserEditWorkspace(
     };
 }
 
-async function selectWorkspaceBatch(
+/** The person's first batch of the format (the workspace) and the latest one, in one query. */
+async function findFormatBounds(
     userId: string,
-    requested: SessionRow,
-    isSpecificBatch: boolean,
-): Promise<SessionRow> {
-    if (isSpecificBatch) {
-        return requested;
-    }
-
+    format: EditFormat,
+): Promise<{ first: SessionRow; last: SessionRow } | null> {
+    const sameFormat = and(eq(editSessions.userId, userId), eq(editSessions.format, format));
+    const firstNumber = db
+        .select({ value: min(editSessions.number) })
+        .from(editSessions)
+        .where(sameFormat);
+    const lastNumber = db
+        .select({ value: max(editSessions.number) })
+        .from(editSessions)
+        .where(sameFormat);
     const rows = await db
         .select(SESSION_COLUMNS)
         .from(editSessions)
-        .where(and(eq(editSessions.userId, userId), eq(editSessions.format, requested.format)))
-        .orderBy(desc(editSessions.number))
-        .limit(1);
+        .where(
+            and(
+                sameFormat,
+                or(
+                    sql`${editSessions.number} = (${firstNumber})`,
+                    sql`${editSessions.number} = (${lastNumber})`,
+                ),
+            ),
+        )
+        .orderBy(asc(editSessions.number));
+    const first = rows.at(0);
+    const last = rows.at(-1);
 
-    return rows[0] ?? requested;
+    if (first === undefined || last === undefined) {
+        return null;
+    }
+
+    return { first, last };
 }
 
 async function listFormatNotes(userId: string, batch: SessionRow): Promise<Array<SessionNote>> {
@@ -469,48 +519,115 @@ export async function listQueuedEditSessions(userId: string): Promise<Array<Queu
         )
         .orderBy(asc(editSessions.createdAt))
         .limit(MAX_QUEUED_SESSIONS_FOR_CLAUDE);
-    const sessions = await Promise.all(
-        rows.map(async (row) => {
-            const [session, formatNotes, assets] = await Promise.all([
-                findUserEditSession(userId, row.id),
-                listFormatNotes(userId, row),
-                listQueuedFormatAssets(userId, row.format),
-            ]);
 
-            if (session === null) {
-                return null;
-            }
+    if (rows.length === 0) {
+        return [];
+    }
 
-            return { ...session, formatNotes, assets };
-        }),
+    // One query per kind for every batch at once, instead of a round of queries per batch.
+    const sessionIds = rows.map((row) => row.id);
+    const [videosBySession, editsBySession, adjustmentsBySession, assetsByFormat] =
+        await Promise.all([
+            listVideosOfSessions(sessionIds),
+            listBatchEdits(userId, sessionIds),
+            listQueuedAdjustments(userId, sessionIds),
+            listQueuedAssetsByFormat(userId, rows),
+        ]);
+
+    return rows.map((row) => ({
+        sessionId: row.id,
+        title: toEditSessionTitle(row.format, row.number),
+        format: row.format,
+        adjustments: adjustmentsBySession.get(row.id) ?? [],
+        assets: assetsByFormat.get(row.format) ?? [],
+        videos: toQueuedVideos(videosBySession.get(row.id) ?? [], editsBySession.get(row.id) ?? []),
+    }));
+}
+
+/** A video counts as edited once its latest edit from the batch has not failed. */
+function toQueuedVideos(
+    sessionVideos: Array<SessionVideo>,
+    sessionEdits: Array<EditView>,
+): QueuedEditSession["videos"] {
+    const editedVideoIds = new Set(
+        sessionEdits.filter((edit) => edit.status !== "failed").map((edit) => edit.videoId),
     );
 
-    return sessions
-        .filter((session) => session !== null)
-        .map((session) => {
-            const editedVideoIds = new Set(
-                session.edits
-                    .filter((edit) => edit.status !== "failed")
-                    .map((edit) => edit.videoId),
-            );
+    return sessionVideos
+        .filter((video) => video.hasFailed === false)
+        .map((video) => ({
+            videoId: video.id,
+            title: video.title,
+            durationSeconds: video.durationSeconds,
+            isTranscribed: video.isReady,
+            hasEdit: editedVideoIds.has(video.id),
+        }));
+}
 
-            return {
-                sessionId: session.id,
-                title: session.title,
-                format: session.format,
-                adjustments: session.formatNotes.map((note) => note.body),
-                assets: session.assets,
-                videos: session.videos
-                    .filter((video) => video.hasFailed === false)
-                    .map((video) => ({
-                        videoId: video.id,
-                        title: video.title,
-                        durationSeconds: video.durationSeconds,
-                        isTranscribed: video.isReady,
-                        hasEdit: editedVideoIds.has(video.id),
-                    })),
-            };
-        });
+/**
+ * Each queued batch's adjustments: the latest notes of the person's batches of its format up to
+ * it, oldest first, the same notes listFormatNotes reads for one batch.
+ */
+async function listQueuedAdjustments(
+    userId: string,
+    sessionIds: Array<string>,
+): Promise<Map<string, Array<string>>> {
+    const queued = alias(editSessions, "queued_session");
+    const formatNote = db
+        .select({
+            id: editSessionNotes.id,
+            body: editSessionNotes.body,
+            createdAt: editSessionNotes.createdAt,
+        })
+        .from(editSessionNotes)
+        .innerJoin(editSessions, eq(editSessions.id, editSessionNotes.sessionId))
+        .where(
+            and(
+                eq(editSessions.userId, queued.userId),
+                eq(editSessions.format, queued.format),
+                lte(editSessions.number, queued.number),
+            ),
+        )
+        .orderBy(desc(editSessionNotes.createdAt), desc(editSessionNotes.id))
+        .limit(MAX_SESSION_NOTES)
+        .as("format_note");
+    const rows = await db
+        .select({ sessionId: queued.id, body: formatNote.body })
+        .from(queued)
+        .innerJoinLateral(formatNote, sql`true`)
+        .where(and(eq(queued.userId, userId), inArray(queued.id, sessionIds)))
+        .orderBy(asc(formatNote.createdAt), asc(formatNote.id));
+
+    return groupBodiesBySession(rows);
+}
+
+function groupBodiesBySession(
+    rows: Array<{ sessionId: string; body: string }>,
+): Map<string, Array<string>> {
+    const bodiesBySession = new Map<string, Array<string>>();
+
+    for (const row of rows) {
+        const bodies = bodiesBySession.get(row.sessionId) ?? [];
+        bodies.push(row.body);
+        bodiesBySession.set(row.sessionId, bodies);
+    }
+
+    return bodiesBySession;
+}
+
+/** The ready assets of each format the queued batches use, read once per format. */
+async function listQueuedAssetsByFormat(
+    userId: string,
+    rows: Array<SessionRow>,
+): Promise<Map<EditFormat, Array<QueuedEditAsset>>> {
+    const formats = [...new Set(rows.map((row) => row.format))];
+    const entries = await Promise.all(
+        formats.map(
+            async (format) => [format, await listQueuedFormatAssets(userId, format)] as const,
+        ),
+    );
+
+    return new Map(entries);
 }
 
 /** Marks only batches actually returned by the authenticated Claude tool. */
