@@ -126,7 +126,14 @@ export default defineConfig({
             },
         ],
     },
-    server: { port: 3210, strictPort: true },
+    server: {
+        port: 3210,
+        strictPort: true,
+        // Vite sends every server error to every open page as an overlay. In the end-to-end run, a
+        // request one test drops (socket hang up) put the overlay on another test's page, and axe
+        // failed that test for the overlay's markup.
+        hmr: { overlay: process.env.HIDE_DEV_ERROR_OVERLAY !== "true" },
+    },
     plugins: [
         ...appServerPlugins(),
         viteReact(),
