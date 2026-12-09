@@ -23,27 +23,13 @@ import type { StudioClipPick } from "#/modules/studio/model/pick-studio-clip";
 import type { ClipView } from "#/modules/clips/model/clip-view";
 import { Button } from "#/shared/ui/button";
 import { EmptyState } from "#/shared/ui/empty-state";
-import { Skeleton } from "#/shared/ui/skeleton";
+import { StudioLoading } from "#/modules/studio/ui/components/studio-loading";
 import { STAGE_CREW } from "#/modules/videos/model/stage-crew";
 import { Mascot } from "#/shared/ui/mascot";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 
 const LOAD_FALLBACK_MESSAGE = "Confira sua conexão e tente de novo.";
-
-function StudioLoading(): ReactNode {
-    return (
-        <div
-            role="status"
-            aria-busy="true"
-            className="grid grid-cols-[minmax(0,1fr)] gap-px @4xl/studio:h-full @4xl/studio:grid-cols-[400px_minmax(0,1fr)]"
-        >
-            <span className="sr-only">Carregando o Studio</span>
-            <Skeleton className="order-last h-80 rounded-none @4xl/studio:order-none @4xl/studio:h-full" />
-            <Skeleton className="h-[min(46dvh,520px)] rounded-none @4xl/studio:h-full" />
-        </div>
-    );
-}
 
 function NotReady({ details, onShowClips }: Pick<StudioTabProps, "details" | "onShowClips">) {
     return (
@@ -191,11 +177,7 @@ function StudioTabContent({ details, clipId, onSelectClip, onShowClips }: Studio
     }
 
     if (studio === undefined || words === undefined || pendingLeaveSaves > 0) {
-        return (
-            <StudioFrame videoId={video.id} clipId={selectedClip.id} isFilling={true}>
-                <StudioLoading />
-            </StudioFrame>
-        );
+        return <StudioLoading videoId={video.id} clipId={selectedClip.id} />;
     }
 
     return (
