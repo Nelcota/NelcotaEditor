@@ -1,6 +1,7 @@
 import ArrowRightIcon from "~icons/lucide/arrow-right";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import {
@@ -19,7 +20,6 @@ import {
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
 import { Button } from "#/shared/ui/button";
 import { ClaudeLogo } from "#/shared/ui/claude-logo";
-import { cn } from "#/shared/ui/cn";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
@@ -33,6 +33,16 @@ const FORM_SCHEMA = z.object({ adjustment: sessionAdjustmentSchema });
 const FIELD_NAMES = ["adjustment"] as const;
 const FALLBACK_ERROR_MESSAGE = "Não foi possível preparar o pedido. Tente de novo.";
 const UPLOADS_RUNNING_MESSAGE = "Aguarde o envio dos vídeos.";
+// While the request cannot start, the dropzone holds the one primary action.
+const SUBMIT_VARIANTS = { ready: "default", waiting: "outline" } as const;
+
+function toReadiness(canStart: boolean): keyof typeof SUBMIT_VARIANTS {
+    if (canStart === true) {
+        return "ready";
+    }
+
+    return "waiting";
+}
 
 function describeReadiness(videoCount: number, uploadsRunning: number): string {
     if (uploadsRunning > 0) {
@@ -67,6 +77,7 @@ export function SessionRequestForm({
         uploadsRunning === 0 &&
         isUploadingAsset === false &&
         hasPendingAssets === false;
+    const startHintRef = useRef<HTMLParagraphElement>(null);
     const hasRoomForAdjustment = session.notes.length < MAX_SESSION_NOTES;
     const start = useMutation({
         mutationFn: async (adjustment: string) =>
@@ -98,7 +109,12 @@ export function SessionRequestForm({
             onSubmit={(event) => {
                 event.preventDefault();
 
-                if (canStart && start.isPending === false && save.isPending === false) {
+                if (canStart === false) {
+                    startHintRef.current?.focus();
+                    return;
+                }
+
+                if (start.isPending === false && save.isPending === false) {
                     track(form.handleSubmit());
                 }
             }}
@@ -158,13 +174,10 @@ export function SessionRequestForm({
                 <Button
                     type="submit"
                     size="lg"
-                    className={cn(
-                        "h-auto min-h-11 py-2 text-center leading-snug whitespace-normal",
-                        canStart === false &&
-                            "disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100",
-                    )}
+                    variant={SUBMIT_VARIANTS[toReadiness(canStart)]}
+                    className="h-auto min-h-11 py-2 text-center leading-snug whitespace-normal"
                     aria-describedby="session-start-hint"
-                    disabled={canStart === false || save.isPending}
+                    disabled={save.isPending}
                     isLoading={start.isPending}
                     loadingLabel="Preparando pedido…"
                 >
@@ -172,9 +185,11 @@ export function SessionRequestForm({
                     <ArrowRightIcon aria-hidden="true" />
                 </Button>
                 <p
+                    ref={startHintRef}
                     id="session-start-hint"
                     role="status"
-                    className="text-xs text-pretty text-muted-foreground"
+                    tabIndex={-1}
+                    className="rounded-sm text-xs text-pretty text-muted-foreground outline-none focus-visible:ring-4 focus-visible:ring-ring"
                 >
                     {(isUploadingAsset || hasPendingAssets) && "Aguarde os arquivos de contexto."}
                     {isUploadingAsset === false &&
