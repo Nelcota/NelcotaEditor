@@ -1,5 +1,6 @@
 import type { VideoProgress } from "#/modules/videos/server/video-progress-functions";
-import type { VideoSummary } from "#/modules/videos/model/video-views";
+import type { VideoDetails, VideoSummary } from "#/modules/videos/model/video-views";
+import { isVideoFinished } from "#/modules/video-records/model/video-status";
 
 function withProgress(video: VideoSummary, progress: VideoProgress | undefined): VideoSummary {
     if (progress === undefined) {
@@ -59,4 +60,41 @@ export function mergeVideoProgress(
     }
 
     return writeVideoProgress(list, progress);
+}
+
+/** The open video's page with the polled numbers written in; the same object when nothing moved. */
+export function writeDetailsProgress(
+    details: VideoDetails | undefined,
+    progress: VideoProgress,
+): VideoDetails | undefined {
+    if (details === undefined) {
+        return undefined;
+    }
+
+    const [video] = writeVideoProgress([details.video], [progress]);
+
+    if (video === undefined || video === details.video) {
+        return details;
+    }
+
+    return { ...details, video };
+}
+
+/** A clip finished rendering: a watched video has more ready clips than the list knew. */
+export function hasNewReadyClips(
+    list: Array<VideoSummary>,
+    progress: Array<VideoProgress>,
+): boolean {
+    const listById = new Map(list.map((video) => [video.id, video]));
+
+    return progress.some((entry) => {
+        const video = listById.get(entry.id);
+
+        return video !== undefined && entry.readyClipCount !== video.readyClipCount;
+    });
+}
+
+/** The watched videos the poll saw finish (done, failed or cancelled). */
+export function findFinishedVideoIds(progress: Array<VideoProgress>): Array<string> {
+    return progress.filter((entry) => isVideoFinished(entry.status)).map((entry) => entry.id);
 }

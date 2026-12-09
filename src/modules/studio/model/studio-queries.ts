@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { getStudioWords } from "#/modules/studio/server/clip-studio-functions";
 import { getClipStudioSnapshot } from "#/modules/studio/server/clip-studio-snapshot-functions";
-import { VIDEOS_QUERY_KEY } from "#/modules/videos/model/video-queries";
+import { STUDIO_WORDS_KEY_SEGMENT, VIDEOS_QUERY_KEY } from "#/modules/videos/model/video-queries";
 
 export function clipStudioQueryKey(videoId: string, clipId: string): Array<string> {
     return [...VIDEOS_QUERY_KEY, videoId, "studio", clipId];
@@ -18,7 +18,7 @@ export function clipDraftLeaveSaveKey(videoId: string, clipId: string): Array<st
  */
 export function studioWordsQueryOptions(videoId: string) {
     return queryOptions({
-        queryKey: [...VIDEOS_QUERY_KEY, videoId, "studio", "words"],
+        queryKey: [...VIDEOS_QUERY_KEY, videoId, "studio", STUDIO_WORDS_KEY_SEGMENT],
         queryFn: () => getStudioWords({ data: { videoId } }),
         staleTime: Number.POSITIVE_INFINITY,
         refetchOnWindowFocus: false,

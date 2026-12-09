@@ -1,16 +1,13 @@
 import ClapperboardIcon from "~icons/lucide/clapperboard";
 import RotateCwIcon from "~icons/lucide/rotate-cw";
 import SearchXIcon from "~icons/lucide/search-x";
-import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import captionFontsCss from "#/modules/studio/ui/screens/studio-tab.css?url";
-import { isVideoFinished } from "#/modules/video-records/model/video-status";
 import type { StudioTabProps } from "#/modules/videos/model/studio-tab-props";
 import { rankClips } from "#/modules/videos/model/clip-ranking";
 import {
     clipDraftLeaveSaveKey,
-    clipStudioQueryKey,
     clipStudioQueryOptions,
     studioWordsQueryOptions,
 } from "#/modules/studio/model/studio-queries";
@@ -90,7 +87,6 @@ function StudioTabContent({ details, clipId, onSelectClip, onShowClips }: Studio
     const rankedClips = rankClips(details.clips);
     const pick = pickStudioClip(rankedClips, clipId);
     const selectedClip = toSelectedClip(pick);
-    const queryClient = useQueryClient();
     const selectedClipId = selectedClip?.id ?? null;
     const studioQuery = useQuery({
         ...clipStudioQueryOptions(video.id, selectedClipId ?? ""),
@@ -106,7 +102,6 @@ function StudioTabContent({ details, clipId, onSelectClip, onShowClips }: Studio
     const pendingLeaveSaves = useIsMutating({
         mutationKey: clipDraftLeaveSaveKey(video.id, selectedClipId ?? ""),
     });
-    const isFinished = isVideoFinished(video.status);
     const snapshot = studioQuery.data;
     const words = wordsQuery.data;
     // The compiler keeps this value while the query data stays the same, so the applied draft
@@ -116,19 +111,6 @@ function StudioTabContent({ details, clipId, onSelectClip, onShowClips }: Studio
     if (snapshot !== undefined && words !== undefined) {
         studio = toClipStudioState(snapshot, words);
     }
-
-    // When Brasa finishes, the clip's applied version and file are new.
-    useEffect(() => {
-        if (isFinished === false || selectedClipId === null) {
-            return;
-        }
-
-        track(
-            queryClient.invalidateQueries({
-                queryKey: clipStudioQueryKey(video.id, selectedClipId),
-            }),
-        );
-    }, [isFinished, queryClient, track, video.id, selectedClipId]);
 
     if (pick.kind === "missing") {
         return (

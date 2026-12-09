@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+    findFinishedVideoIds,
+    hasNewReadyClips,
     mergeVideoProgress,
+    writeDetailsProgress,
     writeVideoProgress,
 } from "#/modules/videos/model/merge-video-progress";
 import type { VideoSummary } from "#/modules/videos/model/video-views";
@@ -76,5 +79,45 @@ describe("writeVideoProgress", () => {
         );
 
         expect(written.map((video) => video.progressPercent)).toEqual([90, 80]);
+    });
+});
+
+describe("writeDetailsProgress", () => {
+    it("moves the open video's percent without touching its clips", () => {
+        const details = { video: RENDERING_VIDEO, clips: [] };
+
+        const written = writeDetailsProgress(details, toProgress({ progressPercent: 95 }));
+
+        expect(written?.video.progressPercent).toBe(95);
+        expect(written?.clips).toBe(details.clips);
+    });
+
+    it("keeps the same page when nothing moved", () => {
+        const details = { video: RENDERING_VIDEO, clips: [] };
+
+        expect(writeDetailsProgress(details, toProgress({}))).toBe(details);
+    });
+});
+
+describe("hasNewReadyClips", () => {
+    it("notices a clip that finished rendering", () => {
+        expect(hasNewReadyClips([RENDERING_VIDEO], [toProgress({ readyClipCount: 2 })])).toBe(true);
+    });
+
+    it("ignores a poll where only the percent moved", () => {
+        expect(hasNewReadyClips([RENDERING_VIDEO], [toProgress({ progressPercent: 90 })])).toBe(
+            false,
+        );
+    });
+});
+
+describe("findFinishedVideoIds", () => {
+    it("lists only the videos that reached a final status", () => {
+        const finished = findFinishedVideoIds([
+            toProgress({ status: "done" }),
+            { ...toProgress({}), id: "video-2" },
+        ]);
+
+        expect(finished).toEqual([RENDERING_VIDEO.id]);
     });
 });
