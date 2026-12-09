@@ -697,3 +697,13 @@
 @utility dot-texture {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5'%3E%3Ccircle cx='1' cy='1' r='0.8' fill='%23888888' fill-opacity='0.45'/%3E%3C/svg%3E");
 }
+
+/*
+ * Rows of a long list that the browser lays out and paints only near the viewport; they stay in the
+ * DOM, so keyboard focus, find in page and screen readers reach every one. The size is a guess
+ * until a row has been shown once ("auto" then remembers it).
+ */
+@utility list-row-lazy {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 2.5rem;
+}
