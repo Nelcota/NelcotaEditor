@@ -30,7 +30,7 @@ function PreviewCard({ thumbnailUrl, title, detail, onClear, clearButtonRef }: P
                 src={thumbnailUrl}
                 alt=""
                 referrerPolicy="no-referrer"
-                className="aspect-video w-full rounded-[5px] bg-muted object-cover outline-1 -outline-offset-1 outline-solid outline-white/10"
+                className="aspect-video w-full rounded-sm bg-muted object-cover outline-1 -outline-offset-1 outline-solid outline-white/10"
             />
             <div className="grid min-w-0 gap-1">
                 {title}

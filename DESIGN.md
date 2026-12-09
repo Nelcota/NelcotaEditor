@@ -147,10 +147,13 @@ word at a time with occasional bold emphasis.
 | `success` (green) / `warning` (amber) | Finished videos, storage bars / warnings               |
 | `destructive` (red)                   | Failures and delete                                    |
 
-- Font: Inter (400 to 700). Big numbers and the greeting bold with tight tracking. No gradients
-  (flat fills and the dot texture only).
+- Font: Inter (400 to 700). Big numbers and the greeting bold with tight tracking (`tracking-title`,
+  -0.02em; the wordmark uses `tracking-logo`). No gradients (flat fills and the dot texture only).
+- Buttons are `font-medium`; the primary variant is `font-semibold` so the one primary stands out.
+  Never set a weight or a height on a `Button` through `className`: pick a size (`lg` is 44px).
 - Radius: controls 10px (`rounded-xl`), panels and covers 12px (`rounded-md`, `rounded-2xl`), small
-  chips 8px (`rounded-lg`). Buttons are never pills; round is kept for avatars, dots and the big play button.
+  chips and status badges 8px (`rounded-lg`). Selects are controls (`rounded-xl`). Buttons and badges
+  are never pills; round is kept for avatars, dots and the big play button.
 - Scrollbar: a 4px strip.
 - The caption highlight in rendered clips stays yellow (#FFE500): it is part of the clip, not the UI,
   and yellow reads best over any video frame.
@@ -166,7 +169,7 @@ Raised one step on 2026-11-19: small grey text on the dark canvas was hard to re
 | Body, buttons, fields, lists (`text-sm`)            | 15px                  |
 | Inputs (`text-base`)                                | 16px                  |
 | Section titles (`text-lg`)                          | 18px                  |
-| Page title                                          | 28px (`text-title`)   |
+| Page title (`ScreenTitle`, under its eyebrow)       | 28px, 36px from `sm`  |
 | Icons in buttons, fields, selects, menus            | 20px                  |
 | Phone tab bar icons                                 | 24px (tabs 64px tall) |
 | Small icons beside text                             | 16px                  |
@@ -254,7 +257,7 @@ Each drawing has one meaning only:
 
 - Clickable elements show the pointer cursor (global rule in `src/styles.css`).
 - Disabled: `cursor-not-allowed`; loading: `cursor-progress` (`aria-busy`).
-- Hover, press (`motion-safe:active:scale-[0.99]`) and focus (`focus-visible:ring-4`) on every
+- Hover, press (`motion-safe:active:scale-99`) and focus (`focus-visible:ring-4`) on every
   interactive element.
 
 ## Layout and spacing
@@ -416,3 +419,4 @@ Boards: `design/console/index.html`, `design/painel/4.0-painel.html`, `design/st
 | 2026-12-07 | Aulas shows one recording step at a time with progress, Voltar and Próximo passo, and the formats as pills above the lesson; Usar formato waits for the last step | The owner picked "Passo a passo" from three directions (step by step, single page, recording mode) |
 | 2026-12-07 | Entrar and Criar conta become one centered card under a row of format covers, titled "Entrar no Editor Oculto" and "Criar conta no Editor Oculto"; the other entry screens share the card | The owner picked "Fileira de formatos" from five centered directions: the product shows on the way in without moving the form off center |
 | 2026-12-07 | Meus cortes becomes Destaques: Maiores notas shows the three best-scored clips that match the search (from all clips, not only the loaded page) large with their reason and actions; the rest follow newest first as one line each, grouped by calendar week in São Paulo time, with Assistir opening the player in place. The order and grid or table choices leave the page | The owner picked "Destaques" from three directions (by video, player, highlights) |
+| 2026-12-09 | Design system audit of every screen: page titles share `ScreenTitle` (eyebrow and h1, 36px from `sm` as the screens already were); the primary button carries `font-semibold` and screens stop overriding button weights and heights (auth fields and buttons back to 44px); `tracking-title` and `tracking-logo` replace arbitrary tracking; selects are `rounded-xl` and status badges `rounded-lg`; page sections 32px apart and cards 16px on phones everywhere | Measured against this file, screens had drifted: 24 buttons overrode the weight, sign-in used 48px controls, titles and tracking were copied by hand in eight places |

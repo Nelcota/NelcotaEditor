@@ -9,7 +9,7 @@ import { SectionIcon } from "#/modules/shell/ui/components/section-icon";
 import { cn } from "#/shared/ui/cn";
 
 const TAB_CLASS =
-    "relative grid h-16 min-w-0 content-center justify-items-center gap-1 text-xs font-medium text-muted-foreground outline-none transition-[color,background-color,scale] hover:bg-foreground/5 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring motion-safe:active:scale-[0.99] [&>svg]:size-6";
+    "relative grid h-16 min-w-0 content-center justify-items-center gap-1 text-xs font-medium text-muted-foreground outline-none transition-[color,background-color,scale] hover:bg-foreground/5 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring motion-safe:active:scale-99 [&>svg]:size-6";
 
 const ACTIVE_TAB_CLASS =
     "text-primary-ink before:absolute before:inset-x-0 before:top-0 before:mx-auto before:w-6 before:border-t-2 before:border-current";

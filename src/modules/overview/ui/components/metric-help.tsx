@@ -1,16 +1,21 @@
 import InfoIcon from "~icons/lucide/info";
 import { Popover } from "radix-ui";
 import type { ReactNode } from "react";
+import { Button } from "#/shared/ui/button";
 
 /** A popover, not a tooltip: tooltips never open on touch, and phones need the help too. */
 export function MetricHelp({ label, help }: { label: string; help: string }): ReactNode {
     return (
         <Popover.Root>
-            <Popover.Trigger
-                aria-label={`Sobre ${label}`}
-                className="grid size-6 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-[0.99]"
-            >
-                <InfoIcon aria-hidden="true" className="size-4" />
+            <Popover.Trigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Sobre ${label}`}
+                    className="text-muted-foreground"
+                >
+                    <InfoIcon aria-hidden="true" className="size-4" />
+                </Button>
             </Popover.Trigger>
             <Popover.Portal>
                 <Popover.Content

@@ -26,7 +26,7 @@ export function ClipSwitcher({
     const nextClip = rankedClips[selectedIndex + 1];
 
     return (
-        <div className="me-1 hidden h-8 shrink-0 items-center rounded-full bg-white/12 text-xs font-semibold text-white tabular-nums @2xl:flex">
+        <div className="me-1 hidden h-8 shrink-0 items-center rounded-xl bg-white/12 text-xs font-semibold text-white tabular-nums @2xl:flex">
             <ControlButton
                 label="Corte anterior"
                 icon={SkipBackIcon}
@@ -37,7 +37,6 @@ export function ClipSwitcher({
                         onSelectClip(previousClip);
                     }
                 }}
-                className="rounded-full"
             />
             <span className="px-1 whitespace-nowrap">
                 Corte {selectedIndex + 1} de {rankedClips.length}
@@ -52,7 +51,6 @@ export function ClipSwitcher({
                         onSelectClip(nextClip);
                     }
                 }}
-                className="rounded-full"
             />
         </div>
     );

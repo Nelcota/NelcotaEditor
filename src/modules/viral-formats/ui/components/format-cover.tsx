@@ -59,7 +59,7 @@ export function FormatCover({ format, className, loading = "eager" }: FormatCove
         <div
             aria-hidden="true"
             className={cn(
-                "aspect-format-cover w-full overflow-hidden rounded-xl bg-stage",
+                "aspect-format-cover w-full overflow-hidden rounded-md bg-stage",
                 className,
             )}
         >

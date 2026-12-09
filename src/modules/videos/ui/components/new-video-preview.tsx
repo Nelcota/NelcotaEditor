@@ -77,10 +77,10 @@ export function NewVideoPreview({ source, title }: NewVideoPreviewProps): ReactN
 
     return (
         <figure aria-label="Prévia" className="m-0 grid content-start">
-            <div className="grid gap-3 rounded-3xl border bg-background/40 p-3">
+            <div className="grid gap-3 rounded-2xl border bg-background/40 p-3">
                 <div className="relative">
                     <PreviewFrame source={source} />
-                    <span className="absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-black/70 py-0.5 pr-2.5 pl-1 text-xs font-semibold text-white">
+                    <span className="absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-lg bg-black/60 py-0.5 pr-2.5 pl-1 text-xs font-semibold text-white">
                         <StageCrewMascot status="queued" className="size-5" />
                         Entra na fila
                     </span>

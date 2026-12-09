@@ -5,14 +5,14 @@ import { Slot } from "radix-ui";
 import { Spinner } from "#/shared/ui/spinner";
 
 const buttonVariants = cva(
-    "group inline-flex shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale,opacity,filter] outline-none motion-safe:not-disabled:not-aria-disabled:active:scale-[0.99] aria-busy:cursor-progress focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-busy:disabled:opacity-100 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+    "group inline-flex shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale,opacity,filter] outline-none motion-safe:not-disabled:not-aria-disabled:active:scale-99 aria-busy:cursor-progress focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-busy:disabled:opacity-100 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
     {
         variants: {
             variant: {
                 // Ink fill; hover mixes toward the page so it shows in both themes. The offset gap keeps
                 // the ring from reading as a bigger button.
                 default:
-                    "bg-primary-solid text-primary-foreground not-disabled:hover:bg-primary-solid-hover focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                    "bg-primary-solid font-semibold text-primary-foreground not-disabled:hover:bg-primary-solid-hover focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 destructive:
                     "bg-destructive font-medium text-destructive-foreground not-disabled:hover:bg-destructive/90",
                 outline:

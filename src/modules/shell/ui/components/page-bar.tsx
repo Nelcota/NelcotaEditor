@@ -19,7 +19,7 @@ function CrumbItem({ crumb, isLast }: { crumb: Crumb; isLast: boolean }): ReactN
     return (
         <Link
             to={to}
-            className="shrink-0 rounded-md text-muted-foreground outline-none transition-[color,scale] hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99]"
+            className="shrink-0 rounded-md text-muted-foreground outline-none transition-[color,scale] hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
         >
             {crumb.label}
         </Link>

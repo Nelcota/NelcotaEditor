@@ -133,7 +133,7 @@ export function AppLayout({
                 )}
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:my-2 md:rounded-frame md:border">
                     <PageBar>
-                        <ThemeToggle className="size-9 rounded-xl" />
+                        <ThemeToggle />
                         {isVideoPage === true && <InspectorToggle className="max-lg:hidden" />}
                     </PageBar>
                     {/* Hidden while every banner is absent or an empty status region. */}

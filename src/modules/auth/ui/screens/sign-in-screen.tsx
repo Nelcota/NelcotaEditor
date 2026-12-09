@@ -141,7 +141,6 @@ export function SignInScreen({
                             spellCheck={false}
                             autoCapitalize="none"
                             enterKeyHint="next"
-                            className="h-12"
                             value={field.state.value}
                             onBlur={field.handleBlur}
                             onValueChange={field.handleChange}
@@ -160,7 +159,6 @@ export function SignInScreen({
                                 autoComplete="current-password"
                                 required
                                 enterKeyHint="go"
-                                className="h-12"
                                 value={field.state.value}
                                 onBlur={field.handleBlur}
                                 onValueChange={field.handleChange}
@@ -182,12 +180,11 @@ export function SignInScreen({
                         <Button
                             type="submit"
                             size="lg"
-                            className="h-12 font-semibold"
                             isLoading={isSubmitting}
                             loadingLabel="Entrando…"
                         >
                             Entrar
-                            <ArrowRightIcon aria-hidden="true" className="size-4" />
+                            <ArrowRightIcon aria-hidden="true" />
                         </Button>
                     )}
                 </form.Subscribe>

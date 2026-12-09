@@ -62,7 +62,7 @@ function SaveState({ editor }: { editor: StudioEditor }): ReactNode {
                 <button
                     type="button"
                     onClick={() => track(editor.autosave.flush())}
-                    className="rounded font-medium underline underline-offset-2 outline-none transition-colors hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99]"
+                    className="rounded font-medium underline underline-offset-2 outline-none transition-colors hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
                 >
                     Tentar de novo
                 </button>

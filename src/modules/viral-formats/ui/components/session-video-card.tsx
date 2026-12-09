@@ -9,6 +9,8 @@ import { RetrySessionEditButton } from "#/modules/viral-formats/ui/components/re
 import { SessionDeleteVideoButton } from "#/modules/viral-formats/ui/components/session-delete-video-button";
 import type { SessionVideoDeletion } from "#/modules/viral-formats/ui/components/session-delete-video-button";
 import type { VideoStatus } from "#/modules/video-records/model/video-status";
+import { textLinkClass } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import { formatBytes } from "#/shared/ui/format";
 import { DownloadLink } from "#/shared/ui/download-link";
 import { Spinner } from "#/shared/ui/spinner";
@@ -78,7 +80,7 @@ function EditState({
                 href={fileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-sm text-meta font-semibold text-primary-ink underline underline-offset-4 outline-none focus-visible:ring-4 focus-visible:ring-ring"
+                className={cn(textLinkClass, "text-meta")}
             >
                 Assistir a edição
             </a>
@@ -97,7 +99,7 @@ export function SessionVideoCard({ video, edit, deletion }: SessionVideoCardProp
 
     return (
         <li className="relative grid min-w-0 content-start gap-2">
-            <div className="grid aspect-clip-card place-items-center overflow-hidden rounded-xl bg-secondary">
+            <div className="grid aspect-clip-card place-items-center overflow-hidden rounded-md bg-secondary">
                 {video.thumbnailUrl !== null && (
                     <img
                         src={video.thumbnailUrl}

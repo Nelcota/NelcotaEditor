@@ -17,12 +17,14 @@ import {
     markMyTicketRead,
     replyToMyTicket,
 } from "#/modules/support/server/support-functions";
+import { BACK_LINK_CLASS } from "#/modules/support/ui/components/back-link-class";
 import { TicketReplyCard } from "#/modules/support/ui/components/ticket-reply-card";
 import { TicketStatusPill } from "#/modules/support/ui/components/ticket-status-pill";
 import { TicketTimeline } from "#/modules/support/ui/components/ticket-timeline";
 import { TicketTopicIcon } from "#/modules/support/ui/components/ticket-topic-icon";
 import { AsyncButton } from "#/shared/ui/async-button";
 import { Button } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import { EmptyState } from "#/shared/ui/empty-state";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { formatDateTime } from "#/shared/ui/format";
@@ -59,7 +61,7 @@ function ResolveButton({ ticketId }: { ticketId: string }): ReactNode {
 
 function TicketMeta({ ticket }: { ticket: CustomerTicketDetails }): ReactNode {
     return (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-meta text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-meta text-muted-foreground">
             <span className="grid size-8 place-items-center rounded-lg bg-secondary text-foreground [&>svg]:size-4">
                 <TicketTopicIcon topic={ticket.topic} />
             </span>
@@ -74,16 +76,13 @@ function TicketMeta({ ticket }: { ticket: CustomerTicketDetails }): ReactNode {
 function TicketHeader({ ticket }: { ticket: CustomerTicketDetails }): ReactNode {
     return (
         <header className="grid gap-3">
-            <Link
-                to="/support"
-                className="inline-flex items-center gap-1 justify-self-start rounded-md text-meta text-muted-foreground outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring @3xl/support:hidden [&>svg]:size-4"
-            >
-                <ChevronLeftIcon aria-hidden="true" />
+            <Link to="/support" className={cn(BACK_LINK_CLASS, "@3xl/support:hidden")}>
+                <ChevronLeftIcon aria-hidden="true" className="size-4 rtl:-scale-x-100" />
                 Suas conversas
             </Link>
             <TicketMeta ticket={ticket} />
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-2xl font-extrabold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]">
+                <h2 className="text-lg font-semibold text-balance [overflow-wrap:anywhere]">
                     {ticket.subject}
                 </h2>
                 <div className="flex flex-wrap items-center gap-2">

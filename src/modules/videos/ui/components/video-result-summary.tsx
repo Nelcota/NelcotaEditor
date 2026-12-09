@@ -13,7 +13,7 @@ import { formatClock } from "#/shared/ui/format";
 import { pluralize } from "#/shared/ui/pluralize";
 
 const TAG_CLASS =
-    "inline-flex h-7 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-semibold text-primary-ink [&>svg]:size-3.5";
+    "inline-flex h-7 items-center gap-1.5 rounded-lg bg-primary/15 px-2.5 text-xs font-semibold text-primary-ink [&>svg]:size-3.5";
 
 /** The video as the reference's message bubble: its frame, its title and where it came from. */
 function VideoBubble({ video }: { video: VideoSummary }): ReactNode {

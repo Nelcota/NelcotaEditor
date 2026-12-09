@@ -41,10 +41,10 @@ export function ClipMarks({ clips, selectedClipId, durationSeconds }: ClipMarksP
             key={clip.id}
             aria-hidden="true"
             className={cn(
-                "pointer-events-none absolute -inset-y-0.5 rounded-[3px]",
+                "pointer-events-none absolute -inset-y-0.5 rounded-xs",
                 clip.status === "failed" && "bg-destructive/70",
                 clip.status !== "failed" && "bg-primary/60",
-                clip.id === selectedClipId && "z-[1] bg-primary ring-2 ring-white",
+                clip.id === selectedClipId && "z-1 bg-primary ring-2 ring-white",
             )}
             style={toMarkBox(clip, durationSeconds)}
         />

@@ -148,7 +148,7 @@ function PresetCard(props: PresetCardProps): ReactNode {
             aria-pressed={isSelected}
             disabled={props.isLocked}
             onClick={props.onPick}
-            className="group grid gap-1.5 rounded-xl text-start outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 motion-safe:enabled:active:scale-[0.99]"
+            className="group grid gap-1.5 rounded-xl text-start outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 motion-safe:enabled:active:scale-99"
         >
             <span
                 aria-hidden="true"
@@ -230,7 +230,7 @@ function FineTuning({ editor, isLocked }: Omit<StudioStylePanelProps, "thumbnail
                     options={COLOR_OPTIONS}
                     disabled={isLocked || draft.captionStyle !== "karaoke"}
                     onValueChange={(captionColor) => editor.updateSettings({ captionColor })}
-                    className="[&>button]:h-9 [&>button]:px-0"
+                    className="[&>button]:px-0"
                 />
                 {draft.captionStyle !== "karaoke" && (
                     <p className="text-xs text-muted-foreground @sm/fine:col-start-2">

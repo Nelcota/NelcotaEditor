@@ -63,8 +63,9 @@ export function SessionFormatAssets(props: SessionFormatAssetsProps): ReactNode 
                     htmlFor="format-asset"
                     className={buttonVariants({
                         variant: "outline",
+                        size: "lg",
                         className:
-                            "min-h-11 group-has-[input:enabled:hover]:bg-accent group-has-[input:disabled]:text-muted-foreground",
+                            "group-has-[input:enabled:hover]:bg-accent group-has-[input:disabled]:text-muted-foreground",
                     })}
                 >
                     <PaperclipIcon aria-hidden="true" />

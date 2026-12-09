@@ -14,7 +14,7 @@ export function EmptyState({ art, title, description, action, children }: EmptyS
     return (
         <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-card-border bg-muted px-6 py-14 text-center">
             {art}
-            <p className="text-lg font-medium tracking-tight text-balance [overflow-wrap:anywhere]">
+            <p className="text-lg font-medium tracking-title text-balance [overflow-wrap:anywhere]">
                 {title}
             </p>
             <p className="max-w-sm text-sm text-muted-foreground [overflow-wrap:anywhere]">

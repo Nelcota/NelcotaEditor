@@ -59,7 +59,7 @@ export function TicketReplyCard({ hint, onSend }: TicketReplyCardProps): ReactNo
     return (
         <form
             noValidate
-            className="grid gap-3 rounded-2xl border border-card-border bg-card p-4 transition-[border-color,box-shadow] focus-within:border-primary/60 focus-within:ring-4 focus-within:ring-ring/30"
+            className="grid gap-3 rounded-2xl border border-card-border bg-card p-4 sm:p-5 transition-[border-color,box-shadow] focus-within:border-primary/60 focus-within:ring-4 focus-within:ring-ring/30"
             onSubmit={(event) => {
                 event.preventDefault();
                 track(form.handleSubmit());
@@ -71,7 +71,7 @@ export function TicketReplyCard({ hint, onSend }: TicketReplyCardProps): ReactNo
                     const hasErrors = errors.length > 0;
 
                     return (
-                        <div className="grid gap-1.5">
+                        <div className="grid gap-2">
                             <label htmlFor="reply" className="text-sm text-muted-foreground">
                                 Responder
                             </label>
@@ -100,12 +100,7 @@ export function TicketReplyCard({ hint, onSend }: TicketReplyCardProps): ReactNo
                 </p>
                 <form.Subscribe selector={(state) => state.isSubmitting}>
                     {(isSubmitting) => (
-                        <Button
-                            type="submit"
-                            className="font-bold"
-                            disabled={isSubmitting}
-                            aria-busy={isSubmitting}
-                        >
+                        <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
                             Enviar resposta
                         </Button>
                     )}

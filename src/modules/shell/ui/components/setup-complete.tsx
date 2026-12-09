@@ -8,7 +8,7 @@ export function SetupComplete(): ReactNode {
     return (
         <section
             aria-labelledby="setup-complete-heading"
-            className="grid justify-items-start gap-5 rounded-2xl border border-card-border bg-card p-6 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-98 motion-safe:duration-200 motion-safe:ease-out sm:p-8"
+            className="grid justify-items-start gap-5 rounded-2xl border border-card-border bg-card p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-98 motion-safe:duration-200 motion-safe:ease-out sm:p-6"
         >
             <Mascot index={BRAND_MASCOT_INDEX} className="size-16" />
             <div className="grid gap-2">

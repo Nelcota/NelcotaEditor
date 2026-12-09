@@ -35,7 +35,7 @@ export function AccountMenuButton({
                     aria-label={`${user.name}, menu da conta`}
                     data-section-active={isCurrent}
                     className={cn(
-                        "flex w-full items-center gap-2 rounded-xl text-start outline-none transition-[background-color,scale] hover:bg-foreground/5 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99] data-[state=open]:bg-foreground/5 data-[section-active=true]:bg-primary/12 data-[section-active=true]:text-primary-ink",
+                        "flex w-full items-center gap-2 rounded-xl text-start outline-none transition-[background-color,scale] hover:bg-foreground/5 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99 data-[state=open]:bg-foreground/5 data-[section-active=true]:bg-primary/12 data-[section-active=true]:text-primary-ink",
                         compact === false && "h-12 ps-2 pe-3",
                         compact === true && "size-11 justify-center",
                     )}
@@ -43,16 +43,16 @@ export function AccountMenuButton({
                     <UserAvatar
                         name={user.name}
                         avatar={toAvatar(user.image)}
-                        className="size-[1.875rem]"
+                        className="size-7.5"
                     />
                     {compact === false && (
                         <>
-                            <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">
+                            <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                                 {user.name}
                             </span>
                             <MenuIcon
                                 aria-hidden="true"
-                                className="size-[1.375rem] text-muted-foreground"
+                                className="size-5.5 text-muted-foreground"
                             />
                         </>
                     )}

@@ -27,7 +27,7 @@ export function VideoFilePicker({ disabled, problem, onFileChosen }: VideoFilePi
                 className={cn(
                     "inline-flex cursor-pointer items-center gap-2 rounded-md text-sm font-medium outline-none transition-[color,background-color,border-color,box-shadow,scale] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-ring",
                     disabled === true && "cursor-not-allowed opacity-50",
-                    disabled === false && "hover:text-primary-ink motion-safe:active:scale-[0.99]",
+                    disabled === false && "hover:text-primary-ink motion-safe:active:scale-99",
                 )}
             >
                 <UploadIcon className="size-5" aria-hidden="true" />

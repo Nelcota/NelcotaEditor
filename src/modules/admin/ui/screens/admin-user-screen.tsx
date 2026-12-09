@@ -12,8 +12,16 @@ import { AdminUserSessions } from "#/modules/admin/ui/components/admin-user-sess
 import { AdminUserVideos } from "#/modules/admin/ui/components/admin-user-videos";
 import { toAdminAvatarPath } from "#/modules/admin/model/admin-avatar-path";
 import { toAvatar } from "#/modules/auth/model/avatar";
+import { Alert } from "#/shared/ui/alert";
+import { buttonVariants } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import { UserAvatar } from "#/shared/ui/user-avatar";
 import { formatBytes, formatDate, formatDateTime } from "#/shared/ui/format";
+
+const BACK_LINK_CLASS = cn(
+    buttonVariants({ variant: "link", size: "text" }),
+    "gap-1 justify-self-start text-meta text-muted-foreground no-underline hover:underline motion-safe:active:scale-99",
+);
 
 function BanNotice({ details }: { details: AdminUserDetails }): ReactNode {
     if (details.user.isBanned === false) {
@@ -31,9 +39,9 @@ function BanNotice({ details }: { details: AdminUserDetails }): ReactNode {
     }
 
     return (
-        <p className="max-w-prose rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <Alert tone="danger" className="max-w-prose">
             {parts.join(" · ")}
-        </p>
+        </Alert>
     );
 }
 
@@ -49,7 +57,7 @@ function ProfileHeader({ details }: { details: AdminUserDetails }): ReactNode {
             />
             <div className="grid min-w-0 flex-[1_1_16rem] gap-1">
                 <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+                    <h2 className="text-lg font-semibold tracking-title [overflow-wrap:anywhere]">
                         {user.name}
                     </h2>
                     <AdminUserBadges user={user} />
@@ -123,10 +131,7 @@ function UserDetails({ details }: { details: AdminUserDetails }): ReactNode {
 
 function BackLink(): ReactNode {
     return (
-        <Link
-            to="/admin/users"
-            className="flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring"
-        >
+        <Link to="/admin/users" className={BACK_LINK_CLASS}>
             <ChevronLeftIcon aria-hidden="true" className="size-4 rtl:-scale-x-100" />
             Todas as contas
         </Link>

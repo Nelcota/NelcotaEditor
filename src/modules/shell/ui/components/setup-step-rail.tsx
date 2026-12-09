@@ -19,7 +19,7 @@ export function SetupStepRail({ entries, shownId, onShow }: SetupStepRailProps):
                         type="button"
                         onClick={() => onShow(entry.id)}
                         aria-current={entry.id === shownId || undefined}
-                        className="group grid min-h-6 w-full gap-2 rounded-lg pt-1 pb-2 text-left outline-none focus-visible:ring-4 focus-visible:ring-ring"
+                        className="group grid min-h-6 w-full gap-2 rounded-lg pt-1 pb-2 text-left outline-none focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
                     >
                         <span
                             className={cn(

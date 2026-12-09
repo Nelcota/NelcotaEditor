@@ -3,6 +3,7 @@ import { Link, getRouteApi } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ADMIN_MORE_NAV_SECTIONS, MORE_NAV_SECTIONS } from "#/modules/shell/model/nav-sections";
 import { SIDEBAR_ITEM_CLASS } from "#/modules/shell/ui/components/sidebar-item-class";
+import { PageHeader } from "#/shared/ui/page-header";
 
 const appRoute = getRouteApi("/_app");
 
@@ -15,8 +16,8 @@ export function MoreScreen(): ReactNode {
     }
 
     return (
-        <div className="grid w-full max-w-xl gap-6">
-            <h1 className="text-title font-extrabold tracking-tight">Mais</h1>
+        <div className="grid w-full max-w-xl gap-8">
+            <PageHeader title="Mais" description="Outras seções do Editor Oculto." />
             <nav
                 aria-label="Outras seções"
                 className="rounded-2xl border border-card-border bg-card p-2"

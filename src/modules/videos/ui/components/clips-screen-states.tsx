@@ -15,7 +15,7 @@ function HighlightSkeleton(): ReactNode {
     return (
         <li className="grid min-w-0 content-start gap-3">
             <Skeleton className="h-10 w-24" />
-            <Skeleton className="aspect-[9/16] w-full" />
+            <Skeleton className="aspect-9/16 w-full" />
             <Skeleton className="h-6 w-4/5" />
             <Skeleton className="h-4 w-3/5" />
             <Skeleton className="h-10 w-full rounded-xl" />
@@ -103,7 +103,7 @@ export function NoClipsYet({ onMakeClips }: { onMakeClips: () => void }): ReactN
             title="Nenhum corte pronto ainda"
             description="Gere cortes de um vídeo longo. Eles aparecem aqui assim que ficam prontos."
             action={
-                <Button className="font-bold" onClick={onMakeClips}>
+                <Button onClick={onMakeClips}>
                     <ScissorsIcon aria-hidden="true" />
                     Gerar cortes
                 </Button>

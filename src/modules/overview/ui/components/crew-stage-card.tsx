@@ -48,7 +48,7 @@ export function CrewStageCard({ stage, stats }: CrewStageCardProps): ReactNode {
     const videoCount = stats.funnel[stage.funnelKey];
 
     return (
-        <li className="grid content-start gap-3 rounded-2xl border bg-popover p-3 @lg:gap-4 @lg:p-5">
+        <li className="grid content-start gap-3 rounded-2xl border bg-popover p-4 @lg:gap-4 @lg:p-5">
             <div className="flex items-center gap-3">
                 <Mascot index={STAGE_CREW[stage.status]} className="size-9 @lg:size-11" />
                 <p className="leading-tight">

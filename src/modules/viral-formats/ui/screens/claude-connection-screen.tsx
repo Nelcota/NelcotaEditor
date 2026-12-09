@@ -11,6 +11,7 @@ import { BrandMark } from "#/shared/ui/brand-logo";
 import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { cn } from "#/shared/ui/cn";
 import { Skeleton } from "#/shared/ui/skeleton";
+import { ScreenTitle } from "#/shared/ui/screen-title";
 
 /** The two marks joined by a line: dashed while waiting, solid once Claude is in. */
 function ConnectionPicture({ isConnected }: { isConnected: boolean }): ReactNode {
@@ -71,12 +72,7 @@ export function ClaudeConnectionScreen(): ReactNode {
                 {announcement}
             </p>
             <header className="grid max-w-2xl gap-2">
-                <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
-                    Integrações
-                </p>
-                <h1 className="text-title font-extrabold tracking-[-0.02em] sm:text-4xl">
-                    Conecte o seu Claude
-                </h1>
+                <ScreenTitle eyebrow="Integrações" title="Conecte o seu Claude" />
                 <p className="max-w-xl text-pretty text-muted-foreground">
                     Os Formatos Virais usam o seu Claude para editar os vídeos. Você conecta uma vez
                     e pronto. Os Cortes funcionam mesmo sem essa etapa.
@@ -86,7 +82,7 @@ export function ClaudeConnectionScreen(): ReactNode {
                 <ConnectionPicture isConnected={connectedAt !== null} />
                 <section
                     aria-labelledby="how-to-connect"
-                    className="grid gap-4 rounded-2xl border border-card-border p-6"
+                    className="grid gap-4 rounded-2xl border border-card-border bg-card p-4 sm:p-6"
                 >
                     <h2 id="how-to-connect" className="text-lg font-bold">
                         Como conectar

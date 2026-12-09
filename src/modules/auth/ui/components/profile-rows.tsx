@@ -30,7 +30,7 @@ function AvatarButton({ onClick }: { onClick: () => void }): ReactNode {
             type="button"
             onClick={onClick}
             aria-label="Trocar foto de perfil"
-            className="group relative shrink-0 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99]"
+            className="group relative shrink-0 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
         >
             <UserAvatar
                 name={user.name}

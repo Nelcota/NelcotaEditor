@@ -19,6 +19,7 @@ import {
 import { useSearchDraft } from "#/modules/videos/ui/hooks/use-search-draft";
 import { Button } from "#/shared/ui/button";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
+import { ScreenTitle } from "#/shared/ui/screen-title";
 
 interface ClipsScreenProps {
     search: ClipsSearch;
@@ -88,17 +89,12 @@ export function ClipsScreen(props: ClipsScreenProps): ReactNode {
     const openMaker = (): void => setIsMakerOpen(true);
 
     return (
-        <div className="grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
+        <div className="grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-8">
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div className="grid gap-2">
-                    <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
-                        Cortes
-                    </p>
-                    <h1 className="text-title font-extrabold tracking-[-0.02em] sm:text-4xl">
-                        Meus cortes
-                    </h1>
+                    <ScreenTitle eyebrow="Cortes" title="Meus cortes" />
                 </div>
-                <Button size="lg" className="font-bold" onClick={openMaker}>
+                <Button size="lg" onClick={openMaker}>
                     <ScissorsIcon aria-hidden="true" />
                     Gerar cortes
                 </Button>

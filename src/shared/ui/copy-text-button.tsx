@@ -19,6 +19,8 @@ interface CopyTextButtonProps {
     className?: string;
     /** E.g. `max-sm:sr-only` for an icon-only button on phones; the icon still shows each state. */
     labelClassName?: string;
+    /** `lg` (44px) where the button sits in a form or beside 44px controls. */
+    size?: "default" | "lg";
 }
 
 function toLabel(state: CopyState, idleLabel: string): string {
@@ -45,6 +47,7 @@ export function CopyTextButton({
     label,
     className,
     labelClassName,
+    size = "default",
 }: CopyTextButtonProps): ReactNode {
     const track = useTrackPromise();
     const [state, setState] = useState<CopyState>("idle");
@@ -79,6 +82,7 @@ export function CopyTextButton({
             <Button
                 type="button"
                 variant="outline"
+                size={size}
                 onClick={() => track(copy())}
                 className={className}
             >

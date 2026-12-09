@@ -14,7 +14,7 @@ export function SessionBatchHistory({ workspace }: { workspace: EditWorkspace })
     }
 
     return (
-        <section aria-labelledby="session-batch-history" className="grid gap-3">
+        <section aria-labelledby="session-batch-history" className="grid gap-4">
             <h2 id="session-batch-history" className="text-lg font-bold">
                 Outros lotes deste formato
             </h2>

@@ -129,7 +129,8 @@ export function SessionRequestForm({
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="min-h-11 justify-self-start"
+                                size="lg"
+                                className="justify-self-start"
                                 disabled={adjustment.trim().length === 0 || start.isPending}
                                 isLoading={save.isPending}
                                 onClick={() => save.mutate(adjustment)}
@@ -158,7 +159,7 @@ export function SessionRequestForm({
                     type="submit"
                     size="lg"
                     className={cn(
-                        "h-auto min-h-11 py-2 text-center leading-snug font-bold whitespace-normal",
+                        "h-auto min-h-11 py-2 text-center leading-snug whitespace-normal",
                         canStart === false &&
                             "disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100",
                     )}
@@ -168,7 +169,7 @@ export function SessionRequestForm({
                     loadingLabel="Preparando pedido…"
                 >
                     {EDIT_SESSION_REQUEST_LABEL}
-                    <ArrowRightIcon aria-hidden="true" className="size-4" />
+                    <ArrowRightIcon aria-hidden="true" />
                 </Button>
                 <p
                     id="session-start-hint"

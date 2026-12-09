@@ -13,7 +13,7 @@ import { AsyncButton } from "#/shared/ui/async-button";
 import { formatDate } from "#/shared/ui/format";
 import { Skeleton } from "#/shared/ui/skeleton";
 
-const PANEL_CLASS = "@container rounded-2xl border border-card-border bg-card p-4 sm:px-5";
+const PANEL_CLASS = "@container rounded-2xl border border-card-border bg-card p-4 sm:p-5";
 
 function describeSubscriber(subscription: SubscriptionView): string {
     const accessEndsOn = formatDate(subscription.paidUntil ?? "");
@@ -32,7 +32,7 @@ function SubscriberSummary({ subscription }: { subscription: SubscriptionView })
     return (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <div className="grid min-w-0 flex-1 gap-0.5">
-                <h2 id="subscription" className="font-bold">
+                <h2 id="subscription" className="text-lg leading-tight font-bold">
                     Você é assinante
                 </h2>
                 <p className="text-sm text-muted-foreground">{describeSubscriber(subscription)}</p>
@@ -47,7 +47,7 @@ function SubscriberSummary({ subscription }: { subscription: SubscriptionView })
 function HublaSubscriberSummary(): ReactNode {
     return (
         <div className="grid min-w-0 gap-0.5">
-            <h2 id="subscription" className="font-bold">
+            <h2 id="subscription" className="text-lg leading-tight font-bold">
                 Você é assinante
             </h2>
             <p className="text-sm text-muted-foreground">

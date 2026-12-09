@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { textLinkClass } from "#/shared/ui/button";
 import { pluralize } from "#/shared/ui/pluralize";
 
 /** Always mounted, so a change in the count is announced; with nothing running it is empty. */
@@ -27,11 +28,7 @@ function InProgressText({ count }: { count: number }) {
                 "vídeos em andamento ainda não entram",
             )}{" "}
             nos números ·
-            <Link
-                to="/videos"
-                search={{ status: "processing" }}
-                className="rounded font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none"
-            >
+            <Link to="/videos" search={{ status: "processing" }} className={textLinkClass}>
                 ver em Vídeos
             </Link>
         </>

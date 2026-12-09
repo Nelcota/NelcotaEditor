@@ -12,7 +12,7 @@ const mergeClasses = extendTailwindMerge({
         theme: {
             text: ["meta", "title", "logo", "display"],
             "font-weight": ["title", "title-strong"],
-            tracking: ["display", "eyebrow"],
+            tracking: ["display", "eyebrow", "logo", "title"],
         },
     },
 });

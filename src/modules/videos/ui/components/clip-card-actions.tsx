@@ -20,7 +20,7 @@ export function ClipCardActions({ item }: { item: LibraryClip }): ReactNode {
             <DownloadLink
                 href={clip.downloadUrl}
                 label="Baixar"
-                emphasis="primary"
+                emphasis="secondary"
                 className="min-w-0 basis-full"
             />
             <OpenInStudioLink

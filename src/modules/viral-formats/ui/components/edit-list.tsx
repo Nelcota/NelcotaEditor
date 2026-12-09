@@ -7,7 +7,7 @@ import { formatDateTime } from "#/shared/ui/format";
 
 function EditRow({ edit }: { edit: EditView }): ReactNode {
     return (
-        <li className="grid gap-3 rounded-2xl border border-card-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <li className="grid gap-3 rounded-2xl border border-card-border bg-card p-4 sm:p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <div className="grid min-w-0 gap-1">
                 <p className="font-bold [overflow-wrap:anywhere]">{edit.title}</p>
                 <p className="text-meta text-muted-foreground">

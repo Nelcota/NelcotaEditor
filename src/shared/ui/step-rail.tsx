@@ -100,7 +100,7 @@ function StepRow(props: StepRowProps): ReactNode {
             onClick={onSelect}
             className={cn(
                 rowClass,
-                "outline-none transition-[background-color,scale] hover:bg-foreground/5 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99]",
+                "outline-none transition-[background-color,scale] hover:bg-foreground/5 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99",
             )}
         >
             <StepRowContent step={step} index={index} state={state} />

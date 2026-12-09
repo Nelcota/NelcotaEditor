@@ -5,6 +5,7 @@ import { claudeConnectionQueryOptions } from "#/modules/auth/model/claude-connec
 import { VIRAL_FORMATS } from "#/modules/viral-formats/model/viral-formats";
 import { GuidedFormatLesson } from "#/modules/viral-formats/ui/components/guided-format-lesson";
 import { LessonFormatPicker } from "#/modules/viral-formats/ui/components/lesson-format-picker";
+import { ScreenTitle } from "#/shared/ui/screen-title";
 
 export function FormatLessonsScreen(): ReactNode {
     const { data: connection } = useSuspenseQuery(claudeConnectionQueryOptions());
@@ -16,12 +17,10 @@ export function FormatLessonsScreen(): ReactNode {
     }
 
     return (
-        <div className="@container/lessons grid min-w-0 grid-cols-1 gap-5">
-            <header className="grid max-w-prose gap-1.5">
-                <h1 className="text-title font-extrabold tracking-tight @lg/lessons:text-4xl">
-                    Aulas
-                </h1>
-                <p className="text-muted-foreground">
+        <div className="@container/lessons grid min-w-0 grid-cols-1 gap-8">
+            <header className="grid max-w-2xl gap-2">
+                <ScreenTitle eyebrow="Editor Oculto" title="Aulas" />
+                <p className="max-w-xl text-pretty text-muted-foreground">
                     Três passos para gravar o bruto de cada formato.
                 </p>
             </header>

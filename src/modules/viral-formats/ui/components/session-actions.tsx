@@ -7,7 +7,8 @@ import { isNewBatchFormat } from "#/modules/viral-formats/model/edit-session";
 import { SessionFormatAssets } from "#/modules/viral-formats/ui/components/session-format-assets";
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
 import { SessionRequestForm } from "#/modules/viral-formats/ui/components/session-request-form";
-import { Button } from "#/shared/ui/button";
+import { Button, textLinkClass } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { CopyTextButton } from "#/shared/ui/copy-text-button";
 
@@ -42,8 +43,8 @@ function QueuedForClaude({
                 <p className="rounded-xl border border-card-border bg-background p-3 text-sm">
                     {request}
                 </p>
-                <CopyTextButton text={request} label="Copiar pedido" className="h-11 w-full" />
-                <Button asChild variant="outline" className="min-h-11">
+                <CopyTextButton text={request} label="Copiar pedido" size="lg" className="w-full" />
+                <Button asChild variant="outline" size="lg">
                     <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">
                         Abrir Claude
                     </a>
@@ -51,10 +52,7 @@ function QueuedForClaude({
             </div>
             <p className="text-xs text-muted-foreground">
                 Precisa de ajuda?{" "}
-                <Link
-                    to="/claude"
-                    className="font-semibold text-primary-ink underline underline-offset-4"
-                >
+                <Link to="/claude" className={cn(textLinkClass, "text-xs")}>
                     Conectar Claude
                 </Link>
             </p>
@@ -115,7 +113,7 @@ export function SessionActions({
                 />
             )}
             {isQueued && showHandoff === false && (
-                <div className="grid gap-3">
+                <div className="grid gap-4">
                     <h2 id="session-actions" className="text-lg font-bold">
                         Acompanhe as edições
                     </h2>

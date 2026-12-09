@@ -68,9 +68,7 @@ function Stat({ value, label }: StatProps): ReactNode {
     return (
         <div className="flex min-w-20 flex-col-reverse justify-center px-4 py-2 text-center">
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-lg leading-tight font-bold tracking-[-0.02em] tabular-nums">
-                {value}
-            </dd>
+            <dd className="text-lg leading-tight font-bold tracking-title tabular-nums">{value}</dd>
         </div>
     );
 }
@@ -104,7 +102,7 @@ function ClipRanking({ clips }: { clips: Array<LibraryClip> }): ReactNode {
     }
 
     return (
-        <ol className="grid content-start gap-3.5">
+        <ol className="grid content-start gap-3">
             {rankClips(clips).map((libraryClip) => {
                 const clip = libraryClip.clip;
                 const score = Math.min(MAX_SCORE, Math.max(0, clip.score));
@@ -269,7 +267,7 @@ export function ResultsCard({ stats }: { stats: OverviewStats }): ReactNode {
                     <div>
                         <h2
                             id="results-title"
-                            className="text-lg leading-tight font-semibold tracking-[-0.02em]"
+                            className="text-lg leading-tight font-semibold tracking-title"
                         >
                             Cortes do período
                         </h2>
@@ -277,12 +275,12 @@ export function ResultsCard({ stats }: { stats: OverviewStats }): ReactNode {
                     </div>
                     <StatGroup stats={stats} />
                 </div>
-                <div className="grid gap-3 @3xl:grid-cols-2">
-                    <div className="rounded-xl bg-card p-4">
+                <div className="grid gap-4 @3xl:grid-cols-2 @3xl:gap-8">
+                    <div>
                         <h3 className="sr-only">Melhores cortes por nota</h3>
                         <ClipRanking clips={stats.bestClips} />
                     </div>
-                    <div className="min-w-0 rounded-xl bg-card p-4">
+                    <div className="min-w-0">
                         <h3 className="sr-only">Cortes por dia</h3>
                         <DailyClipsChart points={points} peak={peak} />
                     </div>

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import type { PendingUpload } from "#/modules/viral-formats/ui/hooks/use-batch-upload";
+import { textLinkClass } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import { Progress } from "#/shared/ui/progress";
 
 interface PendingUploadCardProps {
@@ -31,7 +33,7 @@ export function PendingUploadCard({ upload, onDismiss }: PendingUploadCardProps)
                 <button
                     type="button"
                     onClick={onDismiss}
-                    className="justify-self-start rounded-sm text-meta font-semibold underline underline-offset-4 outline-none focus-visible:ring-4 focus-visible:ring-ring"
+                    className={cn(textLinkClass, "justify-self-start text-meta")}
                 >
                     Dispensar
                 </button>

@@ -15,12 +15,7 @@ export function DeleteAccountRow(): ReactNode {
                 label="Excluir conta"
                 description="Apaga a conta e todos os seus vídeos e cortes. Vídeos em processamento precisam ser cancelados antes."
             >
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    className="bg-destructive/15 text-destructive not-disabled:hover:bg-destructive/25"
-                    onClick={() => setIsDialogOpen(true)}
-                >
+                <Button variant="destructive" onClick={() => setIsDialogOpen(true)}>
                     <TrashIcon aria-hidden="true" />
                     Excluir conta
                 </Button>

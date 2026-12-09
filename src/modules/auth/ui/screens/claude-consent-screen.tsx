@@ -53,10 +53,10 @@ function ConsentQuestion({ request }: { request: ClaudeConsentRequest }): ReactN
     return (
         <main className="grid min-h-dvh place-items-center bg-frame px-6 py-10 text-foreground">
             <section aria-labelledby="claude-consent-title" className="grid w-full max-w-lg gap-8">
-                <BrandLogo className="justify-self-center text-3xl [&>svg]:h-9" />
+                <BrandLogo className="justify-self-center gap-3 whitespace-normal sm:text-2xl" />
                 <h1
                     id="claude-consent-title"
-                    className="text-center text-display font-extrabold tracking-display"
+                    className="text-center text-title font-extrabold tracking-title"
                 >
                     Conectar o Claude
                 </h1>
@@ -66,7 +66,7 @@ function ConsentQuestion({ request }: { request: ClaudeConsentRequest }): ReactN
                         conta do Editor Oculto. Depois, você volta para{" "}
                         <strong className="text-foreground">{request.redirectHost}</strong>.
                     </p>
-                    <ul className="grid gap-3 rounded-2xl border border-card-border bg-card p-5">
+                    <ul className="grid gap-3 rounded-2xl border border-card-border bg-card p-4 sm:p-5">
                         {request.scopes.map((scope) => (
                             <li key={scope} className="flex items-start gap-3">
                                 <CircleCheckIcon
@@ -102,9 +102,9 @@ function ConsentQuestion({ request }: { request: ClaudeConsentRequest }): ReactN
                         <Button
                             type="button"
                             size="lg"
-                            className="font-bold"
                             disabled={answer.isPending}
-                            aria-busy={answer.isPending}
+                            isLoading={answer.isPending && answer.variables === true}
+                            loadingLabel="Conectando…"
                             onClick={() => answer.mutate(true)}
                         >
                             Permitir acesso

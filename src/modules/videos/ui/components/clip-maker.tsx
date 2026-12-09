@@ -63,7 +63,7 @@ function describeOrder(clipCount: number, clipLength: ClipLength): string {
 
 function UploadFileLink(): ReactNode {
     return (
-        <Button asChild variant="secondary">
+        <Button asChild variant="secondary" size="lg">
             <Link to="/videos" search={{ newVideo: true }}>
                 <UploadIcon aria-hidden="true" />
                 Enviar arquivo
@@ -102,7 +102,7 @@ function LinkField({ id, inputRef, value, problem, isBusy, onChange }: LinkField
             <label htmlFor={`${id}-input`} className="text-sm font-medium">
                 Link do vídeo no YouTube
             </label>
-            <div className="flex h-12 items-center gap-3 rounded-xl border border-input bg-background px-4 transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-4 focus-within:ring-ring/30">
+            <div className="flex h-11 items-center gap-3 rounded-xl border border-input bg-background px-4 transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-4 focus-within:ring-ring/30">
                 <ScissorsIcon
                     aria-hidden="true"
                     className="size-5 shrink-0 text-muted-foreground"
@@ -197,12 +197,7 @@ function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode
                 </p>
                 <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
                     <UploadFileLink />
-                    <Button
-                        type="submit"
-                        className="font-bold"
-                        disabled={isBusy}
-                        aria-busy={isBusy}
-                    >
+                    <Button type="submit" size="lg" disabled={isBusy} aria-busy={isBusy}>
                         <ScissorsIcon aria-hidden="true" />
                         Gerar cortes
                     </Button>

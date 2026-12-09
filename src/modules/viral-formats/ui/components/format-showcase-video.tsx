@@ -66,7 +66,7 @@ export function FormatShowcaseVideo({ format, className }: FormatShowcaseVideoPr
             preload="metadata"
             aria-label={`Exemplo de vídeo no formato ${format.name}`}
             className={cn(
-                "aspect-format-cover w-full rounded-xl bg-stage object-contain",
+                "aspect-format-cover w-full rounded-md bg-stage object-contain",
                 className,
             )}
         >

@@ -90,12 +90,9 @@ export function BestClipsCarousel({ clips, onWiden }: BestClipsCarouselProps) {
                     <StarIcon aria-hidden="true" className="size-5 text-muted-foreground" />
                     Melhores cortes do período
                 </h2>
-                <Link
-                    to="/clips"
-                    className="shrink-0 rounded text-sm font-medium whitespace-nowrap text-muted-foreground transition-[color,scale] hover:text-foreground motion-safe:active:scale-[0.99] focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none"
-                >
-                    Ver todos os cortes
-                </Link>
+                <Button asChild variant="ghost" size="sm">
+                    <Link to="/clips">Ver todos os cortes</Link>
+                </Button>
             </div>
             {clips.length === 0 && <NoClipsInPeriod onWiden={onWiden} />}
             {clips.length > 0 && (

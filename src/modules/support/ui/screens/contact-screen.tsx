@@ -7,7 +7,7 @@ import { CONTACT_HONEYPOT_FIELD, contactFormSchema } from "#/modules/support/mod
 import type { ContactFormValues } from "#/modules/support/model/contact-form";
 import { sendContactMessage } from "#/modules/support/server/contact-functions";
 import { BrandMark } from "#/shared/ui/brand-logo";
-import { Button } from "#/shared/ui/button";
+import { Button, textLinkClass } from "#/shared/ui/button";
 import { CaptchaField } from "#/shared/ui/captcha-field";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
@@ -23,8 +23,6 @@ import { useTrackPromise } from "#/shared/ui/use-track-promise";
 const FIELD_NAMES = ["email", "message"] as const;
 const FALLBACK_ERROR_MESSAGE =
     "Não foi possível enviar a mensagem. Confira sua conexão e tente de novo.";
-const LINK_CLASS =
-    "inline-block rounded font-semibold text-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99";
 const DEFAULT_VALUES: ContactFormValues = { email: "", message: "", [CONTACT_HONEYPOT_FIELD]: "" };
 
 interface ContactScreenProps {
@@ -36,9 +34,9 @@ interface ContactScreenProps {
 
 function SignInLine(): ReactNode {
     return (
-        <p className="text-sm text-foreground/65">
+        <p className="text-sm text-muted-foreground">
             Consegue entrar?{" "}
-            <Link to="/sign-in" className={LINK_CLASS}>
+            <Link to="/sign-in" className={textLinkClass}>
                 Entre e abra um ticket
             </Link>
         </p>
@@ -133,7 +131,6 @@ function ContactForm({
                     <Button
                         type="submit"
                         size="lg"
-                        className="h-11"
                         disabled={isSubmitting}
                         aria-busy={isSubmitting}
                     >
@@ -150,12 +147,12 @@ function ContactBody({ captchaSiteKey, pausedMessage }: ContactScreenProps): Rea
     const [isSent, setIsSent] = useState(false);
 
     if (pausedMessage !== null) {
-        return <p className="text-foreground/65">{pausedMessage}</p>;
+        return <p className="text-muted-foreground">{pausedMessage}</p>;
     }
 
     if (isSent === true) {
         return (
-            <p role="status" className="text-foreground/65">
+            <p role="status" className="text-muted-foreground">
                 Mensagem enviada. Respondemos no email informado.
             </p>
         );
@@ -174,11 +171,11 @@ export function ContactScreen(props: ContactScreenProps): ReactNode {
             </span>
             <div className="grid w-full max-w-md content-center gap-6 justify-self-center">
                 <div className="grid gap-3">
-                    <p className="font-mono text-xs font-medium tracking-eyebrow text-foreground/65 uppercase">
+                    <p className="font-mono text-xs font-medium tracking-eyebrow text-muted-foreground uppercase">
                         <span className="text-primary-ink">[</span> Contato{" "}
                         <span className="text-primary-ink">]</span>
                     </p>
-                    <h1 className="text-4xl leading-tight font-title tracking-display text-balance">
+                    <h1 className="text-display font-title tracking-display text-balance">
                         Fale com o <strong className="font-title-strong">suporte</strong>
                     </h1>
                 </div>

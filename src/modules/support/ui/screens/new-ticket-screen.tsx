@@ -2,8 +2,10 @@ import ChevronLeftIcon from "~icons/lucide/chevron-left";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { TicketTopic } from "#/modules/support/model/support-ticket";
+import { BACK_LINK_CLASS } from "#/modules/support/ui/components/back-link-class";
 import { NewTicketForm } from "#/modules/support/ui/components/new-ticket-form";
 import { TopicChoice } from "#/modules/support/ui/components/topic-choice";
+import { cn } from "#/shared/ui/cn";
 
 interface NewTicketScreenProps {
     /** Null until the person picks the area; the page asks for it first. */
@@ -14,16 +16,13 @@ interface NewTicketScreenProps {
 /** Nova conversa in the inbox's right pane: the area first, then what is happening. */
 export function NewTicketScreen({ topic, videoId }: NewTicketScreenProps): ReactNode {
     return (
-        <div className="grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
+        <div className="grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-8">
             <header className="grid gap-3">
-                <Link
-                    to="/support"
-                    className="inline-flex items-center gap-1 justify-self-start rounded-md text-meta text-muted-foreground outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring @3xl/support:hidden [&>svg]:size-4"
-                >
-                    <ChevronLeftIcon aria-hidden="true" />
+                <Link to="/support" className={cn(BACK_LINK_CLASS, "@3xl/support:hidden")}>
+                    <ChevronLeftIcon aria-hidden="true" className="size-4 rtl:-scale-x-100" />
                     Suas conversas
                 </Link>
-                <h2 className="text-2xl font-extrabold tracking-[-0.02em]">Nova conversa</h2>
+                <h2 className="text-lg font-semibold">Nova conversa</h2>
                 <p className="text-pretty text-muted-foreground">
                     A equipe responde aqui e avisa por e-mail.
                 </p>

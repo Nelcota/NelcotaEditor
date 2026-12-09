@@ -68,12 +68,12 @@ export function AuthEntryLayout({
                 {hasFormatStrip === true && <FormatPosterStrip />}
                 <section
                     aria-labelledby="auth-entry-title"
-                    className="grid w-full min-w-0 gap-6 rounded-2xl border border-card-border bg-card p-6 sm:p-8"
+                    className="grid w-full min-w-0 gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-6"
                 >
                     <div className="grid gap-3 text-center">
                         <h1
                             id="auth-entry-title"
-                            className="text-center text-2xl font-extrabold tracking-display text-balance"
+                            className="text-center text-title font-extrabold tracking-title text-balance"
                         >
                             {title}
                         </h1>

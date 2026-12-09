@@ -13,7 +13,7 @@ export function AccountCreatedCard(): ReactNode {
             <p className="text-center text-muted-foreground">
                 Entre com seu email e senha para começar.
             </p>
-            <Button asChild size="lg" className="h-12 font-semibold">
+            <Button asChild size="lg">
                 <Link to="/sign-in">Entrar</Link>
             </Button>
         </AuthEntryLayout>

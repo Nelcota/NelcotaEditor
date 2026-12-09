@@ -141,6 +141,9 @@
     /* The wordmark beside the ghost. */
     --text-logo: 1.3125rem;
     --text-logo--line-height: 1;
+    --tracking-logo: -0.03em;
+    /* Page and section titles and the big numbers beside them. */
+    --tracking-title: -0.02em;
     /* The sign-in pages' headline, set like the public site's hero. */
     --text-display: 2.75rem;
     --text-display--line-height: 1.08;

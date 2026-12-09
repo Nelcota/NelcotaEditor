@@ -10,15 +10,17 @@ import {
     AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
     AlertDialogTrigger,
 } from "#/shared/ui/alert-dialog";
 import { Button } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { formatDateTime } from "#/shared/ui/format";
+import {
+    STEP_DIALOG_CONTENT_CLASS,
+    STEP_DIALOG_SINGLE_CLASS,
+    StepDialogFrame,
+} from "#/shared/ui/step-dialog-frame";
 
 const DISCONNECT_FAILED_MESSAGE = "Não foi possível desconectar o Claude. Tente de novo.";
 
@@ -38,23 +40,35 @@ function DisconnectClaudeButton(): ReactNode {
                         Desconectar
                     </Button>
                 </AlertDialogTrigger>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Desconectar o Claude?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            O Claude perde o acesso à sua conta na hora. Para usar os Formatos
-                            Virais de novo, você conecta outra vez.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction
-                            variant="destructive"
-                            onClick={() => disconnect.mutate()}
-                        >
-                            Desconectar Claude
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
+                <AlertDialogContent
+                    className={cn(STEP_DIALOG_CONTENT_CLASS, STEP_DIALOG_SINGLE_CLASS)}
+                >
+                    <StepDialogFrame
+                        kind="alert"
+                        rail={null}
+                        progress={null}
+                        title="Desconectar o Claude?"
+                        description="O Claude perde o acesso à sua conta na hora. Para usar os Formatos Virais de novo, você conecta outra vez."
+                        footer={
+                            <>
+                                <AlertDialogCancel
+                                    variant="ghost"
+                                    size="lg"
+                                    className="text-muted-foreground"
+                                >
+                                    Cancelar
+                                </AlertDialogCancel>
+                                <AlertDialogAction
+                                    variant="destructive"
+                                    size="lg"
+                                    className="ms-auto max-sm:flex-1"
+                                    onClick={() => disconnect.mutate()}
+                                >
+                                    Desconectar Claude
+                                </AlertDialogAction>
+                            </>
+                        }
+                    />
                 </AlertDialogContent>
             </AlertDialog>
         </div>
@@ -81,10 +95,10 @@ export function ClaudeConnectedCard({ connectedAt }: { connectedAt: string }): R
                 No Claude, peça por exemplo: “edite meu último vídeo no formato Tela dividida”.
             </p>
             <div className="flex flex-wrap gap-2">
-                <Button asChild className="font-bold">
+                <Button asChild>
                     <Link to="/formats">
                         Ver os formatos
-                        <ArrowRightIcon aria-hidden="true" className="size-4" />
+                        <ArrowRightIcon aria-hidden="true" />
                     </Link>
                 </Button>
                 <DisconnectClaudeButton />

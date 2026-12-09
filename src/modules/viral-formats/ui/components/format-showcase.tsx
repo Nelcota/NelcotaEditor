@@ -20,7 +20,7 @@ export function FormatShowcase({ format, isClaudeConnected }: FormatShowcaseProp
     return (
         <section
             aria-labelledby={headingId}
-            className="grid items-center gap-6 rounded-2xl border border-card-border bg-card p-5 @2xl/formats:grid-cols-[16rem_minmax(0,1fr)] @2xl/formats:p-8"
+            className="grid items-center gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-5 @2xl/formats:grid-cols-[16rem_minmax(0,1fr)] @2xl/formats:p-6"
         >
             <FormatShowcaseVideo
                 key={format.id}
@@ -34,7 +34,7 @@ export function FormatShowcase({ format, isClaudeConnected }: FormatShowcaseProp
                 <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
                     {format.tagline}
                 </p>
-                <h2 id={headingId} className="text-title font-extrabold tracking-[-0.02em]">
+                <h2 id={headingId} className="text-title font-extrabold tracking-title">
                     {format.name}
                 </h2>
                 <p className="text-pretty text-muted-foreground">{format.description}</p>

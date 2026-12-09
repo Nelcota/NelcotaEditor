@@ -31,7 +31,7 @@ export function AdminPager({ page, totalCount, onPageChange }: AdminPagerProps):
     const isLastPage = currentPage >= pageCount;
 
     return (
-        <div className="flex items-center justify-between pt-1 text-meta text-muted-foreground tabular-nums">
+        <div className="flex items-center justify-between text-meta text-muted-foreground tabular-nums">
             <span>{`${firstItem} a ${lastItem} de ${totalCount}`}</span>
             <div className="flex gap-1">
                 <Button

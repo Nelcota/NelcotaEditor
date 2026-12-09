@@ -50,7 +50,7 @@ export function VideoClipsSection({ details }: { details: VideoDetails }): React
             className="@container scroll-mt-6"
         >
             <div className="grid items-start gap-6 @2xl:grid-cols-[260px_minmax(0,1fr)] @2xl:gap-8 @4xl:grid-cols-[320px_minmax(0,1fr)]">
-                <div className="mx-auto w-full max-w-[220px] @2xl:sticky @2xl:top-0 @2xl:mx-0 @2xl:max-w-none">
+                <div className="mx-auto w-full max-w-55 @2xl:sticky @2xl:top-0 @2xl:mx-0 @2xl:max-w-none">
                     <ClipPreview key={selectedClip.id} clip={selectedClip} />
                 </div>
                 <ClipList

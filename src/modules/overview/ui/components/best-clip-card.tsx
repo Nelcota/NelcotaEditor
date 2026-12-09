@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { SCORE_LABEL, SCORE_SCALE } from "#/modules/videos/model/clip-score";
 import { STAGE_CREW } from "#/modules/videos/model/stage-crew";
+import { textLinkClass } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import { ScoreChip } from "#/shared/ui/score-chip";
 import {
     CLIP_FRAME_CLASS,
@@ -41,7 +43,7 @@ export function BestClipCard({ item }: { item: LibraryClip }) {
                     to="/videos/$videoId"
                     params={{ videoId: item.videoId }}
                     title={item.videoTitle}
-                    className="truncate rounded text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-[0.99]"
+                    className={cn(textLinkClass, "block truncate text-xs")}
                 >
                     {item.videoTitle}
                 </Link>

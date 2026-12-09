@@ -47,7 +47,7 @@ export function ConversationListRow({ ticket }: { ticket: CustomerTicketRow }): 
                 </span>
                 <LastMessageLine ticket={ticket} />
                 <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                    <TicketTopicIcon topic={ticket.topic} className="size-3.5" />
+                    <TicketTopicIcon topic={ticket.topic} className="size-4" />
                     {formatTicketNumber(ticket.number)} · {formatShortDate(ticket.lastMessageAt)}
                 </span>
             </Link>

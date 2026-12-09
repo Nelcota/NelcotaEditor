@@ -23,7 +23,7 @@ export function DashboardScreen(): ReactNode {
     const navigate = useNavigate();
 
     return (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
             <h1 className="sr-only">Vídeos</h1>
             <VideoList action={<NewVideoLink emphasis="primary" className="max-sm:w-full" />} />
             <NewVideoDialog

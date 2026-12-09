@@ -5,9 +5,8 @@ import { SetupStepCard } from "#/modules/shell/ui/components/setup-step-card";
 import { SetupStepRail } from "#/modules/shell/ui/components/setup-step-rail";
 import { useGettingStartedChecklist } from "#/modules/shell/ui/hooks/use-getting-started-checklist";
 import { useShownSetupStep } from "#/modules/shell/ui/hooks/use-shown-setup-step";
-
-const INLINE_LINK_CLASS =
-    "rounded-sm font-semibold text-primary-ink outline-none hover:underline focus-visible:ring-4 focus-visible:ring-ring";
+import { textLinkClass } from "#/shared/ui/button";
+import { ScreenTitle } from "#/shared/ui/screen-title";
 
 export function GettingStartedScreen(): ReactNode {
     const checklist = useGettingStartedChecklist();
@@ -17,12 +16,7 @@ export function GettingStartedScreen(): ReactNode {
     return (
         <div className="grid max-w-4xl gap-8">
             <header className="grid gap-2">
-                <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
-                    Início
-                </p>
-                <h1 className="text-title font-extrabold tracking-[-0.02em] sm:text-4xl">
-                    Falta pouco para sua primeira edição
-                </h1>
+                <ScreenTitle eyebrow="Início" title="Falta pouco para sua primeira edição" />
             </header>
             <SetupStepRail entries={entries} shownId={shown?.id ?? null} onShow={show} />
             {shown === undefined && <SetupComplete />}
@@ -36,11 +30,11 @@ export function GettingStartedScreen(): ReactNode {
             )}
             <p className="text-meta text-muted-foreground">
                 Já tem tudo configurado?{" "}
-                <Link to="/formats" className={INLINE_LINK_CLASS}>
+                <Link to="/formats" className={textLinkClass}>
                     Ir para os formatos
                 </Link>{" "}
                 ou{" "}
-                <Link to="/clips-getting-started" className={INLINE_LINK_CLASS}>
+                <Link to="/clips-getting-started" className={textLinkClass}>
                     fazer cortes
                 </Link>
                 .

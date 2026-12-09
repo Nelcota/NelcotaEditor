@@ -48,7 +48,7 @@ function LanguageSelect({ labelId, value, onValueChange }: LanguageSelectProps):
         >
             <SelectTrigger
                 aria-labelledby={labelId}
-                className="h-10 rounded-xl border-transparent bg-card font-semibold hover:border-input/40 hover:bg-accent"
+                className="h-10 border-transparent bg-card font-semibold hover:border-input/40 hover:bg-accent"
             >
                 <SelectValue />
             </SelectTrigger>

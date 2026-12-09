@@ -42,7 +42,7 @@ export function StandaloneMessageScreen({
                 <h1
                     ref={headingRef}
                     tabIndex={-1}
-                    className="text-title font-semibold tracking-[-0.02em] outline-none"
+                    className="text-title font-semibold tracking-title outline-none"
                 >
                     {title}
                 </h1>
