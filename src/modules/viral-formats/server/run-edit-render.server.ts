@@ -24,6 +24,7 @@ import {
 } from "#/modules/viral-formats/model/split-screen-plan";
 import {
     RENDER_EDIT_QUEUE,
+    RENDER_EDIT_WORK_OPTIONS,
     ensureRenderEditQueue,
     renderEditJobSchema,
 } from "#/modules/viral-formats/server/edit-render-queue.server";
@@ -332,7 +333,7 @@ export async function startEditRenderWorker(): Promise<void> {
     await ensureRenderEditQueue();
     const jobQueue = await getJobQueue();
 
-    await jobQueue.work(RENDER_EDIT_QUEUE, async (jobs) => {
+    await jobQueue.work(RENDER_EDIT_QUEUE, RENDER_EDIT_WORK_OPTIONS, async (jobs) => {
         for (const job of jobs) {
             await runEditRender(job.data, job.signal);
         }
