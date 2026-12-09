@@ -51,6 +51,7 @@ import { Route as AppVideosVideoIdRouteImport } from './routes/_app/videos.$vide
 import { Route as ApiAccountAvatarRouteImport } from './routes/api/account/avatar'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiShareTokenRouteImport } from './routes/api/share/$token'
+import { Route as ApiViralFormatsFileRouteImport } from './routes/api/viral-formats/$file'
 import { Route as ApiWebhooksAsaasRouteImport } from './routes/api/webhooks/asaas'
 import { Route as ApiWebhooksHublaRouteImport } from './routes/api/webhooks/hubla'
 import { Route as AppAdminSupportIndexRouteImport } from './routes/_app/admin/support/index'
@@ -275,6 +276,11 @@ const ApiShareTokenRoute = ApiShareTokenRouteImport.update({
   path: '/api/share/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiViralFormatsFileRoute = ApiViralFormatsFileRouteImport.update({
+  id: '/api/viral-formats/$file',
+  path: '/api/viral-formats/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksAsaasRoute = ApiWebhooksAsaasRouteImport.update({
   id: '/api/webhooks/asaas',
   path: '/api/webhooks/asaas',
@@ -388,6 +394,7 @@ export interface FileRoutesByFullPath {
   '/api/account/avatar': typeof ApiAccountAvatarRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/share/$token': typeof ApiShareTokenRoute
+  '/api/viral-formats/$file': typeof ApiViralFormatsFileRoute
   '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
   '/api/webhooks/hubla': typeof ApiWebhooksHublaRoute
   '/admin/': typeof AppAdminIndexRoute
@@ -442,6 +449,7 @@ export interface FileRoutesByTo {
   '/api/account/avatar': typeof ApiAccountAvatarRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/share/$token': typeof ApiShareTokenRoute
+  '/api/viral-formats/$file': typeof ApiViralFormatsFileRoute
   '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
   '/api/webhooks/hubla': typeof ApiWebhooksHublaRoute
   '/admin': typeof AppAdminIndexRoute
@@ -501,6 +509,7 @@ export interface FileRoutesById {
   '/api/account/avatar': typeof ApiAccountAvatarRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/share/$token': typeof ApiShareTokenRoute
+  '/api/viral-formats/$file': typeof ApiViralFormatsFileRoute
   '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
   '/api/webhooks/hubla': typeof ApiWebhooksHublaRoute
   '/_app/admin/': typeof AppAdminIndexRoute
@@ -560,6 +569,7 @@ export interface FileRouteTypes {
     | '/api/account/avatar'
     | '/api/auth/$'
     | '/api/share/$token'
+    | '/api/viral-formats/$file'
     | '/api/webhooks/asaas'
     | '/api/webhooks/hubla'
     | '/admin/'
@@ -614,6 +624,7 @@ export interface FileRouteTypes {
     | '/api/account/avatar'
     | '/api/auth/$'
     | '/api/share/$token'
+    | '/api/viral-formats/$file'
     | '/api/webhooks/asaas'
     | '/api/webhooks/hubla'
     | '/admin'
@@ -672,6 +683,7 @@ export interface FileRouteTypes {
     | '/api/account/avatar'
     | '/api/auth/$'
     | '/api/share/$token'
+    | '/api/viral-formats/$file'
     | '/api/webhooks/asaas'
     | '/api/webhooks/hubla'
     | '/_app/admin/'
@@ -709,6 +721,7 @@ export interface RootRouteChildren {
   ApiAccountAvatarRoute: typeof ApiAccountAvatarRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiShareTokenRoute: typeof ApiShareTokenRoute
+  ApiViralFormatsFileRoute: typeof ApiViralFormatsFileRoute
   ApiWebhooksAsaasRoute: typeof ApiWebhooksAsaasRoute
   ApiWebhooksHublaRoute: typeof ApiWebhooksHublaRoute
   ApiClipsClipIdFileRoute: typeof ApiClipsClipIdFileRoute
@@ -1017,6 +1030,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiShareTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/viral-formats/$file': {
+      id: '/api/viral-formats/$file'
+      path: '/api/viral-formats/$file'
+      fullPath: '/api/viral-formats/$file'
+      preLoaderRoute: typeof ApiViralFormatsFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/asaas': {
       id: '/api/webhooks/asaas'
       path: '/api/webhooks/asaas'
@@ -1233,6 +1253,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAccountAvatarRoute: ApiAccountAvatarRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiShareTokenRoute: ApiShareTokenRoute,
+  ApiViralFormatsFileRoute: ApiViralFormatsFileRoute,
   ApiWebhooksAsaasRoute: ApiWebhooksAsaasRoute,
   ApiWebhooksHublaRoute: ApiWebhooksHublaRoute,
   ApiClipsClipIdFileRoute: ApiClipsClipIdFileRoute,

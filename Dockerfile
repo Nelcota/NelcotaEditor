@@ -34,6 +34,8 @@ ENV NODE_ENV=production
 ENV PORT=3000
 
 COPY --from=build /app/.output ./.output
+# The formats' example videos, streamed by /api/viral-formats with Range support (see the route).
+COPY --from=build /app/media ./media
 
 USER bun
 

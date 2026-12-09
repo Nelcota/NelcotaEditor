@@ -40,7 +40,7 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Legenda dinâmica palavra por palavra",
         ],
         example: {
-            videoUrl: "/viral-formats/split-screen-example.mp4",
+            videoUrl: "/api/viral-formats/split-screen-example.mp4",
             posterUrl: "/viral-formats/split-screen-example-poster.webp",
             captionsUrl: "/viral-formats/split-screen-example.vtt",
         },
@@ -58,7 +58,7 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Bom para listas, dicas e comparativos",
         ],
         example: {
-            videoUrl: "/viral-formats/hacking-example.mp4",
+            videoUrl: "/api/viral-formats/hacking-example.mp4",
             posterUrl: "/viral-formats/ranking-example-poster.webp",
             captionsUrl: "/viral-formats/hacking-example.vtt",
         },
@@ -76,7 +76,7 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Bom para comparar produtos, hábitos e estratégias",
         ],
         example: {
-            videoUrl: "/viral-formats/contrast-example.mp4",
+            videoUrl: "/api/viral-formats/contrast-example.mp4",
             posterUrl: "/viral-formats/contrast-example-poster.webp",
             captionsUrl: "/viral-formats/contrast-example.vtt",
         },
@@ -94,7 +94,7 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Mudanças de enquadramento nos momentos de ênfase",
         ],
         example: {
-            videoUrl: "/viral-formats/dynamic-gamified-example.mp4",
+            videoUrl: "/api/viral-formats/dynamic-gamified-example.mp4",
             posterUrl: "/viral-formats/dynamic-gamified-example-poster.webp",
             captionsUrl: "/viral-formats/dynamic-gamified-example.vtt",
         },
@@ -112,7 +112,7 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Trilha instrumental baixa para preservar a voz",
         ],
         example: {
-            videoUrl: "/viral-formats/dynamic-captions-example.mp4",
+            videoUrl: "/api/viral-formats/dynamic-captions-example.mp4",
             posterUrl: "/viral-formats/dynamic-captions-gallery-poster.webp",
             captionsUrl: "/viral-formats/dynamic-captions-example.vtt",
         },
@@ -130,7 +130,7 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
             "Ícones e efeitos sonoros pontuam a explicação",
         ],
         example: {
-            videoUrl: "/viral-formats/yap-example.mp4",
+            videoUrl: "/api/viral-formats/yap-example.mp4",
             posterUrl: "/viral-formats/yap-example-poster.webp",
             captionsUrl: "/viral-formats/yap-example.vtt",
         },
