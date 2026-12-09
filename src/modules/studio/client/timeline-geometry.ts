@@ -107,3 +107,22 @@ export function tickSeconds(window: TimelineWindow): Array<number> {
 export function clamp(value: number, min: number, max: number): number {
     return Math.min(Math.max(value, min), max);
 }
+
+const TENTHS_PER_SECOND = 10;
+
+/** The middle of each of `count` equal slices of the window, to a tenth of a second. */
+export function filmstripSeconds(window: TimelineWindow, count: number): Array<number> {
+    const span = window.toSeconds - window.fromSeconds;
+
+    if (count <= 0 || Number.isFinite(span) === false || span <= 0) {
+        return [];
+    }
+
+    const step = span / count;
+
+    return Array.from({ length: count }, (_, index) => {
+        const seconds = window.fromSeconds + step * (index + 0.5);
+
+        return Math.round(seconds * TENTHS_PER_SECOND) / TENTHS_PER_SECOND;
+    });
+}

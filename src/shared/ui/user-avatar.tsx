@@ -31,10 +31,17 @@ interface UserAvatarProps {
     name: string;
     avatar: AvatarPicture;
     className?: string;
+    /** "lazy" in long lists, where most rows start below the fold. */
+    loading?: "eager" | "lazy";
 }
 
 /** Photo, chosen mascot or initials, always in the same round frame. Decorative: the name is nearby. */
-export function UserAvatar({ name, avatar, className }: UserAvatarProps): ReactNode {
+export function UserAvatar({
+    name,
+    avatar,
+    className,
+    loading = "eager",
+}: UserAvatarProps): ReactNode {
     const frameClass = cn(FRAME_CLASS, className);
 
     if (avatar.kind === "photo") {
@@ -42,6 +49,7 @@ export function UserAvatar({ name, avatar, className }: UserAvatarProps): ReactN
             <span className={frameClass} aria-hidden="true">
                 <img
                     src={avatar.url}
+                    loading={loading}
                     alt=""
                     className="size-full object-cover outline-1 -outline-offset-1 outline-solid outline-white/10"
                 />

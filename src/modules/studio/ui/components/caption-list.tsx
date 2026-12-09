@@ -204,7 +204,8 @@ export function CaptionList(props: CaptionListProps): ReactNode {
     const { editor, words, playingIndex, openIndex, onOpen, onSeek, isLocked } = props;
     const draft = editor.draft;
     const cues = draft.cues;
-    // Each check scans the whole transcript; the list re-renders every frame while the clip plays.
+    // Each check scans the whole transcript; while the clip plays the list re-renders only when the
+    // spoken caption changes (playingIndex), not on every frame.
     const editedIndexes = findEditedCueIndexes(cues, words);
     const captionReset = useCaptionReset(editor, words);
     const undoableReset = captionReset.undoableReset;

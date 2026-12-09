@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { VideoStatus } from "#/modules/video-records/model/video-status";
 import type { VideoListPage } from "#/modules/videos/model/video-list-page";
+import { videoDetailsQueryOptions } from "#/modules/videos/model/video-queries";
 import type { VideoSummary } from "#/modules/videos/model/video-views";
 import { listVideos } from "#/modules/videos/server/video-functions";
 import { getVideoProgress } from "#/modules/videos/server/video-progress-functions";
@@ -96,5 +97,35 @@ describe("useVideoProgressWatch", () => {
         });
 
         expect(await screen.findByText("Entrevista: Pronto")).toBeDefined();
+    });
+
+    it("writes the polled percent into the open video's details", async () => {
+        const transcribing = buildVideo("transcribing");
+        vi.mocked(listVideos).mockResolvedValue(toPage([transcribing]));
+        vi.mocked(getVideoProgress).mockResolvedValue([
+            {
+                id: transcribing.id,
+                title: transcribing.title,
+                status: "transcribing",
+                progressPercent: 95,
+                isCancelling: false,
+                readyClipCount: 0,
+            },
+        ]);
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        const detailsKey = videoDetailsQueryOptions(transcribing.id).queryKey;
+        queryClient.setQueryData(detailsKey, { video: transcribing, clips: [] });
+        render(
+            <QueryClientProvider client={queryClient}>
+                <StageAnnouncer />
+            </QueryClientProvider>,
+        );
+
+        await vi.waitFor(async () => {
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MILLISECONDS);
+            });
+            expect(queryClient.getQueryData(detailsKey)?.video.progressPercent).toBe(95);
+        });
     });
 });

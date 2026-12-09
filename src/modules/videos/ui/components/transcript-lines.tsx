@@ -46,13 +46,14 @@ const TranscriptLine = memo(function TranscriptLine({
     onSeek,
 }: TranscriptLineProps) {
     return (
-        <li>
+        <li className="list-row-lazy">
             <button
                 type="button"
                 onClick={() => onSeek(line.startSeconds)}
                 aria-current={toAriaCurrent(isPlaying)}
+                // Inset ring: the row's content-visibility clips whatever is drawn outside it.
                 className={cn(
-                    "grid w-full grid-cols-[3.5rem_minmax(0,1fr)] gap-3 rounded-lg px-2.5 py-2 text-start text-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-[0.99]",
+                    "grid w-full grid-cols-[3.5rem_minmax(0,1fr)] gap-3 rounded-lg px-2.5 py-2 text-start text-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-inset motion-safe:active:scale-[0.99]",
                     "aria-[current=time]:bg-accent",
                 )}
             >

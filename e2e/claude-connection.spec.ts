@@ -144,7 +144,7 @@ test("signs a signed-out person in before asking for consent", async ({
 const EDITABLE_FORMATS = ["Contraste", "Dinâmico gamificado", "Ranking", "Yap", "Legenda Dinâmica"];
 const FORMATS_TESTED_FROM_LESSONS = new Set(["Yap", "Legenda Dinâmica"]);
 const PREPARE_REQUEST_LABEL = "Preparar pedido para o Claude";
-const UPLOAD_FIXTURE = "public/viral-formats/contrast-example.mp4";
+const UPLOAD_FIXTURE = "media/viral-formats/contrast-example.mp4";
 
 async function exchangeClaudeToken(
     request: APIRequestContext,
