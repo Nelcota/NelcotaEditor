@@ -11,6 +11,7 @@ import {
     editAssetJobSchema,
     ensureEditAssetQueue,
 } from "#/modules/viral-formats/server/edit-asset-queue.server";
+import { startEditAssetUploadSweepWorker } from "#/modules/viral-formats/server/edit-asset-upload-sweep.server";
 import { createEditAssetWorkspace } from "#/modules/viral-formats/server/edit-workspace.server";
 import { runFormatFfmpeg } from "#/modules/viral-formats/server/render-presenter.server";
 import { editFormatAssets } from "#/modules/viral-formats/viral-formats.schema";
@@ -140,6 +141,7 @@ export async function processEditAsset(assetId: string, signal: AbortSignal): Pr
 }
 
 export async function startEditAssetWorker(): Promise<void> {
+    await startEditAssetUploadSweepWorker();
     await ensureEditAssetQueue();
     const queue = await getJobQueue();
     await queue.work(EDIT_ASSET_QUEUE, { includeMetadata: true }, async (jobs) => {
