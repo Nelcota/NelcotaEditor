@@ -1,38 +1,15 @@
-import {
-    Area,
-    AreaChart,
-    CartesianGrid,
-    ReferenceDot,
-    ResponsiveContainer,
-    XAxis,
-    YAxis,
-} from "recharts";
 import type { ReactNode } from "react";
 import { formatDayLabel, formatInteger } from "#/modules/overview/model/format-metric";
 import type { OverviewStats } from "#/modules/overview/model/overview-views";
+import { DailyClipsChart } from "#/modules/overview/ui/components/daily-clips-chart";
+import type { DailyPoint } from "#/modules/overview/ui/components/daily-clips-chart";
 import { toVideoMascotIndex } from "#/modules/videos/model/video-mascot";
 import { Mascot } from "#/shared/ui/mascot";
 import type { LibraryClip } from "#/modules/videos/model/video-views";
 import { pluralize } from "#/shared/ui/pluralize";
 
 const RANKED_CLIP_COUNT = 6;
-const CHART_HEIGHT = 190;
 const MAX_SCORE = 100;
-const AXIS_TICK = {
-    fill: "var(--muted-foreground)",
-    fontSize: 13,
-    style: { fontVariantNumeric: "tabular-nums" },
-};
-
-interface DailyPoint {
-    day: string;
-    clips: number;
-}
-
-interface Peak {
-    day: string;
-    clips: number;
-}
 
 function toDailyPoints(stats: OverviewStats): Array<DailyPoint> {
     const daily = stats.metrics.clipsReady.daily;
@@ -41,8 +18,8 @@ function toDailyPoints(stats: OverviewStats): Array<DailyPoint> {
 }
 
 /** The busiest day; null when no clip came out in the period. */
-function findPeak(points: Array<DailyPoint>): Peak | null {
-    let peak: Peak | null = null;
+function findPeak(points: Array<DailyPoint>): DailyPoint | null {
+    let peak: DailyPoint | null = null;
 
     for (const point of points) {
         if (point.clips > 0 && (peak === null || point.clips > peak.clips)) {
@@ -137,98 +114,8 @@ function ClipRanking({ clips }: { clips: Array<LibraryClip> }): ReactNode {
     );
 }
 
-type PeakLabelPosition = "top" | "left" | "right";
-
-/** Share of the axis near each edge where a label above the dot would be cut by the chart's side. */
-const EDGE_SHARE = 0.2;
-
-/** Near either side the peak's label leans inward, so a peak on the first or last day stays readable. */
-function toPeakLabelPosition(points: Array<DailyPoint>, peak: Peak): PeakLabelPosition {
-    const lastIndex = points.length - 1;
-    const peakIndex = points.findIndex((point) => point.day === peak.day);
-
-    if (lastIndex <= 0 || peakIndex < 0) {
-        return "top";
-    }
-
-    const position = peakIndex / lastIndex;
-
-    if (position >= 1 - EDGE_SHARE) {
-        return "left";
-    }
-
-    if (position <= EDGE_SHARE) {
-        return "right";
-    }
-
-    return "top";
-}
-
-function DailyClipsChart({
-    points,
-    peak,
-}: {
-    points: Array<DailyPoint>;
-    peak: Peak | null;
-}): ReactNode {
-    return (
-        <div className="grid gap-2">
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span aria-hidden="true" className="size-2 rounded-full bg-chart-current" />
-                Cortes por dia
-            </p>
-            <div aria-hidden="true">
-                <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-                    <AreaChart data={points} margin={{ top: 22, right: 8, bottom: 0, left: -20 }}>
-                        <CartesianGrid vertical={false} stroke="var(--border)" />
-                        <XAxis
-                            dataKey="day"
-                            tickFormatter={formatDayLabel}
-                            tick={AXIS_TICK}
-                            tickLine={false}
-                            axisLine={false}
-                            minTickGap={32}
-                        />
-                        <YAxis
-                            allowDecimals={false}
-                            tick={AXIS_TICK}
-                            tickLine={false}
-                            axisLine={false}
-                        />
-                        <Area
-                            type="monotone"
-                            dataKey="clips"
-                            stroke="var(--chart-current)"
-                            strokeWidth={2}
-                            fill="var(--chart-current)"
-                            fillOpacity={0.08}
-                            isAnimationActive={false}
-                        />
-                        {peak !== null && (
-                            <ReferenceDot
-                                x={peak.day}
-                                y={peak.clips}
-                                r={4}
-                                fill="var(--chart-current)"
-                                stroke="var(--card)"
-                                label={{
-                                    value: `${peak.clips} ${pluralize(peak.clips, "corte", "cortes")}`,
-                                    position: toPeakLabelPosition(points, peak),
-                                    fill: "var(--foreground)",
-                                    fontSize: 13,
-                                    fontWeight: 700,
-                                }}
-                            />
-                        )}
-                    </AreaChart>
-                </ResponsiveContainer>
-            </div>
-        </div>
-    );
-}
-
 /** One sentence on what the card shows, like the reference's answer under the chart. */
-function describeResults(clips: Array<LibraryClip>, peak: Peak | null): string {
+function describeResults(clips: Array<LibraryClip>, peak: DailyPoint | null): string {
     const best = rankClips(clips)[0];
     const parts: Array<string> = [];
 
