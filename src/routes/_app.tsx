@@ -17,7 +17,11 @@ import { VideoProgressWatcher } from "#/modules/videos/ui/components/video-progr
 
 export const Route = createFileRoute("/_app")({
     beforeLoad: async ({ context, location, params }) => {
-        const user = await context.queryClient.fetchQuery(currentUserQueryOptions());
+        // Both are needed before the page may open, and the switches are public: ask at once.
+        const [user, switches] = await Promise.all([
+            context.queryClient.fetchQuery(currentUserQueryOptions()),
+            context.queryClient.fetchQuery(appSwitchStatesQueryOptions()),
+        ]);
 
         // An unknown address (the catch-all child) is a 404 for everyone, not a sign-in prompt.
         if (user === null && "_splat" in params) {
@@ -30,8 +34,6 @@ export const Route = createFileRoute("/_app")({
         }
 
         // Only the way there: every server function refuses non-admins during maintenance itself.
-        const switches = await context.queryClient.fetchQuery(appSwitchStatesQueryOptions());
-
         if (switches["maintenance-mode"] === true && user.isAdmin === false) {
             throw redirect({ to: "/maintenance" });
         }
