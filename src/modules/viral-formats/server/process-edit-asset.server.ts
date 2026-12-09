@@ -1,5 +1,4 @@
-import { mkdtemp, rm, stat } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { db } from "#/db/database.server";
@@ -12,6 +11,7 @@ import {
     editAssetJobSchema,
     ensureEditAssetQueue,
 } from "#/modules/viral-formats/server/edit-asset-queue.server";
+import { createEditAssetWorkspace } from "#/modules/viral-formats/server/edit-workspace.server";
 import { runFormatFfmpeg } from "#/modules/viral-formats/server/render-presenter.server";
 import { editFormatAssets } from "#/modules/viral-formats/viral-formats.schema";
 import type { StoredEditFormatAsset } from "#/modules/viral-formats/viral-formats.schema";
@@ -121,7 +121,7 @@ export async function processEditAsset(assetId: string, signal: AbortSignal): Pr
         return;
     }
 
-    const workDirectory = await mkdtemp(path.join(tmpdir(), "nelcota-edit-asset-"));
+    const workDirectory = await createEditAssetWorkspace(assetId);
 
     try {
         const content = await prepareAsset(asset, { workDirectory, signal });
