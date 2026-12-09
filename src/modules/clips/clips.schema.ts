@@ -3,6 +3,7 @@ import {
     bigint,
     check,
     doublePrecision,
+    index,
     integer,
     jsonb,
     pgEnum,
@@ -82,6 +83,12 @@ export const clips = pgTable(
         // One clip per slot: a second run of the selection can never duplicate the video's clips.
         // Its leading column also serves every "clips of this video" query.
         uniqueIndex("clips_video_id_position_idx").on(table.videoId, table.position),
+        // The stored bytes backfill reads only the rows it still has to measure.
+        index("clips_unmeasured_files_idx")
+            .on(table.id)
+            .where(
+                sql`${table.outputBytes} is null and (${table.outputPath} is not null or ${table.posterPath} is not null)`,
+            ),
         check(
             "clips_done_has_output",
             sql`${table.status} <> 'done' or ${table.outputPath} is not null`,

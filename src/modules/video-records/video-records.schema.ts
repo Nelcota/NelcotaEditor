@@ -77,8 +77,24 @@ export const videos = pgTable(
             .notNull(),
     },
     (table) => [
-        // Every list is "this user's videos, newest first".
-        index("videos_user_id_created_at_idx").on(table.userId, table.createdAt.desc()),
+        // Every list is "this user's videos, newest first"; the id breaks ties for the keyset cursor.
+        // NULLS FIRST is what a plain ORDER BY ... DESC means, so the index serves it with no sort.
+        index("videos_user_id_created_at_id_idx").on(
+            table.userId,
+            table.createdAt.desc().nullsFirst(),
+            table.id.desc().nullsFirst(),
+        ),
+        // The admin list and its status filters, newest first. The status one also finds the few
+        // unfinished videos the recovery sweeps look at. updated_at stays out of every index on
+        // purpose: progress writes change it every few seconds and would lose HOT updates.
+        index("videos_created_at_idx").on(table.createdAt.desc().nullsFirst()),
+        index("videos_status_created_at_idx").on(table.status, table.createdAt.desc().nullsFirst()),
+        // The stored bytes backfill reads only the rows it still has to measure.
+        index("videos_unmeasured_files_idx")
+            .on(table.id)
+            .where(
+                sql`${table.sourceBytes} is null and (${table.sourcePath} is not null or ${table.thumbnailPath} is not null)`,
+            ),
         check("videos_purpose_known", sql`${table.purpose} in (${sql.raw(PURPOSE_LIST)})`),
         check(
             "videos_requested_clip_count_range",
