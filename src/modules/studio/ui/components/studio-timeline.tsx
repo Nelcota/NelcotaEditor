@@ -4,11 +4,13 @@ import type { ReactNode } from "react";
 import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS } from "#/modules/clips/model/clip-limits";
 import { CueTrack } from "#/modules/studio/ui/components/cue-track";
 import {
+    filmstripSeconds,
     secondsAtPointer,
     tickSeconds,
     toPercent,
 } from "#/modules/studio/client/timeline-geometry";
 import type { TimelineWindow } from "#/modules/studio/client/timeline-geometry";
+import { useFilmstripFrames } from "#/modules/studio/ui/hooks/use-filmstrip-frames";
 import { usePlaybackValue } from "#/modules/studio/ui/hooks/playback-clock";
 import type { PlaybackClock } from "#/modules/studio/ui/hooks/playback-clock";
 import { TrimRange } from "#/modules/studio/ui/components/trim-range";
@@ -17,7 +19,7 @@ import { Button } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
 import { formatClock } from "#/shared/ui/format";
 
-// Ten frames recognise the scene without asking the server for many seeks.
+// Ten frames recognise the scene; one hidden video seeks to each in turn.
 const FILMSTRIP_FRAMES = 10;
 
 interface StudioTimelineProps {
@@ -35,32 +37,28 @@ interface StudioTimelineProps {
     onMarkEnd: () => void;
 }
 
+function FilmstripFrames({ sourceUrl, window }: { sourceUrl: string; window: TimelineWindow }) {
+    const frameSeconds = filmstripSeconds(window, FILMSTRIP_FRAMES);
+    const containerRef = useFilmstripFrames({ sourceUrl, secondsKey: frameSeconds.join(",") });
+
+    return (
+        <div ref={containerRef} className="absolute inset-0 flex bg-black" aria-hidden="true">
+            {frameSeconds.map((seconds) => (
+                <canvas
+                    key={seconds}
+                    className="h-full min-w-0 flex-1 border-r border-black/60 object-cover"
+                />
+            ))}
+        </div>
+    );
+}
+
 function Filmstrip({ sourceUrl, window }: { sourceUrl: string | null; window: TimelineWindow }) {
     if (sourceUrl === null) {
         return <div className="absolute inset-0 bg-secondary" />;
     }
 
-    const step = (window.toSeconds - window.fromSeconds) / FILMSTRIP_FRAMES;
-
-    return (
-        <div className="absolute inset-0 flex bg-black" aria-hidden="true">
-            {Array.from({ length: FILMSTRIP_FRAMES }, (_, index) => {
-                const seconds = Math.round(window.fromSeconds + step * (index + 0.5));
-
-                return (
-                    <video
-                        key={seconds}
-                        src={`${sourceUrl}#t=${seconds}`}
-                        muted
-                        playsInline
-                        preload="metadata"
-                        tabIndex={-1}
-                        className="h-full min-w-0 flex-1 border-r border-black/60 object-cover"
-                    />
-                );
-            })}
-        </div>
-    );
+    return <FilmstripFrames sourceUrl={sourceUrl} window={window} />;
 }
 
 function Ruler({ window }: { window: TimelineWindow }): ReactNode {

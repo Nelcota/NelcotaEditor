@@ -122,7 +122,7 @@ export function StudioPreview(props: StudioPreviewProps): ReactNode {
                     disableRemotePlayback
                     ref={videoRef}
                     src={`${sourceUrl}#t=${firstStartSeconds}`}
-                    preload="auto"
+                    preload="metadata"
                     playsInline
                     onError={() => setHasPlaybackError(true)}
                     onClick={playback.togglePlay}
