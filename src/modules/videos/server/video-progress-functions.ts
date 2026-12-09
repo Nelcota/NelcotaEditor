@@ -6,7 +6,7 @@ import { authMiddleware } from "#/modules/auth/server/auth-middleware";
 import { isVideoWorking } from "#/modules/video-records/model/video-status";
 import type { VideoStatus } from "#/modules/video-records/model/video-status";
 import { videos } from "#/modules/video-records/video-records.schema";
-import { countReadyClips } from "#/modules/videos/server/video-queries.server";
+import { readyClipCount } from "#/modules/videos/server/video-queries.server";
 import { MAX_VIDEOS_PER_PAGE } from "#/modules/videos/model/video-list-page";
 
 /** More than anyone has in the queue at once; it caps the query the poll can ask for. */
@@ -43,11 +43,11 @@ export const getVideoProgress = createServerFn({ method: "GET" })
                 status: videos.status,
                 progressPercent: videos.progressPercent,
                 cancelRequested: videos.cancelRequested,
+                // Counted per row the owner filter keeps, so another person's clips never are.
+                readyClipCount,
             })
             .from(videos)
             .where(and(eq(videos.userId, context.user.id), inArray(videos.id, data.videoIds)));
-        // Only the owned ids found above, so another person's clips are never counted.
-        const readyCounts = await countReadyClips(rows.map((row) => row.id));
 
         return rows.map((row) => ({
             id: row.id,
@@ -55,6 +55,6 @@ export const getVideoProgress = createServerFn({ method: "GET" })
             status: row.status,
             progressPercent: row.progressPercent,
             isCancelling: row.cancelRequested && isVideoWorking(row.status),
-            readyClipCount: readyCounts.get(row.id) ?? 0,
+            readyClipCount: row.readyClipCount,
         }));
     });

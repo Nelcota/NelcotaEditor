@@ -9,7 +9,12 @@ import { MAX_VIDEOS_PER_PAGE, videoListInputSchema } from "#/modules/videos/mode
 import type { VideoListInput, VideoListPage } from "#/modules/videos/model/video-list-page";
 import type { VideoSort } from "#/modules/videos/model/video-sort";
 import type { VideoSummary } from "#/modules/videos/model/video-views";
-import { countUserVideos, listUserVideosPage } from "#/modules/videos/server/video-queries.server";
+import {
+    countUserVideos,
+    findUserVideoSummaryRow,
+    listUserVideosPage,
+} from "#/modules/videos/server/video-queries.server";
+import { clips } from "#/modules/clips/clips.schema";
 
 // Runs against the test database from .env.test: bun run test:integration
 
@@ -323,5 +328,59 @@ describe("countUserVideos", () => {
         const counts = await countUserVideos(userId);
 
         expect(counts).toEqual({ all: 4, processing: 2, done: 1, failed: 1, cancelled: 0 });
+    });
+});
+
+async function insertClips(videoId: string, statuses: Array<"done" | "failed">): Promise<void> {
+    await db.insert(clips).values(
+        statuses.map((status, position) => ({
+            videoId,
+            position,
+            title: `Corte ${position}`,
+            reason: "Test reason",
+            startSeconds: 0,
+            endSeconds: 30,
+            score: 50,
+            status,
+            outputPath: `videos/${videoId}/clips/${position}.mp4`,
+        })),
+    );
+}
+
+describe("ready clip counts", () => {
+    test("counts only each listed video's ready clips", async () => {
+        const userId = await createTestUser();
+        const [withClips, withoutClips] = await insertVideos(userId, [
+            { title: "Com cortes", createdAt: "2026-11-20 12:00:02+00" },
+            { title: "Sem cortes", createdAt: "2026-11-20 12:00:01+00" },
+        ]);
+
+        if (withClips === undefined || withoutClips === undefined) {
+            throw new Error("The videos were not inserted");
+        }
+
+        await insertClips(withClips, ["done", "failed", "done"]);
+
+        const page = await listUserVideosPage(userId, firstPageInput("newest", 10));
+
+        expect(page.items.map((video) => [video.title, video.readyClipCount])).toEqual([
+            ["Com cortes", 2],
+            ["Sem cortes", 0],
+        ]);
+    });
+});
+
+describe("findUserVideoSummaryRow", () => {
+    test("finds the user's own video and hides another user's", async () => {
+        const userId = await createTestUser();
+        const otherUserId = await createTestUser();
+        const [videoId] = await insertVideos(userId, [{ title: "Meu vídeo" }]);
+
+        if (videoId === undefined) {
+            throw new Error("The video was not inserted");
+        }
+
+        expect((await findUserVideoSummaryRow(userId, videoId))?.title).toBe("Meu vídeo");
+        expect(await findUserVideoSummaryRow(otherUserId, videoId)).toBeNull();
     });
 });

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, notInArray, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { db } from "#/db/database.server";
 import { clips } from "#/modules/clips/clips.schema";
@@ -157,18 +157,27 @@ function startAfter(sort: VideoSort, cursor: VideoListCursor | null): SQL | unde
     return COMES_AFTER[sort](cursor);
 }
 
-export async function countReadyClips(videoIds: Array<string>): Promise<Map<string, number>> {
-    if (videoIds.length === 0) {
-        return new Map();
-    }
+/**
+ * The ready clips of the video in the same row, instead of a second query. Postgres evaluates
+ * the subquery after ORDER BY and LIMIT, so only the rows returned count their clips.
+ */
+export const readyClipCount = sql<number>`(${db
+    .select({ value: count() })
+    .from(clips)
+    .where(and(eq(clips.videoId, videos.id), eq(clips.status, "done")))})`.mapWith(Number);
 
+/** The columns of one of the user's videos that its summary shows; null when missing or not theirs. */
+export async function findUserVideoSummaryRow(
+    userId: string,
+    videoId: string,
+): Promise<VideoSummaryRow | null> {
     const rows = await db
-        .select({ videoId: clips.videoId, readyCount: count() })
-        .from(clips)
-        .where(and(inArray(clips.videoId, videoIds), eq(clips.status, "done")))
-        .groupBy(clips.videoId);
+        .select(VIDEO_SUMMARY_COLUMNS)
+        .from(videos)
+        .where(and(eq(videos.id, videoId), eq(videos.userId, userId)))
+        .limit(1);
 
-    return new Map(rows.map((row) => [row.videoId, row.readyCount]));
+    return rows[0] ?? null;
 }
 
 /** One page of the user's videos that match the filter and the search, in the asked order. */
@@ -186,7 +195,11 @@ export async function listUserVideosPage(
     );
     const [rows, countRows] = await Promise.all([
         db
-            .select({ ...VIDEO_SUMMARY_COLUMNS, cursorCreatedAt: cursorTime(videos.createdAt) })
+            .select({
+                ...VIDEO_SUMMARY_COLUMNS,
+                readyClipCount,
+                cursorCreatedAt: cursorTime(videos.createdAt),
+            })
             .from(videos)
             .where(and(matching, startAfter(sort, cursor)))
             .orderBy(...ORDER_BY[sort])
@@ -195,8 +208,7 @@ export async function listUserVideosPage(
         db.select({ total: count() }).from(videos).where(matching),
     ]);
     const pageRows = rows.slice(0, limit);
-    const readyCounts = await countReadyClips(pageRows.map((row) => row.id));
-    const items = pageRows.map((row) => toVideoSummary(row, readyCounts.get(row.id) ?? 0));
+    const items = pageRows.map((row) => toVideoSummary(row, row.readyClipCount));
     const totalCount = countRows[0]?.total ?? 0;
     const lastRow = pageRows.at(-1);
 
