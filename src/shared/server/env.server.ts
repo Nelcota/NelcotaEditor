@@ -55,6 +55,11 @@ const baseEnvironmentSchema = z.object({
     // visitors, so the production checks that only it needs run unless a process says otherwise.
     PROCESS_ROLE: z.enum(PROCESS_ROLES).default(WEB_ROLE),
     DATABASE_URL: z.string().min(1),
+    // Connections the app's own pool may open (pg-boss keeps a separate pool). Unset: the worker
+    // gets one per locked run plus room for queries, the web server node-postgres's default.
+    DATABASE_POOL_SIZE: optionalTextSchema.pipe(
+        z.coerce.number<string>().int().min(4).max(50).optional(),
+    ),
     STORAGE_DIR: z.string().min(1),
     // The worker's scratch space (downloads, audio chunks, renders before they are stored).
     // Replicas may share it: a worker start removes only workspaces no worker is processing.

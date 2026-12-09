@@ -1,6 +1,6 @@
 import { and, asc, inArray, lt, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
-import { PROCESS_VIDEO_QUEUE } from "#/modules/processing/server/video-processing-queue.server";
+import { VIDEO_RUN_QUEUE_NAMES } from "#/modules/processing/server/video-processing-queue.server";
 import { WORKING_VIDEO_STATUSES } from "#/modules/video-records/model/video-status";
 import type { VideoStatus } from "#/modules/video-records/model/video-status";
 import { videos } from "#/modules/video-records/video-records.schema";
@@ -21,7 +21,7 @@ export interface VideoWithoutJob {
 }
 
 /**
- * Unfinished videos that no job of the processing queue waits for or runs: their job died (a
+ * Unfinished videos that no job of the processing or Studio render queue waits for or runs: their job died (a
  * crash, a stop that could not be recorded, a lock another run held). One statement, so a run that
  * finishes between the two reads is never counted.
  */
@@ -38,7 +38,7 @@ export async function findVideosWithoutJob(): Promise<Array<VideoWithoutJob>> {
             and(
                 inArray(videos.status, UNFINISHED_VIDEO_STATUSES),
                 lt(videos.updatedAt, sql`now() - ${STUCK_AFTER}`),
-                sql`not exists (select 1 from pgboss.job where job.name = ${PROCESS_VIDEO_QUEUE} and job.singleton_key = ${videos.id}::text and job.state in ('created', 'retry', 'active'))`,
+                sql`not exists (select 1 from pgboss.job where job.name in (${VIDEO_RUN_QUEUE_NAMES}) and job.singleton_key = ${videos.id}::text and job.state in ('created', 'retry', 'active'))`,
             ),
         )
         .orderBy(asc(videos.updatedAt))

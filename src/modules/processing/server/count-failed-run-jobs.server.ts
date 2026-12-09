@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db/database.server";
-import { PROCESS_VIDEO_QUEUE } from "#/modules/processing/server/video-processing-queue.server";
+import { VIDEO_RUN_QUEUE_NAMES } from "#/modules/processing/server/video-processing-queue.server";
 import type { VideoRun } from "#/modules/video-records/server/video-progress.server";
 
 const countRowSchema = z.object({
@@ -35,7 +35,7 @@ export async function countFailedRunJobs(run: VideoRun): Promise<number> {
     }
 
     const result = await db.execute(
-        sql`select count(*)::text as "failedJobCount" from pgboss.job where name = ${PROCESS_VIDEO_QUEUE} and singleton_key = ${videoId} and state = 'failed' and ${createdInRun(processingStartedAt)}`,
+        sql`select count(*)::text as "failedJobCount" from pgboss.job where name in (${VIDEO_RUN_QUEUE_NAMES}) and singleton_key = ${videoId} and state = 'failed' and ${createdInRun(processingStartedAt)}`,
     );
     const parsed = countRowSchema.safeParse(result.rows[0]);
 

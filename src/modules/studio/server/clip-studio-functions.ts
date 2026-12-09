@@ -10,7 +10,7 @@ import {
     renderClipDraftInputSchema,
     saveClipDraftInputSchema,
 } from "#/modules/clips/model/clip-studio";
-import { enqueueVideoProcessing } from "#/modules/processing/server/video-processing-queue.server";
+import { enqueueStudioClipRender } from "#/modules/processing/server/video-processing-queue.server";
 import type { RenderDraftResult, SaveDraftResult } from "#/modules/studio/model/clip-studio-view";
 import {
     assertDraftFitsVideo,
@@ -125,7 +125,7 @@ async function applyDraftAndRequeue(target: DraftToApply): Promise<RenderDraftRe
                 throw new UserFacingError(VIDEO_ALREADY_PROCESSING_MESSAGE);
             }
 
-            await enqueueVideoProcessing({ videoId, userId, processingStartedAt }, jobDatabase);
+            await enqueueStudioClipRender({ videoId, userId, processingStartedAt }, jobDatabase);
             return { kind: "queued" };
         },
     );

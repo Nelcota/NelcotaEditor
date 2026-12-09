@@ -1,9 +1,9 @@
 import PaperclipIcon from "~icons/lucide/paperclip";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { uploadEditAssetFile } from "#/modules/viral-formats/client/upload-edit-asset-file";
 import {
     EDIT_ASSET_ACCEPT,
-    MAX_EDIT_ASSET_BYTES,
     MAX_EDIT_ASSET_AUDIO_SECONDS,
     MAX_EDIT_ASSET_MEGABYTES,
     MAX_EDIT_ASSETS,
@@ -11,7 +11,6 @@ import {
 import type { EditFormatAsset } from "#/modules/viral-formats/model/edit-format-asset";
 import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
 import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
-import { uploadMyEditAsset } from "#/modules/viral-formats/server/edit-format-asset-functions";
 import { buttonVariants } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
@@ -21,17 +20,6 @@ const STATUS_LABELS = {
     ready: "Disponível para o Claude",
     failed: "Não foi possível processar",
 };
-
-async function sendAsset(file: File, format: EditFormat): Promise<void> {
-    if (file.size === 0 || file.size > MAX_EDIT_ASSET_BYTES) {
-        throw new Error(`Escolha um arquivo de até ${MAX_EDIT_ASSET_MEGABYTES} MB.`);
-    }
-
-    const form = new FormData();
-    form.set("format", format);
-    form.set("file", file);
-    await uploadMyEditAsset({ data: form });
-}
 
 interface SessionFormatAssetsProps {
     assets: ReadonlyArray<EditFormatAsset>;
@@ -44,7 +32,7 @@ export function SessionFormatAssets(props: SessionFormatAssetsProps): ReactNode 
     const queryClient = useQueryClient();
     const assetCount = assets.filter((asset) => asset.status !== "failed").length;
     const upload = useMutation({
-        mutationFn: (file: File) => sendAsset(file, format),
+        mutationFn: (file: File) => uploadEditAssetFile(file, format),
         onMutate: () => onUploadingChange(true),
         onSuccess: () => invalidateEditSessionQueries(queryClient),
         onSettled: () => onUploadingChange(false),

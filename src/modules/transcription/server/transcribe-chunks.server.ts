@@ -21,6 +21,23 @@ export interface ChunksToTranscribe {
     signal: AbortSignal;
 }
 
+/**
+ * Every request to Whisper from this worker goes through one limit (TRANSCRIPTION_CONCURRENCY),
+ * whichever video or edit asset it is for, so the Whisper service never gets more at once than
+ * it has model workers.
+ */
+export function transcribeWithinLimit(
+    chunk: AudioChunk,
+    language: string | null,
+    signal: AbortSignal,
+): Promise<ChunkTranscription> {
+    const slots = (transcriptionSlots ??= createConcurrencyLimit(
+        getEnvironment().TRANSCRIPTION_CONCURRENCY,
+    ));
+
+    return slots.run(signal, () => transcribeAudioChunk(chunk, language, signal));
+}
+
 function joinChunks(results: Array<ChunkTranscription>): Transcription {
     const detectedLanguage = results.find((result) => result.language !== null)?.language ?? null;
 
@@ -36,9 +53,6 @@ export async function transcribeChunks(
     onProgress: (percent: number) => void,
 ): Promise<Transcription> {
     const { chunks, concurrency, language } = input;
-    const slots = (transcriptionSlots ??= createConcurrencyLimit(
-        getEnvironment().TRANSCRIPTION_CONCURRENCY,
-    ));
     const siblingFailure = new AbortController();
     const signal = AbortSignal.any([input.signal, siblingFailure.signal]);
     const failures: Array<unknown> = [];
@@ -52,9 +66,7 @@ export async function transcribeChunks(
             }
 
             try {
-                const result = await slots.run(signal, () =>
-                    transcribeAudioChunk(chunk, language, signal),
-                );
+                const result = await transcribeWithinLimit(chunk, language, signal);
                 completedChunks += 1;
                 onProgress((completedChunks / chunks.length) * PERCENT);
                 return [result];

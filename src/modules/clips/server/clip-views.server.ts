@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import { db } from "#/db/database.server";
+import { toClipFileVersion } from "#/modules/clips/model/clip-output-file";
 import type { ClipView } from "#/modules/clips/model/clip-view";
 import { toSharedClipPagePath } from "#/modules/clips/model/shared-clip";
 import { clips } from "#/modules/clips/clips.schema";
@@ -23,6 +24,7 @@ export const CLIP_VIEW_COLUMNS = {
     aspectRatio: clips.aspectRatio,
     captionStyle: clips.captionStyle,
     outputPath: clips.outputPath,
+    posterPath: clips.posterPath,
     shareToken: clips.shareToken,
     createdAt: clips.createdAt,
 };
@@ -51,22 +53,35 @@ export function toClipView(clip: ClipViewRow): ClipView {
         captionStyle: clip.captionStyle,
         fileUrl: null,
         downloadUrl: null,
+        posterUrl: null,
         sharePath: null,
         isShared: clip.shareToken !== null,
     };
+    const outputPath = clip.outputPath;
 
-    if (clip.status !== "done" || clip.outputPath === null) {
+    if (clip.status !== "done" || outputPath === null) {
         return clipView;
     }
 
-    const fileUrl = `/api/clips/${clip.id}/file`;
+    // The render's version in the URL lets the browser keep the file's redirect for a while.
+    const version = encodeURIComponent(toClipFileVersion(outputPath));
+    const fileUrl = `/api/clips/${clip.id}/file?v=${version}`;
 
     return {
         ...clipView,
         fileUrl,
-        downloadUrl: `${fileUrl}?download=1`,
+        downloadUrl: `${fileUrl}&download=1`,
+        posterUrl: toPosterUrl(clip, version),
         sharePath: toSharePath(clip),
     };
+}
+
+function toPosterUrl(clip: ClipViewRow, version: string): string | null {
+    if (clip.posterPath === null) {
+        return null;
+    }
+
+    return `/api/clips/${clip.id}/poster?v=${version}`;
 }
 
 export async function listVideoClips(videoId: string): Promise<Array<ClipViewRow>> {

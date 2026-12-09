@@ -53,6 +53,16 @@ async function redirectFor(headers: Headers): Promise<{ response: Response; loca
     return { response, location: new URL(response.headers.get("Location") ?? "") };
 }
 
+async function stableRedirectAt(isoTime: string): Promise<Response> {
+    vi.useFakeTimers({ now: Date.parse(isoTime), toFake: ["Date"] });
+    return storage.respondWithFile(request, {
+        key: "videos/abc/clips/clip.mp4",
+        headers: new Headers(),
+        linkLifetimeSeconds: 3_600,
+        stableLinkWindowSeconds: 3_600,
+    });
+}
+
 describe("createR2FileStorage respondWithFile", () => {
     it("redirects to a signed link on the account endpoint, bucket in the path", async () => {
         const { response, location } = await redirectFor(new Headers());
@@ -86,6 +96,48 @@ describe("createR2FileStorage respondWithFile", () => {
         const { response } = await redirectFor(new Headers());
 
         expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    });
+
+    it("asks the store to answer with the route's caching", async () => {
+        const { location } = await redirectFor(
+            new Headers({ "Cache-Control": "private, no-cache" }),
+        );
+
+        expect(location.searchParams.get("response-cache-control")).toBe("private, no-cache");
+    });
+
+    describe("with a stable link window", () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it("hands out the same link to every request in the window", async () => {
+            const first = await stableRedirectAt("2026-12-09T12:05:00Z");
+            const second = await stableRedirectAt("2026-12-09T12:55:00Z");
+
+            expect(second.headers.get("Location")).toBe(first.headers.get("Location"));
+        });
+
+        it("signs at the window's start, valid for the window plus the lifetime", async () => {
+            const response = await stableRedirectAt("2026-12-09T12:05:00Z");
+            const location = new URL(response.headers.get("Location") ?? "");
+
+            expect(location.searchParams.get("X-Amz-Date")).toBe("20261209T120000Z");
+            expect(location.searchParams.get("X-Amz-Expires")).toBe("7200");
+        });
+
+        it("lets the browser keep the redirect privately until the window ends", async () => {
+            const response = await stableRedirectAt("2026-12-09T12:05:00Z");
+
+            expect(response.headers.get("Cache-Control")).toBe("private, max-age=3300");
+        });
+
+        it("signs a new link in the next window", async () => {
+            const first = await stableRedirectAt("2026-12-09T12:55:00Z");
+            const next = await stableRedirectAt("2026-12-09T13:05:00Z");
+
+            expect(next.headers.get("Location")).not.toBe(first.headers.get("Location"));
+        });
     });
 
     it("serves a proxied object directly with the supplied headers", async () => {
@@ -167,6 +219,31 @@ describe("createR2FileStorage measureFile", () => {
         } finally {
             send.mockRestore();
         }
+    });
+});
+
+describe("createR2FileStorage readFileStart", () => {
+    it("asks the store for only the bytes it needs", async () => {
+        const send = vi.spyOn(S3Client.prototype, "send");
+        send.mockImplementationOnce(() => ({
+            Body: { transformToByteArray: async () => new Uint8Array([1, 2, 3, 4]) },
+        }));
+
+        try {
+            const bytes = await storage.readFileStart("edit-assets/a/b.png", { byteCount: 4 });
+            const command = send.mock.calls[0]?.[0];
+
+            expect(Array.from(bytes)).toEqual([1, 2, 3, 4]);
+            expect(command?.input).toMatchObject({ Range: "bytes=0-3" });
+        } finally {
+            send.mockRestore();
+        }
+    });
+
+    it("refuses a byte count that is not a positive integer", async () => {
+        await expect(
+            storage.readFileStart("edit-assets/a/b.png", { byteCount: 0 }),
+        ).rejects.toThrow(RangeError);
     });
 });
 

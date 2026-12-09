@@ -21,6 +21,7 @@ function makeItem(id: string, createdAt: string): LibraryClip {
             captionStyle: "karaoke",
             fileUrl: null,
             downloadUrl: null,
+            posterUrl: null,
             sharePath: null,
             isShared: false,
         },

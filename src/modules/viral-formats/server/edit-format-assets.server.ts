@@ -76,7 +76,7 @@ export async function findFormatAsset(
     return asset ?? null;
 }
 
-async function assertAssetCapacity(userId: string, format: EditFormat): Promise<void> {
+export async function assertAssetCapacity(userId: string, format: EditFormat): Promise<void> {
     const sessions = await db
         .select({ id: editSessions.id })
         .from(editSessions)
@@ -105,7 +105,7 @@ async function assertAssetCapacity(userId: string, format: EditFormat): Promise<
     }
 }
 
-async function saveFormatAsset(
+export async function saveFormatAsset(
     asset: typeof editFormatAssets.$inferInsert & { id: string },
 ): Promise<void> {
     const jobQueue = await getJobQueue();

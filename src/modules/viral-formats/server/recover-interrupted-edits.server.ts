@@ -26,6 +26,7 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 interface InterruptedEdit {
     id: string;
+    userId: string;
     renderAttempt: number;
     automaticResumeCount: number;
 }
@@ -35,6 +36,7 @@ async function lockInterruptedEdits(transaction: Transaction): Promise<Array<Int
     return await transaction
         .select({
             id: edits.id,
+            userId: edits.userId,
             renderAttempt: edits.renderAttempt,
             automaticResumeCount: edits.automaticResumeCount,
         })
@@ -71,7 +73,10 @@ async function resumeEdit(transaction: Transaction, edit: InterruptedEdit): Prom
             automaticResumeCount: edit.automaticResumeCount + 1,
         })
         .where(and(eq(edits.id, edit.id), eq(edits.renderAttempt, edit.renderAttempt)));
-    await enqueueEditRender(edit.id, fromDrizzle(transaction, sql), nextAttempt);
+    await enqueueEditRender(
+        { editId: edit.id, userId: edit.userId, attempt: nextAttempt },
+        fromDrizzle(transaction, sql),
+    );
 }
 
 async function failEdits(transaction: Transaction, editIds: Array<string>): Promise<void> {

@@ -10,10 +10,17 @@ x-logging: &logging
         max-size: "10m"
         max-file: "3"
 
+# The host has 6 cores and 8 GB. Whisper and the worker are the batch loads and get 3 cores each;
+# the web server and Postgres share cores with them but weigh twice as much when the CPU is busy
+# (cpu_shares), so a long render does not slow the pages. Memory limits add up to about 7.3 GB,
+# leaving the rest to the system, Dokploy and Traefik.
+
 services:
     postgres:
         image: postgres:18.7-alpine
-        # Slow queries are logged without their bound values, which hold emails and tokens.
+        # Slow queries are logged without their bound values, which hold emails and tokens. Memory
+        # settings fit its 768 MB limit: a quarter for shared buffers, the planner told the page
+        # cache holds about twice that, and a small work_mem since many connections may sort.
         command:
             [
                 "postgres",
@@ -23,6 +30,16 @@ services:
                 "log_parameter_max_length=0",
                 "-c",
                 "log_parameter_max_length_on_error=0",
+                "-c",
+                "max_connections=100",
+                "-c",
+                "shared_buffers=192MB",
+                "-c",
+                "effective_cache_size=512MB",
+                "-c",
+                "work_mem=4MB",
+                "-c",
+                "maintenance_work_mem=64MB",
             ]
         environment:
             POSTGRES_USER: nelcota
@@ -35,6 +52,12 @@ services:
             interval: 5s
             timeout: 5s
             retries: 30
+        cpu_shares: 2048
+        deploy:
+            resources:
+                limits:
+                    cpus: "1.5"
+                    memory: 768M
         logging: *logging
         restart: unless-stopped
 
@@ -56,6 +79,11 @@ services:
         depends_on:
             postgres:
                 condition: service_healthy
+        deploy:
+            resources:
+                limits:
+                    cpus: "1"
+                    memory: 256M
         logging: *logging
         restart: "no"
 
@@ -91,6 +119,8 @@ services:
             WHISPER_URL: http://whisper:8000
             WHISPER_MODEL: ${WHISPER_MODEL:-Systran/faster-whisper-small}
             STORAGE_QUOTA_GIGABYTES: ${STORAGE_QUOTA_GIGABYTES:-20}
+            # pg-boss keeps its own pool of up to 10 beside this one.
+            DATABASE_POOL_SIZE: ${WEB_DATABASE_POOL_SIZE:-15}
         expose:
             - "3000"
         # Runs as the image's `bun` user on port 3000, above the range that needs a capability.
@@ -118,6 +148,12 @@ services:
         depends_on:
             migrate:
                 condition: service_completed_successfully
+        cpu_shares: 2048
+        deploy:
+            resources:
+                limits:
+                    cpus: "2"
+                    memory: 1G
         logging: *logging
         restart: unless-stopped
 
@@ -147,11 +183,15 @@ services:
             STORAGE_QUOTA_GIGABYTES: ${STORAGE_QUOTA_GIGABYTES:-20}
             # One video at a time: ffmpeg and Whisper share the server's 6 cores.
             WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
-            FFMPEG_CPU_BUDGET: ${FFMPEG_CPU_BUDGET:-}
+            # The container's CPU limit below: Bun sees every core of the host.
+            FFMPEG_CPU_BUDGET: ${FFMPEG_CPU_BUDGET:-3}
             CLIP_RENDER_CONCURRENCY: ${CLIP_RENDER_CONCURRENCY:-}
             CLIP_RENDER_THREADS: ${CLIP_RENDER_THREADS:-}
             CLIP_RENDER_MAX_FPS: ${CLIP_RENDER_MAX_FPS:-}
             TRANSCRIPTION_CONCURRENCY: ${TRANSCRIPTION_CONCURRENCY:-3}
+            # Each running video and Studio render holds one connection for its lock; pg-boss keeps
+            # its own pool of up to 10 beside this one.
+            DATABASE_POOL_SIZE: ${WORKER_DATABASE_POOL_SIZE:-14}
             # YouTube asks the server's datacenter address to sign in; see .env.example.
             YOUTUBE_COOKIES_BASE64: ${YOUTUBE_COOKIES_BASE64:-}
         cap_drop:
@@ -167,6 +207,11 @@ services:
                 condition: service_completed_successfully
             whisper:
                 condition: service_healthy
+        deploy:
+            resources:
+                limits:
+                    cpus: "3"
+                    memory: 2560M
         logging: *logging
         restart: unless-stopped
 
@@ -174,10 +219,11 @@ services:
         # Same pinned image as development.
         image: ghcr.io/speaches-ai/speaches@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8
         environment:
-            # 3 model workers x 2 threads match the server's 6 cores (see docker-compose.yml).
+            # 3 model workers x 1 thread fit its 3-core limit and match the worker's 3 parallel
+            # requests (TRANSCRIPTION_CONCURRENCY).
             WHISPER__COMPUTE_TYPE: int8
             WHISPER__NUM_WORKERS: ${WHISPER__NUM_WORKERS:-3}
-            WHISPER__CPU_THREADS: ${WHISPER__CPU_THREADS:-2}
+            WHISPER__CPU_THREADS: ${WHISPER__CPU_THREADS:-1}
             WHISPER__USE_BATCHED_MODE: ${WHISPER__USE_BATCHED_MODE:-false}
         volumes:
             - whisper-models:/home/ubuntu/.cache/huggingface/hub
@@ -188,6 +234,11 @@ services:
             timeout: 10s
             retries: 5
             start_period: 60s
+        deploy:
+            resources:
+                limits:
+                    cpus: "3"
+                    memory: 3G
         logging: *logging
         restart: unless-stopped
 
