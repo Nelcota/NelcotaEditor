@@ -52,7 +52,7 @@ test("offers Claude connection before editing in Ranking or Tela dividida", asyn
     const ranking = page.getByRole("region", { name: "Ranking" });
     await expect(page).toHaveURL(/format=ranking/u);
     await expect(ranking.getByRole("link", { name: "Conectar o Claude" })).toBeVisible();
-    await expect(ranking.getByRole("button", { name: "Escolher formato" })).toHaveCount(0);
+    await expect(ranking.getByRole("button", { name: "Usar este formato" })).toHaveCount(0);
     await expectNoAccessibilityViolations(page);
 
     await showFormat(page, "Tela dividida");
