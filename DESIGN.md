@@ -37,7 +37,8 @@ available through the theme toggle.
   (`?edit=`), and the panel on the right plays it at its real shape with Baixar vídeo and Abrir
   lote, plus one zip of the batch once two or more of its edits are ready; with no pick it shows
   the newest finished edit. An unfinished edit shows its dimmed frame and its badge; a failed batch
-  edit shows why and "Tentar de novo". The panel stays in view while the list scrolls. In a narrow pane
+  edit shows why and "Tentar de novo". A "⋯" beside the title renames the edit or deletes it
+  (finished or failed only, after a confirmation that names it; the raw video stays). The panel stays in view while the list scrolls. In a narrow pane
   the player takes the list's place once a row is picked, with "Voltar para a lista", and focus
   follows to the pane that comes in. Individual batches do not appear in the sidebar.
 - **Conta** holds storage and integrations. Claude also prompts for connection when someone chooses

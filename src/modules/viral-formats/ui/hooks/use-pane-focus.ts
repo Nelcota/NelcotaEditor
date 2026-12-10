@@ -10,10 +10,18 @@ function focusPickedPane(list: HTMLElement, heading: HTMLElement | null): void {
     heading.focus();
 }
 
+/** Focus is lost when it sits on nothing, or on an element the pane swap just hid. */
+function hasLostFocus(): boolean {
+    const active = document.activeElement;
+
+    return active === null || active === document.body || active.checkVisibility() === false;
+}
+
 function focusLeftRow(list: HTMLElement, leftEditId: string): void {
     const row = list.querySelector<HTMLElement>(`[data-edit-id="${leftEditId}"]`);
 
-    if (row === null) {
+    // A delete also clears the pick: its dialog places focus itself, and the row is going away.
+    if (row === null || hasLostFocus() === false) {
         return;
     }
 

@@ -6,6 +6,7 @@ import type { ReactNode, Ref } from "react";
 import { toEditSource } from "#/modules/viral-formats/model/edit-library";
 import type { LibraryEdit } from "#/modules/viral-formats/model/edit-library";
 import { toEditFileUrl, toSessionArchiveUrl } from "#/modules/viral-formats/model/edit-view";
+import { EditActionsMenu } from "#/modules/viral-formats/ui/components/edit-actions-menu";
 import { EditStatusBadge } from "#/modules/viral-formats/ui/components/edit-status-badge";
 import { RetrySessionEditButton } from "#/modules/viral-formats/ui/components/retry-session-edit-button";
 import { Button } from "#/shared/ui/button";
@@ -184,7 +185,7 @@ export function EditDetailPanel({ item, headingRef }: EditDetailPanelProps): Rea
     return (
         <section aria-labelledby={headingId} className="grid content-start gap-4">
             <BackToList />
-            <div className="grid gap-1">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1">
                 <h2
                     id={headingId}
                     ref={headingRef}
@@ -193,7 +194,8 @@ export function EditDetailPanel({ item, headingRef }: EditDetailPanelProps): Rea
                 >
                     {edit.title}
                 </h2>
-                <p className="text-meta text-muted-foreground">
+                <EditActionsMenu edit={edit} />
+                <p className="col-span-2 text-meta text-muted-foreground">
                     {source} · {formatDateTime(edit.createdAt)}
                 </p>
             </div>
