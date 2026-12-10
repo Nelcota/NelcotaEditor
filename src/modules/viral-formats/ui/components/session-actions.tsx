@@ -13,11 +13,9 @@ import { SessionRequestForm } from "#/modules/viral-formats/ui/components/sessio
 import { countBatchEdits } from "#/modules/viral-formats/model/count-batch-edits";
 import { BatchEditProgress } from "#/modules/viral-formats/ui/components/batch-edit-progress";
 import { Spinner } from "#/shared/ui/spinner";
-import { Button, textLinkClass } from "#/shared/ui/button";
+import { textLinkClass } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
 import { CopyTextButton } from "#/shared/ui/copy-text-button";
-
-const EDITOR_URL = "https://claude.ai/new";
 
 /** Stays in place while the text changes, so a screen reader hears the editor take the batch. */
 function HandoffStatus({ isReceived }: { isReceived: boolean }): ReactNode {
@@ -45,11 +43,6 @@ function RequestToCopy({ request }: { request: string }): ReactNode {
                 {request}
             </p>
             <CopyTextButton text={request} label="Copiar pedido" size="lg" className="w-full" />
-            <Button asChild variant="outline" size="lg">
-                <a href={EDITOR_URL} target="_blank" rel="noopener noreferrer">
-                    Abrir editor
-                </a>
-            </Button>
         </div>
     );
 }
