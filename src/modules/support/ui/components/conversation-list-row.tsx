@@ -33,7 +33,7 @@ export function ConversationListRow({ ticket }: { ticket: CustomerTicketRow }): 
             <Link
                 to="/support/$ticketId"
                 params={{ ticketId: ticket.id }}
-                className="grid gap-1 rounded-xl px-3 py-3 outline-none transition-[background-color,scale] hover:bg-accent focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99 data-[status=active]:bg-accent"
+                className="grid grid-cols-1 gap-1 rounded-xl px-3 py-3 outline-none transition-[background-color,scale] hover:bg-accent focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99 data-[status=active]:bg-accent"
             >
                 <span className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold">

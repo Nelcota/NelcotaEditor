@@ -12,6 +12,7 @@ import { cancelAnyVideo, deleteAnyVideo } from "#/modules/admin/server/admin-vid
 import { isVideoCancellable, isVideoWorking } from "#/modules/video-records/model/video-status";
 import { VIDEO_STATUS_LABELS } from "#/modules/videos/model/video-status-labels";
 import { toVideoStatusTone } from "#/modules/videos/model/video-status-tone";
+import { pluralize } from "#/shared/ui/pluralize";
 import { StatusBadge } from "#/shared/ui/status-badge";
 import { VIDEO_SOURCE_LABELS } from "#/modules/videos/model/video-status-labels";
 import { Button } from "#/shared/ui/button";
@@ -103,7 +104,7 @@ function VideoMenu({ video, showOwner, onConfirm }: VideoMenuProps): ReactNode {
 function describeVideo(video: AdminVideoRow): string {
     const parts = [
         VIDEO_SOURCE_LABELS[video.source],
-        `${video.readyClipCount} de ${video.requestedClipCount} cortes`,
+        `${video.readyClipCount} de ${video.requestedClipCount} ${pluralize(video.requestedClipCount, "corte", "cortes")}`,
         formatBytes(video.storageBytes),
         formatDateTime(video.createdAt),
     ];

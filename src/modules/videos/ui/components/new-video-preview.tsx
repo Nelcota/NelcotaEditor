@@ -86,7 +86,7 @@ export function NewVideoPreview({ source, title }: NewVideoPreviewProps): ReactN
                     </span>
                 </div>
                 <div className="grid gap-1 px-1">
-                    <p className="line-clamp-2 leading-snug font-semibold break-words">
+                    <p className="line-clamp-2 leading-snug font-semibold wrap-anywhere">
                         {text.title}
                     </p>
                     <p title={text.detail} className="truncate text-meta text-muted-foreground">

@@ -70,7 +70,10 @@ export function EditPoster({ item, onOpen }: EditPosterProps): ReactNode {
                 onClick={() => onOpen(item)}
                 className="grid gap-0.5 text-start outline-none after:absolute after:inset-0 after:rounded-md motion-safe:active:scale-99"
             >
-                <span className="line-clamp-2 text-meta font-semibold [overflow-wrap:anywhere]">
+                <span
+                    title={edit.title}
+                    className="line-clamp-2 text-meta font-semibold [overflow-wrap:anywhere]"
+                >
                     {edit.title}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">

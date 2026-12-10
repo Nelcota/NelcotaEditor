@@ -39,7 +39,7 @@ export function MessageThread({ messages }: { messages: ReadonlyArray<ThreadMess
                             {formatDateTime(message.createdAt)}
                         </time>
                     </div>
-                    <p className="max-w-prose text-sm break-words whitespace-pre-wrap">
+                    <p className="max-w-prose text-sm wrap-anywhere whitespace-pre-wrap">
                         {message.body}
                     </p>
                 </li>

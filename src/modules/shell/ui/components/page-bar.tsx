@@ -4,6 +4,10 @@ import type { ReactNode } from "react";
 import { useBreadcrumbs } from "#/modules/shell/ui/hooks/use-breadcrumbs";
 import type { Crumb } from "#/modules/shell/ui/hooks/use-breadcrumbs";
 import { BrandMark } from "#/shared/ui/brand-logo";
+import { cn } from "#/shared/ui/cn";
+
+/** Phones show the brand mark, which already leads home, so only the last two crumbs fit. */
+const CRUMBS_ON_PHONES = 2;
 
 function CrumbItem({ crumb, isLast }: { crumb: Crumb; isLast: boolean }): ReactNode {
     const to = crumb.to;
@@ -33,6 +37,7 @@ function CrumbItem({ crumb, isLast }: { crumb: Crumb; isLast: boolean }): ReactN
 export function PageBar({ children }: { children?: ReactNode }): ReactNode {
     const crumbs = useBreadcrumbs();
     const lastIndex = crumbs.length - 1;
+    const firstIndexOnPhones = crumbs.length - CRUMBS_ON_PHONES;
 
     return (
         <div className="flex h-14 shrink-0 items-center gap-3 ps-4 pe-2 md:ps-8 md:pe-6">
@@ -48,12 +53,18 @@ export function PageBar({ children }: { children?: ReactNode }): ReactNode {
                     {crumbs.map((crumb, index) => (
                         <li
                             key={`${crumb.to ?? "current"}-${crumb.label}`}
-                            className="flex shrink-0 items-center gap-2 last:min-w-0 last:shrink"
+                            className={cn(
+                                "flex shrink-0 items-center gap-2 last:min-w-0 last:shrink",
+                                index < firstIndexOnPhones && "max-md:hidden",
+                            )}
                         >
                             {index > 0 && (
                                 <ChevronRightIcon
                                     aria-hidden="true"
-                                    className="size-3.5 shrink-0 text-muted-foreground"
+                                    className={cn(
+                                        "size-3.5 shrink-0 text-muted-foreground",
+                                        index === firstIndexOnPhones && "max-md:hidden",
+                                    )}
                                 />
                             )}
                             <CrumbItem crumb={crumb} isLast={index === lastIndex} />
