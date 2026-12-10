@@ -55,7 +55,8 @@
     font-family: "Geist Mono";
     font-style: normal;
     font-weight: 400 700;
-    font-display: swap;
+    /* Mono only sets small timestamps: keeping the fallback beats a swap that shifts them. */
+    font-display: optional;
     src: url("/fonts/geist-mono-latin-ext.woff2") format("woff2");
     unicode-range:
         U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
@@ -67,7 +68,8 @@
     font-family: "Geist Mono";
     font-style: normal;
     font-weight: 400 700;
-    font-display: swap;
+    /* Mono only sets small timestamps: keeping the fallback beats a swap that shifts them. */
+    font-display: optional;
     src: url("/fonts/geist-mono-latin.woff2") format("woff2");
     unicode-range:
         U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
