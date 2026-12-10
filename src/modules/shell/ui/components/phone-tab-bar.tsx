@@ -12,7 +12,7 @@ export function PhoneTabBar(): ReactNode {
     return (
         <nav
             aria-label="Seções"
-            className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-frame md:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-frame pb-safe-area md:hidden"
         >
             {PHONE_SECTIONS.map((section) => (
                 <SectionTabLink

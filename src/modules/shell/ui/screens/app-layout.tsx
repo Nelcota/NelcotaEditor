@@ -150,8 +150,9 @@ export function AppLayout({
                             // Pages sit centred in the panel: in a column of at most 72rem, each
                             // at its own width, so wide screens keep no empty strip on one side.
                             isVideoPage === false &&
-                                "grid-cols-[minmax(0,72rem)] justify-center justify-items-center gap-6 px-4 pt-2 pb-28 md:px-8 md:pb-10 [&>*]:w-full",
-                            isVideoPage === true && "pb-24 md:overflow-hidden md:pb-0",
+                                "grid-cols-[minmax(0,72rem)] justify-center justify-items-center gap-6 px-4 pt-2 pb-above-tab-bar-28 md:px-8 md:pb-10 [&>*]:w-full",
+                            isVideoPage === true &&
+                                "pb-above-tab-bar-24 md:overflow-hidden md:pb-0",
                             batchMatch === "success" && "md:overscroll-y-none",
                         )}
                     >

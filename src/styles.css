@@ -385,10 +385,14 @@
         appearance: none;
     }
 
-    /* Double-clicking a control must not select its label, and fast taps must not zoom on iOS. */
+    /*
+     * Double-clicking a control must not select its label, fast taps must not zoom on iOS, and a
+     * long press must not open the copy callout over it.
+     */
     :where(button, [role="button"], [role="tab"], [role="radio"], [role="slider"]) {
         user-select: none;
         touch-action: manipulation;
+        -webkit-touch-callout: none;
     }
 
     /*
@@ -428,7 +432,12 @@
      * clear of it (WCAG 2.4.11). From md there is no tab bar and each pane scrolls on its own.
      */
     html {
-        scroll-padding-bottom: 4rem;
+        scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* A phone on its side puts the notch at one edge; viewport-fit=cover hands that edge to us. */
+    body {
+        padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
     }
 
     @media (width >= 48rem) {
@@ -696,4 +705,17 @@
 @utility list-row-lazy {
     content-visibility: auto;
     contain-intrinsic-size: auto 2.5rem;
+}
+
+/*
+ * The phone tab bar sits on the home indicator; its own padding keeps the icons clear of it.
+ * env() is 0 without viewport-fit=cover and on screens with no indicator.
+ */
+@utility pb-safe-area {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Room for the phone tab bar under a page's last line: the given spacing plus the indicator. */
+@utility pb-above-tab-bar-* {
+    padding-bottom: calc(--spacing(--value(integer)) + env(safe-area-inset-bottom, 0px));
 }
