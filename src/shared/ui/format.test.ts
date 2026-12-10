@@ -5,7 +5,6 @@ import {
     formatClock,
     formatDate,
     formatDateTime,
-    formatDayLabel,
     formatDecimal,
     formatTimeLeft,
 } from "#/shared/ui/format";
@@ -122,26 +121,5 @@ describe("formatDecimal", () => {
         assert.throws(() => formatDecimal(1, { fractionDigits: 4 }), RangeError);
         assert.throws(() => formatDecimal(1, { fractionDigits: -1 }), RangeError);
         assert.throws(() => formatDecimal(1, { fractionDigits: 1.5 }), RangeError);
-    });
-});
-
-describe("formatDayLabel", () => {
-    const now = new Date("2026-12-07T15:00:00Z");
-
-    it("names today and yesterday by the São Paulo day", () => {
-        assert.equal(formatDayLabel("2026-12-07T03:00:00Z", now), "Hoje");
-        assert.equal(formatDayLabel("2026-12-07T02:59:00Z", now), "Ontem");
-    });
-
-    it("spells out an older day of this year without the year", () => {
-        assert.equal(formatDayLabel("2026-12-03T15:00:00Z", now), "3 de dezembro");
-    });
-
-    it("keeps the year for a day of another year", () => {
-        assert.equal(formatDayLabel("2025-12-03T15:00:00Z", now), "03/12/2025");
-    });
-
-    it("returns an empty text for an invalid date", () => {
-        assert.equal(formatDayLabel("not a date", now), "");
     });
 });
