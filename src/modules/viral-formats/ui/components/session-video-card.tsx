@@ -88,6 +88,7 @@ function EditState({
                 href={`${fileUrl}?download=1`}
                 label="Baixar edição"
                 emphasis="secondary"
+                labelClassName="@max-2xs/video-card:sr-only"
             />
         </div>
     );
@@ -98,7 +99,7 @@ export function SessionVideoCard({ video, edit, deletion }: SessionVideoCardProp
     const titleRef = useRef<HTMLParagraphElement>(null);
 
     return (
-        <li className="relative grid min-w-0 content-start gap-2">
+        <li className="@container/video-card relative grid min-w-0 content-start gap-2">
             <div className="grid aspect-clip-card place-items-center overflow-hidden rounded-md bg-secondary">
                 {video.thumbnailUrl !== null && (
                     <img
@@ -116,7 +117,8 @@ export function SessionVideoCard({ video, edit, deletion }: SessionVideoCardProp
                 <p
                     ref={titleRef}
                     tabIndex={-1}
-                    className="rounded-sm text-sm font-bold [overflow-wrap:anywhere] focus-visible:ring-4 focus-visible:ring-ring"
+                    title={video.title}
+                    className="line-clamp-3 rounded-sm text-sm font-bold wrap-anywhere focus-visible:ring-4 focus-visible:ring-ring"
                 >
                     {video.title}
                 </p>

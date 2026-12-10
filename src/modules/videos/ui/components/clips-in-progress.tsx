@@ -17,7 +17,10 @@ function WorkingVideoRow({ video }: { video: VideoSummary }): ReactNode {
                 params={{ videoId: video.id }}
                 className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-card-border bg-card px-4 py-3 outline-none transition-[background-color,scale] hover:bg-accent focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
             >
-                <span className="min-w-0 flex-1 basis-48 truncate text-sm font-semibold">
+                <span
+                    title={video.title}
+                    className="min-w-0 flex-1 basis-48 truncate text-sm font-semibold"
+                >
                     {video.title}
                 </span>
                 <span className="flex items-center gap-2 text-meta text-muted-foreground">
@@ -48,7 +51,7 @@ export function ClipsInProgress(): ReactNode {
             <h2 id="clips-in-progress-title" className="sr-only">
                 Em andamento
             </h2>
-            <ul className="grid gap-2">
+            <ul className="grid grid-cols-1 gap-2">
                 {workingVideos.map((video) => (
                     <WorkingVideoRow key={video.id} video={video} />
                 ))}

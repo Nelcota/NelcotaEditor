@@ -73,10 +73,13 @@ export function VideoRowStatus(props: VideoRowStatusProps): ReactNode {
     }
 
     if (video.status === "failed") {
+        const failure = describeVideoFailure(video, retryError);
+
+        // Two lines keep one failed video from towering over the list; the video page has it all.
         return (
             <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5">
-                <span className="text-destructive [overflow-wrap:anywhere]">
-                    {describeVideoFailure(video, retryError)}
+                <span title={failure} className="line-clamp-2 text-destructive wrap-anywhere">
+                    {failure}
                 </span>
                 <RetryButton
                     titleId={props.titleId}

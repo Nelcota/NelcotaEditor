@@ -169,7 +169,7 @@ function DeleteVideoSteps(props: DeleteVideoStepsProps): ReactNode {
         >
             {isConfirmStep === false && <LossList items={describeLosses(video)} />}
             {isConfirmStep === true && (
-                <p className="rounded-xl bg-card px-4 py-3 text-sm font-semibold break-words">
+                <p className="rounded-xl bg-card px-4 py-3 text-sm font-semibold wrap-anywhere">
                     {video.title}
                 </p>
             )}

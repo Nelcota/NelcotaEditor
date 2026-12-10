@@ -80,7 +80,7 @@ function TimelineEntry({ message, ownInitials, video, isOpening }: TimelineEntry
                     {formatDateTime(message.createdAt)}
                 </time>
             </div>
-            <p className="max-w-prose break-words whitespace-pre-wrap">{message.body}</p>
+            <p className="max-w-prose wrap-anywhere whitespace-pre-wrap">{message.body}</p>
             {isOpening === true && video !== null && <VideoChip video={video} />}
         </li>
     );

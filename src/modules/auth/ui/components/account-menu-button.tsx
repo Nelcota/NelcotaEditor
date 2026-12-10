@@ -47,7 +47,10 @@ export function AccountMenuButton({
                     />
                     {compact === false && (
                         <>
-                            <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                            <span
+                                title={user.name}
+                                className="min-w-0 flex-1 truncate text-sm font-semibold"
+                            >
                                 {user.name}
                             </span>
                             <MenuIcon

@@ -48,7 +48,7 @@ export function ConversationList(): ReactNode {
     const tickets = pages.flatMap((page) => page.rows);
 
     return (
-        <nav aria-label="Suas conversas" className="grid content-start gap-3">
+        <nav aria-label="Suas conversas" className="grid grid-cols-1 content-start gap-3">
             <SearchField
                 label="Buscar nas suas conversas"
                 placeholder="Buscar"
@@ -68,7 +68,7 @@ export function ConversationList(): ReactNode {
                 </p>
             )}
             {tickets.length > 0 && (
-                <ul className="grid gap-1">
+                <ul className="grid grid-cols-1 gap-1">
                     {tickets.map((ticket) => (
                         <ConversationListRow key={ticket.id} ticket={ticket} />
                     ))}

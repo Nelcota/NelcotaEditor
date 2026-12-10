@@ -35,7 +35,7 @@ export function SettingsRow({
         >
             <div className="flex min-w-40 flex-[1_1_12rem] items-center gap-4">
                 {art}
-                <div className="grid min-w-0 gap-1">
+                <div className="grid min-w-0 grid-cols-1 gap-1">
                     <span id={labelId} className="text-base font-semibold">
                         {label}
                     </span>

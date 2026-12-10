@@ -23,7 +23,7 @@ function ReviewRow({ label, value, onChange }: ReviewRowProps): ReactNode {
         <li className="flex items-center gap-3 rounded-xl bg-card px-4 py-3">
             <p className="grid min-w-0 flex-1 gap-0.5">
                 <span className="text-xs text-muted-foreground">{label}</span>
-                <span className="text-sm font-semibold break-words">{value}</span>
+                <span className="text-sm font-semibold wrap-anywhere">{value}</span>
             </p>
             <Button
                 type="button"
