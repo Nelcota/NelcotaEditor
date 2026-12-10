@@ -265,7 +265,7 @@ async function finishContrastBatch(
 async function verifyEditLibrary(page: Page): Promise<void> {
     await openPage(page, "/edits");
     const list = page.getByRole("region", { name: /^Edições/u });
-    await list.getByRole("link", { name: /Contraste de teste/u }).click();
+    await list.getByRole("link", { name: "Contraste de teste", exact: true }).click();
 
     const preview = page.getByRole("region", { name: "Contraste de teste" });
     await expect(preview).toBeVisible();

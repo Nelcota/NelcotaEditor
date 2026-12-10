@@ -20,13 +20,14 @@ export function RetrySessionEditButton({
     title: string;
     /** Why the last render failed, as saved on the edit. */
     errorMessage: string | null;
-    onQueued: () => void;
+    /** Where the retry is announced on top of the list refreshing; Minhas edições needs nothing more. */
+    onQueued?: () => void;
 }): ReactNode {
     const queryClient = useQueryClient();
     const retry = useMutation({
         mutationFn: async (): Promise<boolean> => await retryMySessionEdit({ data: { editId } }),
         onSuccess: async (wasQueued) => {
-            if (wasQueued) {
+            if (wasQueued && onQueued !== undefined) {
                 onQueued();
             }
 

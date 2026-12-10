@@ -1,5 +1,6 @@
 import ArrowRightIcon from "~icons/lucide/arrow-right";
 import LayersIcon from "~icons/lucide/layers";
+import PlusIcon from "~icons/lucide/plus";
 import RotateCwIcon from "~icons/lucide/rotate-cw";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -109,7 +110,17 @@ export function EditsScreen({ selectedEditId }: EditsContentProps): ReactNode {
             <p role="status" className="sr-only">
                 {announcement}
             </p>
-            <ScreenTitle eyebrow="Histórico" title="Minhas edições" />
+            <header className="flex flex-wrap items-end justify-between gap-4">
+                <div className="grid gap-2">
+                    <ScreenTitle eyebrow="Histórico" title="Minhas edições" />
+                </div>
+                <Button asChild variant="outline">
+                    <Link to="/formats">
+                        <PlusIcon aria-hidden="true" />
+                        Editar novos vídeos
+                    </Link>
+                </Button>
+            </header>
             <EditsContent selectedEditId={selectedEditId} />
         </div>
     );

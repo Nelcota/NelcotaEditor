@@ -5,8 +5,9 @@ import { useId } from "react";
 import type { ReactNode, Ref } from "react";
 import { toEditSource } from "#/modules/viral-formats/model/edit-library";
 import type { LibraryEdit } from "#/modules/viral-formats/model/edit-library";
-import { toEditFileUrl } from "#/modules/viral-formats/model/edit-view";
+import { toEditFileUrl, toSessionArchiveUrl } from "#/modules/viral-formats/model/edit-view";
 import { EditStatusBadge } from "#/modules/viral-formats/ui/components/edit-status-badge";
+import { RetrySessionEditButton } from "#/modules/viral-formats/ui/components/retry-session-edit-button";
 import { Button } from "#/shared/ui/button";
 import { DownloadLink } from "#/shared/ui/download-link";
 import { formatDateTime } from "#/shared/ui/format";
@@ -17,7 +18,7 @@ import {
 import { cn } from "#/shared/ui/cn";
 
 const PLAYER_WIDTH_CLASS = "max-w-72";
-const DEFAULT_FAILURE_MESSAGE = "Não foi possível montar o vídeo. Abra o lote para tentar de novo.";
+const DEFAULT_FAILURE_MESSAGE = "Não foi possível montar o vídeo.";
 
 function OpenBatchLink({ item }: { item: LibraryEdit }): ReactNode {
     const batch = item.batch;
@@ -39,6 +40,29 @@ function OpenBatchLink({ item }: { item: LibraryEdit }): ReactNode {
     );
 }
 
+/** One zip for the whole batch, once more than this edit is ready; a single one is the button beside it. */
+function BatchArchiveLink({ item }: { item: LibraryEdit }): ReactNode {
+    const batch = item.batch;
+
+    if (batch === null) {
+        return null;
+    }
+
+    const doneCount = batch.edits.filter((edit) => edit.status === "done").length;
+
+    if (doneCount < 2) {
+        return null;
+    }
+
+    return (
+        <DownloadLink
+            href={toSessionArchiveUrl(batch.id)}
+            label={`Baixar as ${String(doneCount)} do lote`}
+            emphasis="secondary"
+        />
+    );
+}
+
 function FinishedEdit({ item }: { item: LibraryEdit }): ReactNode {
     const edit = item.edit;
     const fileUrl = toEditFileUrl(edit.id);
@@ -54,6 +78,7 @@ function FinishedEdit({ item }: { item: LibraryEdit }): ReactNode {
             />
             <div className="flex flex-wrap gap-3">
                 <DownloadLink href={`${fileUrl}?download=1`} label="Baixar vídeo" />
+                <BatchArchiveLink item={item} />
                 <OpenBatchLink item={item} />
             </div>
         </>
@@ -88,6 +113,27 @@ function PendingFrame({ item }: { item: LibraryEdit }): ReactNode {
     );
 }
 
+/** A batch edit renders again from here; one made in the chat is asked for again there. */
+function FailedEditAction({ item }: { item: LibraryEdit }): ReactNode {
+    const edit = item.edit;
+
+    if (item.batch === null) {
+        return (
+            <p className="max-w-prose text-meta text-destructive">
+                {edit.errorMessage ?? DEFAULT_FAILURE_MESSAGE} Peça de novo ao seu editor.
+            </p>
+        );
+    }
+
+    return (
+        <RetrySessionEditButton
+            editId={edit.id}
+            title={edit.title}
+            errorMessage={edit.errorMessage}
+        />
+    );
+}
+
 function UnfinishedEdit({ item }: { item: LibraryEdit }): ReactNode {
     const edit = item.edit;
 
@@ -96,11 +142,7 @@ function UnfinishedEdit({ item }: { item: LibraryEdit }): ReactNode {
             <PendingFrame item={item} />
             <div className="grid justify-items-start gap-3">
                 <EditStatusBadge status={edit.status} />
-                {edit.status === "failed" && (
-                    <p className="max-w-prose text-meta text-destructive">
-                        {edit.errorMessage ?? DEFAULT_FAILURE_MESSAGE}
-                    </p>
-                )}
+                {edit.status === "failed" && <FailedEditAction item={item} />}
                 {edit.status !== "failed" && (
                     <p className="max-w-prose text-meta text-muted-foreground">
                         O vídeo aparece aqui quando ficar pronto.

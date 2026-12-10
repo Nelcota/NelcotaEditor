@@ -27,15 +27,17 @@ available through the theme toggle.
 - **Vídeos** is a table (status pill, source, clips, progress with the stage, date), columns by a
   container query so a narrow panel falls back to compact rows.
 - **Resultados** opens from Meus cortes and shows totals, clips ranked by score and clips per day.
-- **Minhas edições** is a list beside a player. Lotes abertos sits on top: batches with no edit
+- **Minhas edições** is a list beside a player, with "Editar novos vídeos" (to the formats) beside
+  the title. Lotes abertos sits on top: batches with no edit
   yet (being filled, waiting to be sent, received or failed), one bordered row each with its stage
   badge and the step that moves it on, "Enviar pedido no seu editor" in ink. Below, Edições lists
   every edit newest first, batch and loose ones together: a small 9:16 thumbnail from the raw
-  video, the title, the batch (or the format and "Feita direto no seu editor"), and the date once
-  finished or the status badge otherwise. A row is a link that puts the edit in the URL
+  video, the title, and under it the status badge until it is finished, the batch (or the format
+  and "Feita direto no seu editor") and the date; a finished row also downloads in one click. A row is a link that puts the edit in the URL
   (`?edit=`), and the panel on the right plays it at its real shape with Baixar vídeo and Abrir
-  lote; with no pick it shows the newest finished edit. An unfinished edit shows its dimmed frame,
-  its badge and why it failed. The panel stays in view while the list scrolls. In a narrow pane
+  lote, plus one zip of the batch once two or more of its edits are ready; with no pick it shows
+  the newest finished edit. An unfinished edit shows its dimmed frame and its badge; a failed batch
+  edit shows why and "Tentar de novo". The panel stays in view while the list scrolls. In a narrow pane
   the player takes the list's place once a row is picked, with "Voltar para a lista", and focus
   follows to the pane that comes in. Individual batches do not appear in the sidebar.
 - **Conta** holds storage and integrations. Claude also prompts for connection when someone chooses
