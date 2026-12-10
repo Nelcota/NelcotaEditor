@@ -110,7 +110,9 @@ The integration row and the connection page use a plug icon.
 After a batch is sent, its panel says "Envie o pedido ao seu editor" with the request to copy and a
 live line "Esperando o seu editor receber o pedido" (the page checks every 10 seconds). When the
 editor takes the batch the heading turns into "Seu editor recebeu o pedido" and the line into "Ele está editando", with
-the edits' progress; the request stays below to send again.
+the edits' progress; the request stays below to send again. The panel has no link to claude.ai:
+the person pastes the request in the Claude app they already keep open, so nothing on the page
+opens Claude.
 
 Contraste uses the same batch flow as Tela dividida. Its renders keep the presenter in a vertical
 frame, with the topic at the top and two verdict labels during each comparison. The active verdict
