@@ -259,15 +259,16 @@ async function finishContrastBatch(
     );
     await page.reload();
     await verifyRetryAndDownload(page, editId);
-    await verifyEditShelves(page);
+    await verifyEditLibrary(page);
 }
 
-async function verifyEditShelves(page: Page): Promise<void> {
+async function verifyEditLibrary(page: Page): Promise<void> {
     await openPage(page, "/edits");
-    const readyShelf = page.getByRole("region", { name: /Prontos para baixar/u });
-    await readyShelf.getByRole("button", { name: /Contraste de teste/u }).click();
+    const list = page.getByRole("region", { name: /^Edições/u });
+    await list.getByRole("link", { name: /Contraste de teste/u }).click();
 
-    const preview = page.getByRole("dialog", { name: "Contraste de teste" });
+    const preview = page.getByRole("region", { name: "Contraste de teste" });
+    await expect(preview).toBeVisible();
     await expect(preview.getByRole("link", { name: "Baixar vídeo" })).toHaveAttribute(
         "href",
         /\/api\/edits\/[^/]+\/file\?download=1$/u,

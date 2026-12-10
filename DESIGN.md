@@ -27,15 +27,17 @@ available through the theme toggle.
 - **Vídeos** is a table (status pill, source, clips, progress with the stage, date), columns by a
   container query so a narrow panel falls back to compact rows.
 - **Resultados** opens from Meus cortes and shows totals, clips ranked by score and clips per day.
-- **Minhas edições** shows the edits on sideways shelves, catalog style, each with arrows on a
-  desktop: Esperando você (batches being filled, not sent yet, or whose raw videos all failed,
-  each a card with the step that moves it on, "Enviar pedido no Claude" in ink), Prontos para
-  baixar (finished edits, newest first, as 9:16 posters from the raw video's frame), Editando agora
-  (batches Claude received and edits in the queue or rendering) and Precisa de atenção (failed
-  edits). A poster opens the edit in a dialog that plays it, with Baixar vídeo and Abrir lote; a
-  finished poster also shows a download button on hover or focus. Edits Claude made without a
-  batch sit on the same shelves, captioned "Feita direto no Claude". Individual batches do not
-  appear in the sidebar.
+- **Minhas edições** is a list beside a player. Lotes abertos sits on top: batches with no edit
+  yet (being filled, waiting to be sent, received or failed), one bordered row each with its stage
+  badge and the step that moves it on, "Enviar pedido no seu editor" in ink. Below, Edições lists
+  every edit newest first, batch and loose ones together: a small 9:16 thumbnail from the raw
+  video, the title, the batch (or the format and "Feita direto no seu editor"), and the date once
+  finished or the status badge otherwise. A row is a link that puts the edit in the URL
+  (`?edit=`), and the panel on the right plays it at its real shape with Baixar vídeo and Abrir
+  lote; with no pick it shows the newest finished edit. An unfinished edit shows its dimmed frame,
+  its badge and why it failed. The panel stays in view while the list scrolls. In a narrow pane
+  the player takes the list's place once a row is picked, with "Voltar para a lista", and focus
+  follows to the pane that comes in. Individual batches do not appear in the sidebar.
 - **Conta** holds storage and integrations. Claude also prompts for connection when someone chooses
   a format to edit.
 - **Clips** are cards with the primary download button; a finished video's page opens with the summary
@@ -429,3 +431,4 @@ Boards: `design/console/index.html`, `design/painel/4.0-painel.html`, `design/st
 | 2026-12-07 | Meus cortes becomes Destaques: Maiores notas shows the three best-scored clips that match the search (from all clips, not only the loaded page) large with their reason and actions; the rest follow newest first as one line each, grouped by calendar week in São Paulo time, with Assistir opening the player in place. The order and grid or table choices leave the page | The owner picked "Destaques" from three directions (by video, player, highlights) |
 | 2026-12-09 | Design system audit of every screen: page titles share `ScreenTitle` (eyebrow and h1, 36px from `sm` as the screens already were); the primary button carries `font-semibold` and screens stop overriding button weights and heights (auth fields and buttons back to 44px); `tracking-title` and `tracking-logo` replace arbitrary tracking; selects are `rounded-xl` and status badges `rounded-lg`; page sections 32px apart and cards 16px on phones everywhere | Measured against this file, screens had drifted: 24 buttons overrode the weight, sign-in used 48px controls, titles and tracking were copied by hand in eight places |
 | 2026-12-10 | Minhas edições becomes catalog shelves (Esperando você, Prontos para baixar, Editando agora, Precisa de atenção) of 9:16 posters opening a playing preview, replacing the timeline of batches by day | The owner chose it from prototypes: people come to see and download their videos, and what waits on them stays on top |
+| 2026-12-10 | Minhas edições becomes a list beside a player: open batches on top, every edit newest first, the picked one (kept in the URL) playing on the right and taking the list's place on phones, replacing the catalog shelves and their preview dialog | The owner asked to redo the redesign from scratch and chose the list with the player beside it from four directions |
