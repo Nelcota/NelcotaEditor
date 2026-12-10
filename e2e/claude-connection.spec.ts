@@ -269,7 +269,7 @@ async function verifyEditLibrary(page: Page): Promise<void> {
     const list = page.getByRole("region", { name: /^Edições/u });
     await list.getByRole("link", { name: "Contraste de teste", exact: true }).click();
 
-    const preview = page.getByRole("region", { name: "Contraste de teste" });
+    const preview = page.getByRole("region", { name: "Contraste de teste", exact: true });
     await expect(preview).toBeVisible();
     await expect(preview.getByRole("link", { name: "Baixar vídeo" })).toHaveAttribute(
         "href",
