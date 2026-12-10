@@ -7,8 +7,7 @@ import type { ReactNode } from "react";
 import type { EditHistory } from "#/modules/viral-formats/model/edit-history";
 import { myEditHistoryQueryOptions } from "#/modules/viral-formats/model/edit-session-queries";
 import type { EditView } from "#/modules/viral-formats/model/edit-view";
-import { EditBatchTimeline } from "#/modules/viral-formats/ui/components/edit-batch-timeline";
-import { EditList } from "#/modules/viral-formats/ui/components/edit-list";
+import { EditShelfList } from "#/modules/viral-formats/ui/components/edit-shelf-list";
 import { useFinishedEditsAnnouncement } from "#/modules/viral-formats/ui/hooks/use-finished-edits-announcement";
 import { AsyncButton } from "#/shared/ui/async-button";
 import { Button } from "#/shared/ui/button";
@@ -16,15 +15,21 @@ import { EmptyState } from "#/shared/ui/empty-state";
 import { Skeleton } from "#/shared/ui/skeleton";
 import { ScreenTitle } from "#/shared/ui/screen-title";
 
-const SKELETON_ROW_COUNT = 3;
+const SKELETON_POSTER_COUNT = 5;
 
 function EditsLoading(): ReactNode {
     return (
         <div role="status" className="grid gap-3">
             <span className="sr-only">Carregando suas edições</span>
-            {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
-                <Skeleton key={index} className="h-20 w-full rounded-2xl" />
-            ))}
+            <Skeleton className="h-6 w-44 rounded-lg" />
+            <div className="flex gap-3 overflow-hidden">
+                {Array.from({ length: SKELETON_POSTER_COUNT }, (_, index) => (
+                    <Skeleton
+                        key={index}
+                        className="aspect-format-cover w-40 shrink-0 rounded-md"
+                    />
+                ))}
+            </div>
         </div>
     );
 }
@@ -54,26 +59,7 @@ function EditsSections({ history }: { history: EditHistory }): ReactNode {
         return <NoEditsYet />;
     }
 
-    return (
-        <div className="grid gap-8">
-            {batches.length > 0 && (
-                <section aria-labelledby="edit-batches" className="grid gap-4">
-                    <h2 id="edit-batches" className="text-lg font-bold">
-                        Lotes
-                    </h2>
-                    <EditBatchTimeline batches={batches} />
-                </section>
-            )}
-            {looseEdits.length > 0 && (
-                <section aria-labelledby="loose-edits" className="grid gap-4">
-                    <h2 id="loose-edits" className="text-lg font-bold">
-                        Feitas direto no Claude
-                    </h2>
-                    <EditList edits={looseEdits} />
-                </section>
-            )}
-        </div>
-    );
+    return <EditShelfList history={history} />;
 }
 
 function EditsContent(): ReactNode {
@@ -114,7 +100,7 @@ function toAllEdits(history: EditHistory | undefined): Array<EditView> | undefin
     return [...history.batches.flatMap((batch) => batch.edits), ...history.looseEdits];
 }
 
-/** Minhas edições: each batch with what the person's Claude edited from it, while and after. */
+/** Minhas edições: the edited videos on shelves by where they stand, what waits on the person first. */
 export function EditsScreen(): ReactNode {
     const historyQuery = useQuery(myEditHistoryQueryOptions());
     const announcement = useFinishedEditsAnnouncement(toAllEdits(historyQuery.data));
@@ -127,7 +113,7 @@ export function EditsScreen(): ReactNode {
             <header className="grid max-w-2xl gap-2">
                 <ScreenTitle eyebrow="Histórico" title="Minhas edições" />
                 <p className="max-w-xl text-pretty text-muted-foreground">
-                    Cada lote com os vídeos que saíram dele, do mais novo ao mais antigo.
+                    Seus vídeos editados, do que falta você fazer ao que já está pronto.
                 </p>
             </header>
             <EditsContent />

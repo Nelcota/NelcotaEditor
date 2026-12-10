@@ -251,6 +251,21 @@ async function finishContrastBatch(
     );
     await page.reload();
     await verifyRetryAndDownload(page, editId);
+    await verifyEditShelves(page);
+}
+
+async function verifyEditShelves(page: Page): Promise<void> {
+    await openPage(page, "/edits");
+    const readyShelf = page.getByRole("region", { name: /Prontos para baixar/u });
+    await readyShelf.getByRole("button", { name: /Contraste de teste/u }).click();
+
+    const preview = page.getByRole("dialog", { name: "Contraste de teste" });
+    await expect(preview.getByRole("link", { name: "Baixar vídeo" })).toHaveAttribute(
+        "href",
+        /\/api\/edits\/[^/]+\/file\?download=1$/u,
+    );
+    await expect(preview.getByRole("link", { name: "Abrir lote" })).toBeVisible();
+    await expectNoAccessibilityViolations(page);
 }
 
 async function verifyFilePickerFocus(page: Page): Promise<void> {

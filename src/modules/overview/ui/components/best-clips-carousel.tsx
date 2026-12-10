@@ -6,7 +6,7 @@ import { useRef } from "react";
 import type { RefObject } from "react";
 import type { LibraryClip } from "#/modules/videos/model/video-views";
 import { BestClipCard } from "#/modules/overview/ui/components/best-clip-card";
-import { useScrollEdges } from "#/modules/overview/ui/hooks/use-scroll-edges";
+import { useScrollEdges } from "#/shared/ui/use-scroll-edges";
 import { Button } from "#/shared/ui/button";
 
 // At an end the arrow only looks disabled (aria-disabled): a native `disabled` would drop the
