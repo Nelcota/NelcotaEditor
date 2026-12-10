@@ -5,8 +5,8 @@ export type EditSessionStage = "draft" | "send" | "received" | "editing" | "read
 
 export const EDIT_SESSION_STAGE_LABELS: Readonly<Record<EditSessionStage, string>> = {
     draft: "Rascunho",
-    send: "Envie o pedido no Claude",
-    received: "Recebido pelo Claude",
+    send: "Envie o pedido no seu editor",
+    received: "Recebido pelo seu editor",
     editing: "Editando",
     ready: "Pronto para baixar",
     attention: "Precisa de atenção",

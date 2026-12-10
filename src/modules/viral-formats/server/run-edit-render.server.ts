@@ -48,7 +48,7 @@ import { logger, withLogContext } from "#/shared/server/logger.server";
 
 /** The person reads this; what went wrong goes to the log. */
 const RENDER_FAILED_MESSAGE = "Não foi possível montar o vídeo.";
-const STANDALONE_RENDER_FAILED_MESSAGE = `${RENDER_FAILED_MESSAGE} Peça ao Claude para tentar de novo.`;
+const STANDALONE_RENDER_FAILED_MESSAGE = `${RENDER_FAILED_MESSAGE} Peça ao seu editor para tentar de novo.`;
 const RENDER_TIMEOUT_MS = 2 * 60 * 60 * 1000;
 
 /** Takes the edit only while it waits, so a second delivery of the job renders nothing twice. */

@@ -20,7 +20,7 @@ const RECOVERY_BATCH_SIZE = 100;
 const MAX_AUTOMATIC_RESUMES = 2;
 const INTERRUPTED_MESSAGE = "A edição foi interrompida. Tente novamente.";
 const STANDALONE_INTERRUPTED_MESSAGE =
-    "A edição foi interrompida. Peça ao Claude para tentar de novo.";
+    "A edição foi interrompida. Peça ao seu editor para tentar de novo.";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
