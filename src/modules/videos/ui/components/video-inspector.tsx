@@ -53,7 +53,7 @@ function NameField({ video, onRename }: { video: VideoSummary; onRename: () => v
                 onClick={onRename}
                 disabled={isVideoFinished(video.status) === false}
                 aria-label={`Renomear: ${video.title}`}
-                className="min-h-12 rounded-xl border bg-background px-4 py-3 text-start text-base leading-snug [overflow-wrap:anywhere] outline-none transition-[border-color,box-shadow] hover:border-ring/50 focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-default disabled:hover:border-border"
+                className="min-h-12 rounded-xl border bg-background px-4 py-3 text-start text-base leading-snug [overflow-wrap:anywhere] outline-none transition-[border-color,box-shadow,scale] hover:border-ring/50 focus-visible:ring-4 focus-visible:ring-ring motion-safe:not-disabled:active:scale-99 disabled:cursor-default disabled:hover:border-border"
             >
                 {video.title}
             </button>

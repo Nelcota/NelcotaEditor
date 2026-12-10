@@ -112,7 +112,7 @@ export function SeekBar(props: SeekBarProps): ReactNode {
                         "absolute top-1/2 z-10 -translate-1/2 rounded-full bg-white shadow-md",
                         size === "md" && "size-3.5",
                         size === "sm" &&
-                            "size-2.5 scale-0 transition-transform group-hover/seek:scale-100",
+                            "size-2.5 scale-50 opacity-0 transition-[scale,opacity] duration-150 group-hover/seek:scale-100 group-hover/seek:opacity-100",
                     )}
                     style={{ left: `${playedPercent}%` }}
                 />
