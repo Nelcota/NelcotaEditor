@@ -209,6 +209,13 @@ async function verifyRetryAndDownload(page: Page, editId: string): Promise<void>
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.getByText("Pronto para baixar", { exact: true })).toBeVisible();
     await expect(page.getByText("1 de 1 pronta")).toBeVisible();
+    const [archive] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("link", { name: "Baixar a edição pronta" }).click(),
+    ]);
+    expect(archive.suggestedFilename()).toMatch(/\.zip$/u);
+    const archiveBytes = await readFile(await archive.path());
+    expect(archiveBytes.toString("ascii", 0, 2)).toBe("PK");
     const [download] = await Promise.all([
         page.waitForEvent("download"),
         page.getByRole("link", { name: "Baixar edição" }).click(),

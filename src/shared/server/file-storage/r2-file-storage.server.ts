@@ -267,6 +267,23 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
         return bytes.subarray(0, byteCount);
     }
 
+    async function openFileStream(
+        key: string,
+        options: TransferOptions = {},
+    ): Promise<ReadableStream<Uint8Array>> {
+        assertValidKey(key);
+        const response = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }), {
+            abortSignal: transferSignal(options),
+        });
+        const body = response.Body;
+
+        if (body === undefined) {
+            throw new StoredFileUnreadableError(key);
+        }
+
+        return body.transformToWebStream();
+    }
+
     async function measureFile(key: string): Promise<number> {
         assertValidKey(key);
 
@@ -401,6 +418,7 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
         storeStream,
         getLocalFile,
         readFileStart,
+        openFileStream,
         measureFile,
         deleteFile,
         deleteFolder,

@@ -160,6 +160,14 @@ describe("diskFileStorage", () => {
         expect(new TextDecoder().decode(whole)).toBe("header-and-rest");
     });
 
+    it("streams a whole stored file", async () => {
+        await diskFileStorage.storeStream("streams/whole.txt", streamOf("first ", "second"));
+
+        const stream = await diskFileStorage.openFileStream("streams/whole.txt");
+
+        expect(await new Response(stream).text()).toBe("first second");
+    });
+
     it("measures a missing file as 0", async () => {
         expect(await diskFileStorage.measureFile("videos/missing/source.mp4")).toBe(0);
     });

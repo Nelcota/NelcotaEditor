@@ -23,3 +23,12 @@ export function toEditFileUrl(editId: string): string {
 
 /** Minhas edições shows the latest ones; older edits stay in storage until their video goes. */
 export const MAX_LISTED_EDITS = 50;
+
+/** Every finished edit of one batch, in a zip, served to its owner. */
+export function toSessionArchiveUrl(sessionId: string): string {
+    if (sessionId.trim().length === 0) {
+        throw new Error("A batch archive URL needs the batch's id");
+    }
+
+    return `/api/edit-sessions/${sessionId}/download`;
+}

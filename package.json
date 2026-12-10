@@ -49,6 +49,7 @@
         "@tanstack/react-start": "1.169.7",
         "better-auth": "1.7.28",
         "class-variance-authority": "^0.7.1",
+        "client-zip": "2.6.0",
         "clsx": "^2.1.1",
         "date-fns": "^4.4.0",
         "drizzle-kit": "^0.31.9",

@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { EditWorkspace, SessionNote } from "#/modules/viral-formats/model/edit-session";
 import { isNewBatchFormat } from "#/modules/viral-formats/model/edit-session";
-import { countBatchEdits } from "#/modules/viral-formats/model/count-batch-edits";
-import { BatchEditProgress } from "#/modules/viral-formats/ui/components/batch-edit-progress";
+import { SessionEditTracking } from "#/modules/viral-formats/ui/components/session-edit-tracking";
 import { SessionHandoffSteps } from "#/modules/viral-formats/ui/components/session-handoff-steps";
 import { SessionFormatAssets } from "#/modules/viral-formats/ui/components/session-format-assets";
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
@@ -111,19 +110,7 @@ export function SessionActions({
                     formatName={session.title}
                 />
             )}
-            {isQueued && showHandoff === false && (
-                <div className="grid gap-4">
-                    <h2 id="session-actions" className="text-lg font-bold">
-                        Acompanhe as edições
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                        Conforme ficarem prontas, você pode assistir e baixar cada edição na lista
-                        de vídeos.
-                    </p>
-                    <BatchEditProgress counts={countBatchEdits(session)} />
-                    <SessionAdjustments notes={session.formatNotes} />
-                </div>
-            )}
+            {isQueued && showHandoff === false && <SessionEditTracking session={session} />}
             {isQueued && isNewBatchFormat(session.format) && (
                 <SessionNewBatchButton workspaceId={session.workspaceId} format={session.format} />
             )}

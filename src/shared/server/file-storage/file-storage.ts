@@ -73,6 +73,8 @@ export interface FileStorage {
      * file type, or a small file read whole. Fewer when the file is shorter.
      */
     readFileStart: (key: string, options: ReadFileStartOptions) => Promise<Uint8Array>;
+    /** The whole file as a stream, for a response the app builds from several stored files. */
+    openFileStream: (key: string, options?: TransferOptions) => Promise<ReadableStream<Uint8Array>>;
     /** The file's size; 0 when it is gone, which is the space it takes. */
     measureFile: (key: string) => Promise<number>;
     deleteFile: (key: string) => Promise<void>;
