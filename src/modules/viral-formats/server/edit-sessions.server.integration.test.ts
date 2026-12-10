@@ -11,6 +11,7 @@ import { InvalidEditPlanError } from "#/modules/viral-formats/model/edit-errors"
 import { splitScreenPlanSchema } from "#/modules/viral-formats/model/split-screen-plan";
 import type { SplitScreenPlan } from "#/modules/viral-formats/model/split-screen-plan";
 import { createFormatEdit } from "#/modules/viral-formats/server/create-format-edit.server";
+import { listSessionEditFiles } from "#/modules/viral-formats/server/edit-queries.server";
 import {
     EditSessionEmptyError,
     EditSessionLockedError,
@@ -598,5 +599,28 @@ describe("edit sessions", () => {
         await expect(createSplitScreenEdit(userId, planFor(videoId, sessionId))).rejects.toThrow(
             InvalidEditPlanError,
         );
+    });
+
+    it("lists for the archive only the finished edits of the owner's batch", async () => {
+        const userId = await createPerson();
+        const otherUserId = await createPerson();
+        const sessionId = await createEditSession(userId, "split-screen");
+        const doneVideoId = await createVideo(userId, "format");
+        const runningVideoId = await createVideo(userId, "format");
+        await addSessionVideo(userId, { sessionId, videoId: doneVideoId });
+        await addSessionVideo(userId, { sessionId, videoId: runningVideoId });
+        await queueEditSession(userId, sessionId);
+        const doneEditId = await createSplitScreenEdit(userId, planFor(doneVideoId, sessionId));
+        await createSplitScreenEdit(userId, planFor(runningVideoId, sessionId));
+        await db
+            .update(edits)
+            .set({ status: "done", outputPath: `edits/${doneEditId}/output.mp4` })
+            .where(eq(edits.id, doneEditId));
+
+        const files = await listSessionEditFiles(userId, sessionId);
+        const otherPersonFiles = await listSessionEditFiles(otherUserId, sessionId);
+
+        expect(files).toEqual([{ title: "Da fila", outputPath: `edits/${doneEditId}/output.mp4` }]);
+        expect(otherPersonFiles).toEqual([]);
     });
 });

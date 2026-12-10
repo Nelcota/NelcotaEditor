@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { EditWorkspace, SessionNote } from "#/modules/viral-formats/model/edit-session";
 import { isNewBatchFormat } from "#/modules/viral-formats/model/edit-session";
+import { SessionEditTracking } from "#/modules/viral-formats/ui/components/session-edit-tracking";
+import { SessionHandoffSteps } from "#/modules/viral-formats/ui/components/session-handoff-steps";
 import { SessionFormatAssets } from "#/modules/viral-formats/ui/components/session-format-assets";
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
 import { SessionRequestForm } from "#/modules/viral-formats/ui/components/session-request-form";
@@ -33,9 +35,7 @@ function QueuedForClaude({
                 >
                     Continue no seu editor
                 </h2>
-                <p className="text-sm text-pretty text-muted-foreground">
-                    Copie o pedido abaixo e envie na conversa deste formato no seu editor.
-                </p>
+                <SessionHandoffSteps />
             </div>
             <div className="grid min-w-0 gap-2">
                 <p className="rounded-xl border border-card-border bg-background p-3 text-sm">
@@ -110,18 +110,7 @@ export function SessionActions({
                     formatName={session.title}
                 />
             )}
-            {isQueued && showHandoff === false && (
-                <div className="grid gap-4">
-                    <h2 id="session-actions" className="text-lg font-bold">
-                        Acompanhe as edições
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                        Conforme ficarem prontas, você pode assistir e baixar cada edição na lista
-                        de vídeos.
-                    </p>
-                    <SessionAdjustments notes={session.formatNotes} />
-                </div>
-            )}
+            {isQueued && showHandoff === false && <SessionEditTracking session={session} />}
             {isQueued && isNewBatchFormat(session.format) && (
                 <SessionNewBatchButton workspaceId={session.workspaceId} format={session.format} />
             )}

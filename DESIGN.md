@@ -89,7 +89,7 @@ content exceeds the available height. The main pane does not pass overscroll to 
 
 The batch badge
 distinguishes a request still to be sent, receipt by Claude, rendering, a complete batch and videos
-that need attention. Each result offers a download in its own video card. A failed render can be
+that need attention. Each result offers a download in its own video card. While the editor works through a sent batch, its panel counts ready, running and failed edits beside a split bar and offers every finished edit in one zip. A failed render can be
 retried from that card using the original plan and source.
 
 Admin's overview groups first-edit activation separately from Cortes. It counts the Editor Oculto

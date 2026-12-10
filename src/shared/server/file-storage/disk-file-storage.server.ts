@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createReadStream, createWriteStream } from "node:fs";
+import { createReadStream, createWriteStream, openAsBlob } from "node:fs";
 import { link, mkdir, open, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -172,6 +172,11 @@ async function readFileStart(key: string, options: ReadFileStartOptions): Promis
     }
 }
 
+async function openFileStream(key: string): Promise<ReadableStream<Uint8Array>> {
+    const file = await openAsBlob(resolveStoragePath(key));
+    return file.stream();
+}
+
 function measureFile(key: string): Promise<number> {
     return measureFileBytes(resolveStoragePath(key));
 }
@@ -195,6 +200,7 @@ export const diskFileStorage: FileStorage = {
     storeStream,
     getLocalFile,
     readFileStart,
+    openFileStream,
     measureFile,
     deleteFile,
     deleteFolder,

@@ -132,3 +132,37 @@ export async function listSessionEdits(
         .map(toEditView)
         .toSorted((left, right) => left.createdAt.localeCompare(right.createdAt));
 }
+
+export interface SessionEditFile {
+    title: string;
+    outputPath: string;
+}
+
+/** The finished file of each raw video's latest edit in the person's batch, oldest first. */
+export async function listSessionEditFiles(
+    userId: string,
+    sessionId: string,
+): Promise<Array<SessionEditFile>> {
+    const rows = await db
+        .selectDistinctOn([edits.videoId], {
+            title: edits.title,
+            status: edits.status,
+            outputPath: edits.outputPath,
+            createdAt: edits.createdAt,
+        })
+        .from(edits)
+        .where(and(eq(edits.userId, userId), eq(edits.sessionId, sessionId)))
+        .orderBy(edits.videoId, desc(edits.createdAt), desc(edits.id))
+        .limit(MAX_SESSION_VIDEOS);
+    const files: Array<SessionEditFile> = [];
+
+    for (const row of rows.toSorted(
+        (left, right) => left.createdAt.getTime() - right.createdAt.getTime(),
+    )) {
+        if (row.status === "done" && row.outputPath !== null) {
+            files.push({ title: row.title, outputPath: row.outputPath });
+        }
+    }
+
+    return files;
+}

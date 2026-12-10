@@ -60,6 +60,7 @@ import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/user
 import { Route as AppAdminUsersUserIdRouteImport } from './routes/_app/admin/users/$userId'
 import { Route as ApiClipsClipIdFileRouteImport } from './routes/api/clips/$clipId/file'
 import { Route as ApiClipsClipIdPosterRouteImport } from './routes/api/clips/$clipId/poster'
+import { Route as ApiEditSessionsSessionIdDownloadRouteImport } from './routes/api/edit-sessions/$sessionId/download'
 import { Route as ApiEditsEditIdFileRouteImport } from './routes/api/edits/$editId/file'
 import { Route as ApiShareTokenPosterRouteImport } from './routes/api/share/$token_.poster'
 import { Route as ApiVideosVideoIdCaptionsRouteImport } from './routes/api/videos/$videoId/captions'
@@ -322,6 +323,12 @@ const ApiClipsClipIdPosterRoute = ApiClipsClipIdPosterRouteImport.update({
   path: '/api/clips/$clipId/poster',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEditSessionsSessionIdDownloadRoute =
+  ApiEditSessionsSessionIdDownloadRouteImport.update({
+    id: '/api/edit-sessions/$sessionId/download',
+    path: '/api/edit-sessions/$sessionId/download',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiEditsEditIdFileRoute = ApiEditsEditIdFileRouteImport.update({
   id: '/api/edits/$editId/file',
   path: '/api/edits/$editId/file',
@@ -411,6 +418,7 @@ export interface FileRoutesByFullPath {
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/api/clips/$clipId/file': typeof ApiClipsClipIdFileRoute
   '/api/clips/$clipId/poster': typeof ApiClipsClipIdPosterRoute
+  '/api/edit-sessions/$sessionId/download': typeof ApiEditSessionsSessionIdDownloadRoute
   '/api/edits/$editId/file': typeof ApiEditsEditIdFileRoute
   '/api/share/$token/poster': typeof ApiShareTokenPosterRoute
   '/api/videos/$videoId/captions': typeof ApiVideosVideoIdCaptionsRoute
@@ -467,6 +475,7 @@ export interface FileRoutesByTo {
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/api/clips/$clipId/file': typeof ApiClipsClipIdFileRoute
   '/api/clips/$clipId/poster': typeof ApiClipsClipIdPosterRoute
+  '/api/edit-sessions/$sessionId/download': typeof ApiEditSessionsSessionIdDownloadRoute
   '/api/edits/$editId/file': typeof ApiEditsEditIdFileRoute
   '/api/share/$token/poster': typeof ApiShareTokenPosterRoute
   '/api/videos/$videoId/captions': typeof ApiVideosVideoIdCaptionsRoute
@@ -528,6 +537,7 @@ export interface FileRoutesById {
   '/_app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/api/clips/$clipId/file': typeof ApiClipsClipIdFileRoute
   '/api/clips/$clipId/poster': typeof ApiClipsClipIdPosterRoute
+  '/api/edit-sessions/$sessionId/download': typeof ApiEditSessionsSessionIdDownloadRoute
   '/api/edits/$editId/file': typeof ApiEditsEditIdFileRoute
   '/api/share/$token_/poster': typeof ApiShareTokenPosterRoute
   '/api/videos/$videoId/captions': typeof ApiVideosVideoIdCaptionsRoute
@@ -589,6 +599,7 @@ export interface FileRouteTypes {
     | '/admin/users/$userId'
     | '/api/clips/$clipId/file'
     | '/api/clips/$clipId/poster'
+    | '/api/edit-sessions/$sessionId/download'
     | '/api/edits/$editId/file'
     | '/api/share/$token/poster'
     | '/api/videos/$videoId/captions'
@@ -645,6 +656,7 @@ export interface FileRouteTypes {
     | '/admin/users/$userId'
     | '/api/clips/$clipId/file'
     | '/api/clips/$clipId/poster'
+    | '/api/edit-sessions/$sessionId/download'
     | '/api/edits/$editId/file'
     | '/api/share/$token/poster'
     | '/api/videos/$videoId/captions'
@@ -705,6 +717,7 @@ export interface FileRouteTypes {
     | '/_app/admin/users/$userId'
     | '/api/clips/$clipId/file'
     | '/api/clips/$clipId/poster'
+    | '/api/edit-sessions/$sessionId/download'
     | '/api/edits/$editId/file'
     | '/api/share/$token_/poster'
     | '/api/videos/$videoId/captions'
@@ -738,6 +751,7 @@ export interface RootRouteChildren {
   ApiWebhooksHublaRoute: typeof ApiWebhooksHublaRoute
   ApiClipsClipIdFileRoute: typeof ApiClipsClipIdFileRoute
   ApiClipsClipIdPosterRoute: typeof ApiClipsClipIdPosterRoute
+  ApiEditSessionsSessionIdDownloadRoute: typeof ApiEditSessionsSessionIdDownloadRoute
   ApiEditsEditIdFileRoute: typeof ApiEditsEditIdFileRoute
   ApiShareTokenPosterRoute: typeof ApiShareTokenPosterRoute
   ApiVideosVideoIdCaptionsRoute: typeof ApiVideosVideoIdCaptionsRoute
@@ -1106,6 +1120,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiClipsClipIdPosterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/edit-sessions/$sessionId/download': {
+      id: '/api/edit-sessions/$sessionId/download'
+      path: '/api/edit-sessions/$sessionId/download'
+      fullPath: '/api/edit-sessions/$sessionId/download'
+      preLoaderRoute: typeof ApiEditSessionsSessionIdDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/edits/$editId/file': {
       id: '/api/edits/$editId/file'
       path: '/api/edits/$editId/file'
@@ -1278,6 +1299,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWebhooksHublaRoute: ApiWebhooksHublaRoute,
   ApiClipsClipIdFileRoute: ApiClipsClipIdFileRoute,
   ApiClipsClipIdPosterRoute: ApiClipsClipIdPosterRoute,
+  ApiEditSessionsSessionIdDownloadRoute: ApiEditSessionsSessionIdDownloadRoute,
   ApiEditsEditIdFileRoute: ApiEditsEditIdFileRoute,
   ApiShareTokenPosterRoute: ApiShareTokenPosterRoute,
   ApiVideosVideoIdCaptionsRoute: ApiVideosVideoIdCaptionsRoute,
