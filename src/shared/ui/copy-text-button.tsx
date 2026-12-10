@@ -4,10 +4,13 @@ import CircleAlertIcon from "~icons/lucide/circle-alert";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import { reportClientProblem } from "#/shared/errors/report-client-problem";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 
 type CopyState = "idle" | "copied" | "failed";
+
+const COPY_STATES: readonly CopyState[] = ["idle", "copied", "failed"];
 
 const FEEDBACK_MILLISECONDS = 2_000;
 const COPIED_LABEL = "Copiado";
@@ -87,7 +90,20 @@ export function CopyTextButton({
                 className={className}
             >
                 {STATE_ICONS[state]}
-                <span className={labelClassName}>{toLabel(state, label)}</span>
+                {/* Every label sits in the same cell, so the button keeps the widest one's width. */}
+                <span className={cn("grid", labelClassName)}>
+                    {COPY_STATES.map((labelState) => (
+                        <span
+                            key={labelState}
+                            className={cn(
+                                "col-start-1 row-start-1",
+                                labelState !== state && "invisible",
+                            )}
+                        >
+                            {toLabel(labelState, label)}
+                        </span>
+                    ))}
+                </span>
             </Button>
             <span role="status" className="sr-only">
                 {state !== "idle" && toLabel(state, label)}
