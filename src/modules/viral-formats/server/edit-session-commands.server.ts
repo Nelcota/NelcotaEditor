@@ -29,7 +29,9 @@ export class EditSessionNotFoundError extends UserFacingError {
 
 export class EditSessionLockedError extends UserFacingError {
     constructor() {
-        super("Esta edição já foi para o Claude. Adicione um novo lote para mandar mais vídeos.");
+        super(
+            "Esta edição já foi para o seu editor. Adicione um novo lote para mandar mais vídeos.",
+        );
         this.name = "EditSessionLockedError";
     }
 }

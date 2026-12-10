@@ -143,7 +143,7 @@ test("signs a signed-out person in before asking for consent", async ({
 
 const EDITABLE_FORMATS = ["Contraste", "Dinâmico gamificado", "Ranking", "Yap", "Legenda Dinâmica"];
 const FORMATS_TESTED_FROM_LESSONS = new Set(["Yap", "Legenda Dinâmica"]);
-const PREPARE_REQUEST_LABEL = "Preparar pedido para o Claude";
+const PREPARE_REQUEST_LABEL = "Preparar pedido para o seu editor";
 const UPLOAD_FIXTURE = "media/viral-formats/contrast-example.mp4";
 
 async function exchangeClaudeToken(
@@ -234,7 +234,7 @@ async function finishContrastBatch(
     }
 
     await page.reload();
-    await expect(page.getByText("Recebido pelo Claude", { exact: true })).toBeVisible();
+    await expect(page.getByText("Recebido pelo seu editor", { exact: true })).toBeVisible();
     await runEditFixture("finish-transcription", video.videoId);
     const { editId } = queuedEditSchema.parse(
         await callClaudeTool(request, connection, {
@@ -375,7 +375,7 @@ for (const format of EDITABLE_FORMATS) {
         if (format === "Contraste") {
             await page.setViewportSize({ width: 1440, height: 900 });
             const videoPanel = page.getByRole("region", { name: "Vídeos do lote" });
-            const claudePanel = page.getByRole("region", { name: "Editar com Claude" });
+            const claudePanel = page.getByRole("region", { name: "Enviar para o seu editor" });
             const [videoBounds, claudeBounds] = await Promise.all([
                 videoPanel.boundingBox(),
                 claudePanel.boundingBox(),
@@ -410,10 +410,10 @@ for (const format of EDITABLE_FORMATS) {
         await expectNoAccessibilityViolations(page);
         await page.getByLabel("Selecionar vídeos").setInputFiles(UPLOAD_FIXTURE);
         await expect(page.getByLabel("Adicionar vídeos")).toBeVisible();
-        await expect(page.getByText("Depois, copie o pedido e envie no Claude.")).toBeVisible();
+        await expect(page.getByText("Depois, copie o pedido e envie no seu editor.")).toBeVisible();
         await prepareRequest.click();
         await expect(page.getByRole("button", { name: "Copiar pedido" })).toBeVisible();
-        await expect(page.getByText("Envie o pedido no Claude", { exact: true })).toBeVisible();
+        await expect(page.getByText("Envie o pedido no seu editor", { exact: true })).toBeVisible();
 
         if (format === "Contraste") {
             const token = await exchangeClaudeToken(
@@ -425,7 +425,9 @@ for (const format of EDITABLE_FORMATS) {
         }
 
         if (format === "Dinâmico gamificado") {
-            await expect(page.getByRole("heading", { name: "Continue no Claude" })).toBeFocused();
+            await expect(
+                page.getByRole("heading", { name: "Continue no seu editor" }),
+            ).toBeFocused();
             await page.getByLabel("Anexar arquivo").setInputFiles(UPLOAD_FIXTURE);
             await expect(page.getByText("contrast-example.mp4", { exact: true })).toBeVisible();
             await expect(page.getByText("Use legendas amarelas.")).toBeVisible();
@@ -433,7 +435,9 @@ for (const format of EDITABLE_FORMATS) {
             await expect(page.getByText("Use legendas amarelas.")).toBeVisible();
             const workspaceUrl = page.url();
             await page.getByRole("button", { name: "Adicionar novo lote" }).click();
-            await expect(page.getByRole("heading", { name: "Editar com Claude" })).toBeVisible();
+            await expect(
+                page.getByRole("heading", { name: "Enviar para o seu editor" }),
+            ).toBeVisible();
             await expect(page).toHaveURL(workspaceUrl);
             await expect(page.getByText("Use legendas amarelas.")).toBeVisible();
             await expect(page.getByText("contrast-example.mp4", { exact: true })).toBeVisible();

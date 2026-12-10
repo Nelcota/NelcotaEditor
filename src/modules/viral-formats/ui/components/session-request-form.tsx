@@ -19,7 +19,6 @@ import {
 } from "#/modules/viral-formats/server/edit-session-functions";
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
 import { Button } from "#/shared/ui/button";
-import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
@@ -53,7 +52,7 @@ function describeReadiness(videoCount: number, uploadsRunning: number): string {
         return EMPTY_SESSION_MESSAGE;
     }
 
-    return "Depois, copie o pedido e envie no Claude.";
+    return "Depois, copie o pedido e envie no seu editor.";
 }
 
 export function SessionRequestForm({
@@ -119,12 +118,8 @@ export function SessionRequestForm({
                 }
             }}
         >
-            <h2
-                id="session-actions"
-                className="flex items-center gap-2.5 text-lg leading-tight font-bold"
-            >
-                <ClaudeLogo className="size-5 shrink-0" />
-                Editar com Claude
+            <h2 id="session-actions" className="text-lg leading-tight font-bold">
+                Enviar para o seu editor
             </h2>
             {hasRoomForAdjustment && (
                 <form.Field name="adjustment">

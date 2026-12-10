@@ -17,7 +17,7 @@ export const EDIT_SESSION_STATUSES = ["collecting", "queued"] as const;
 
 export type EditSessionStatus = (typeof EDIT_SESSION_STATUSES)[number];
 
-export const EDIT_SESSION_REQUEST_LABEL = "Preparar pedido para o Claude";
+export const EDIT_SESSION_REQUEST_LABEL = "Preparar pedido para o seu editor";
 
 /** One batch is one sitting for Claude; more videos go in another edit. */
 export const MAX_SESSION_VIDEOS = 20;

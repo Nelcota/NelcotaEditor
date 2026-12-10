@@ -7,7 +7,7 @@ import { toEditFileUrl } from "#/modules/viral-formats/model/edit-view";
 import { EditStatusBadge } from "#/modules/viral-formats/ui/components/edit-status-badge";
 import { cn } from "#/shared/ui/cn";
 
-const LOOSE_EDIT_CAPTION = "Feita direto no Claude";
+const LOOSE_EDIT_CAPTION = "Feita direto no seu editor";
 
 function PosterFrame({ item }: { item: ShelfEdit }): ReactNode {
     const { edit, posterUrl } = item;

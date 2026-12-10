@@ -9,7 +9,6 @@ import { SessionAdjustments } from "#/modules/viral-formats/ui/components/sessio
 import { SessionRequestForm } from "#/modules/viral-formats/ui/components/session-request-form";
 import { Button, textLinkClass } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
-import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { CopyTextButton } from "#/shared/ui/copy-text-button";
 
 /** After the batch is sent: what to tell Claude, ready to copy. */
@@ -30,13 +29,12 @@ function QueuedForClaude({
                     ref={headingRef}
                     tabIndex={-1}
                     id="session-actions"
-                    className="flex items-center gap-2.5 text-lg leading-tight font-bold"
+                    className="text-lg leading-tight font-bold"
                 >
-                    <ClaudeLogo className="size-5 shrink-0" />
-                    Continue no Claude
+                    Continue no seu editor
                 </h2>
                 <p className="text-sm text-pretty text-muted-foreground">
-                    Copie o pedido abaixo e envie na conversa deste formato no Claude.
+                    Copie o pedido abaixo e envie na conversa deste formato no seu editor.
                 </p>
             </div>
             <div className="grid min-w-0 gap-2">
@@ -46,14 +44,14 @@ function QueuedForClaude({
                 <CopyTextButton text={request} label="Copiar pedido" size="lg" className="w-full" />
                 <Button asChild variant="outline" size="lg">
                     <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">
-                        Abrir Claude
+                        Abrir editor
                     </a>
                 </Button>
             </div>
             <p className="text-xs text-muted-foreground">
                 Precisa de ajuda?{" "}
                 <Link to="/claude" className={cn(textLinkClass, "text-xs")}>
-                    Conectar Claude
+                    Ver conexão
                 </Link>
             </p>
             <SessionAdjustments notes={notes} />

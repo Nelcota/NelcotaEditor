@@ -72,7 +72,7 @@ function UnfinishedEdit({ item }: { item: ShelfEdit }): ReactNode {
 function PreviewContent({ item }: { item: ShelfEdit }): ReactNode {
     const edit = item.edit;
     const batch = item.batch;
-    const source = batch?.title ?? "Feita direto no Claude";
+    const source = batch?.title ?? "Feita direto no seu editor";
 
     return (
         <DialogContent className="max-w-sm">

@@ -17,7 +17,7 @@ import { toErrorMessage } from "#/shared/ui/to-error-message";
 
 const STATUS_LABELS = {
     pending: "Preparando",
-    ready: "Disponível para o Claude",
+    ready: "Disponível para o seu editor",
     failed: "Não foi possível processar",
 };
 
