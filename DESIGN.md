@@ -30,7 +30,7 @@ available through the theme toggle.
 - **Minhas edições** is a list beside a player, with "Editar novos vídeos" (to the formats) beside
   the title. Lotes abertos sits on top: batches with no edit
   yet (being filled, waiting to be sent, received or failed), one bordered row each with its stage
-  badge and the step that moves it on, "Enviar pedido no seu editor" in ink. Below, Edições lists
+  badge and the step that moves it on, "Ver pedido" in ink. Below, Edições lists
   every edit newest first, batch and loose ones together: a small 9:16 thumbnail from the raw
   video, the title, and under it the status badge until it is finished, the batch (or the format
   and "Feita direto no seu editor") and the date; a finished row also downloads in one click. A row is a link that puts the edit in the URL
@@ -101,9 +101,16 @@ Admin's overview groups first-edit activation separately from Cortes. It counts 
 milestones observed in the first 24 hours of tracked registrations and reports median waits for the
 Claude handoff, the render queue and the render itself through storage.
 
-Use the unmodified Claude Spark in Clay from the [Anthropic press kit](https://www.anthropic.com/press-kit)
-to identify Claude in the integration, connection prompts and batch handoff. The same mark stays
-Clay in both themes. Each placement has its own text label.
+People's copy calls Claude "seu editor", so they think of the editor, not the tool behind it. The
+name and the unmodified Claude Spark in Clay (from the
+[Anthropic press kit](https://www.anthropic.com/press-kit)) stay only where the person acts on
+claude.ai itself: the Início setup steps (account, app, Pro plan) and the Pro check when connecting.
+The integration row and the connection page use a plug icon.
+
+After a batch is sent, its panel says "Envie o pedido ao seu editor" with the request to copy and a
+live line "Esperando o seu editor receber o pedido" (the page checks every 10 seconds). When the
+editor takes the batch the heading turns into "Seu editor recebeu o pedido" and the line into "Ele está editando", with
+the edits' progress; the request stays below to send again.
 
 Contraste uses the same batch flow as Tela dividida. Its renders keep the presenter in a vertical
 frame, with the topic at the top and two verdict labels during each comparison. The active verdict
@@ -435,3 +442,4 @@ Boards: `design/console/index.html`, `design/painel/4.0-painel.html`, `design/st
 | 2026-12-09 | Design system audit of every screen: page titles share `ScreenTitle` (eyebrow and h1, 36px from `sm` as the screens already were); the primary button carries `font-semibold` and screens stop overriding button weights and heights (auth fields and buttons back to 44px); `tracking-title` and `tracking-logo` replace arbitrary tracking; selects are `rounded-xl` and status badges `rounded-lg`; page sections 32px apart and cards 16px on phones everywhere | Measured against this file, screens had drifted: 24 buttons overrode the weight, sign-in used 48px controls, titles and tracking were copied by hand in eight places |
 | 2026-12-10 | Minhas edições becomes catalog shelves (Esperando você, Prontos para baixar, Editando agora, Precisa de atenção) of 9:16 posters opening a playing preview, replacing the timeline of batches by day | The owner chose it from prototypes: people come to see and download their videos, and what waits on them stays on top |
 | 2026-12-10 | Minhas edições becomes a list beside a player: open batches on top, every edit newest first, the picked one (kept in the URL) playing on the right and taking the list's place on phones, replacing the catalog shelves and their preview dialog | The owner asked to redo the redesign from scratch and chose the list with the player beside it from four directions |
+| 2026-12-10 | Claude is "seu editor" in the copy, kept only on the claude.ai setup steps; a sent batch shows it waits for the editor, then that the editor received it | A customer clicked "Enviar pedido", saw nothing change and could not tell if her video was being edited, and asked that the copy stop reminding people of Claude |

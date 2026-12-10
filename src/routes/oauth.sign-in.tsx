@@ -11,7 +11,7 @@ const NO_NOTICE = {};
  * to the consent page.
  */
 export const Route = createFileRoute("/oauth/sign-in")({
-    head: () => ({ meta: [{ title: "Conectar o Claude · Editor Oculto" }] }),
+    head: () => ({ meta: [{ title: "Conectar o seu editor · Editor Oculto" }] }),
     loader: async () => ({ captchaSiteKey: await getCaptchaSiteKey() }),
     component: ClaudeSignInPage,
 });

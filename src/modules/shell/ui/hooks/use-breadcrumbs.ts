@@ -38,7 +38,7 @@ const ADMIN_USER_PATTERN = /^\/admin\/users\/[^/]+\/?$/;
 
 const FIXED_CRUMBS: Readonly<Record<string, ReadonlyArray<Crumb>>> = {
     "/getting-started": [EDITOR_CRUMB, { label: "Início" }],
-    "/claude": [ACCOUNT_CRUMB, { label: "Integração com Claude" }],
+    "/claude": [ACCOUNT_CRUMB, { label: "Conexão com o seu editor" }],
     "/formats": [EDITOR_CRUMB, { label: "Formatos Virais" }],
     "/lessons": [EDITOR_CRUMB, { label: "Aulas" }],
     "/edits": [EDITOR_CRUMB, { label: "Minhas edições" }],

@@ -11,7 +11,7 @@ import { FormAlert } from "#/shared/ui/form-alert";
 import { StandaloneMessageScreen } from "#/shared/ui/standalone-message-screen";
 
 const CONSENT_FAILED_MESSAGE =
-    "Não foi possível responder ao Claude. Volte ao Claude e conecte de novo.";
+    "Não foi possível responder ao seu editor. Volte para ele e conecte de novo.";
 
 /** The provider's answer: where to send the browser next. */
 const consentAnswerSchema = z.object({ url: z.url() });
@@ -51,7 +51,7 @@ function ConsentQuestion({ request }: { request: ClaudeConsentRequest }): ReactN
     const clientName = request.clientName ?? "Um aplicativo";
 
     return (
-        <AuthEntryLayout title="Conectar o Claude">
+        <AuthEntryLayout title="Conectar o seu editor">
             <div className="grid gap-6">
                 <p className="text-center text-muted-foreground">
                     <strong className="text-foreground">{clientName}</strong> quer usar sua conta do
@@ -78,7 +78,7 @@ function ConsentQuestion({ request }: { request: ClaudeConsentRequest }): ReactN
                 </ul>
                 <p className="text-center text-sm text-muted-foreground">
                     O nome acima é o que o aplicativo informou. Só permita se você acabou de
-                    conectar o Claude. Você pode desconectar quando quiser na Etapa 1.
+                    conectar o seu editor. Você pode desconectar quando quiser na Etapa 1.
                 </p>
                 {answer.isError === true && <FormAlert message={CONSENT_FAILED_MESSAGE} />}
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -117,7 +117,7 @@ export function ClaudeConsentScreen({
         return (
             <StandaloneMessageScreen
                 title="Este pedido expirou"
-                description="Volte ao Claude e conecte o Editor Oculto de novo."
+                description="Volte ao seu editor e conecte o Editor Oculto de novo."
             />
         );
     }

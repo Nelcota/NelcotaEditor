@@ -24,7 +24,7 @@ import { useTrackPromise } from "#/shared/ui/use-track-promise";
 import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
 
 const SIGN_IN_TITLE = "Entrar no Editor Oculto";
-const CONNECT_CLAUDE_TITLE = "Entre para conectar o Claude";
+const CONNECT_CLAUDE_TITLE = "Entre para conectar o seu editor";
 
 /** In page order; each field's input id matches its name. */
 const FIELD_NAMES = ["email", "password"] as const;

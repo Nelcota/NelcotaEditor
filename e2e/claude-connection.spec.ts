@@ -98,18 +98,18 @@ test("connects Claude after consent and disconnects it from Integrations", async
     await page.goto(authorization.url, {
         waitUntil: "networkidle",
     });
-    await expect(page.getByRole("heading", { name: "Conectar o Claude" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Conectar o seu editor" })).toBeVisible();
     await expectNoAccessibilityViolations(page);
     await approveClaudeConnection(page);
     expect(callbacks[0]).toContain("code=");
 
     await openPage(page, "/account");
-    await page.getByRole("link", { name: "Gerenciar integração com Claude" }).click();
-    await expect(page.getByText("Claude conectado")).toBeVisible();
+    await page.getByRole("link", { name: "Gerenciar a conexão com o seu editor" }).click();
+    await expect(page.getByText("Editor conectado")).toBeVisible();
     await expectNoAccessibilityViolations(page);
     await page.getByRole("button", { name: "Desconectar" }).click();
-    await page.getByRole("button", { name: "Desconectar Claude" }).click();
-    await expect(page.getByText("Esperando o Claude se conectar")).toBeVisible();
+    await page.getByRole("button", { name: "Desconectar editor" }).click();
+    await expect(page.getByText("Esperando o seu editor se conectar")).toBeVisible();
 });
 
 test("signs a signed-out person in before asking for consent", async ({
@@ -130,14 +130,16 @@ test("signs a signed-out person in before asking for consent", async ({
         waitUntil: "networkidle",
     });
     await expect(
-        signedOutPage.getByRole("heading", { name: "Entre para conectar o Claude" }),
+        signedOutPage.getByRole("heading", { name: "Entre para conectar o seu editor" }),
     ).toBeVisible();
     await expectNoAccessibilityViolations(signedOutPage);
     await signedOutPage.getByLabel("Email").fill(account.email);
     await signedOutPage.getByLabel("Senha", { exact: true }).fill(account.password);
     await signedOutPage.getByRole("button", { name: "Entrar" }).click();
 
-    await expect(signedOutPage.getByRole("heading", { name: "Conectar o Claude" })).toBeVisible();
+    await expect(
+        signedOutPage.getByRole("heading", { name: "Conectar o seu editor" }),
+    ).toBeVisible();
     await signedOut.close();
 });
 
@@ -423,7 +425,7 @@ for (const format of EDITABLE_FORMATS) {
         await prepareRequest.click();
         await expect(page.getByRole("button", { name: "Copiar pedido" })).toBeVisible();
         await expect(
-            page.getByText("Envie na conversa deste formato no seu editor."),
+            page.getByText("Cole na conversa deste formato no seu editor e envie."),
         ).toBeVisible();
         await expect(page.getByText("Envie o pedido no seu editor", { exact: true })).toBeVisible();
 
@@ -438,7 +440,7 @@ for (const format of EDITABLE_FORMATS) {
 
         if (format === "Dinâmico gamificado") {
             await expect(
-                page.getByRole("heading", { name: "Continue no seu editor" }),
+                page.getByRole("heading", { name: "Envie o pedido ao seu editor" }),
             ).toBeFocused();
             await page.getByLabel("Anexar arquivo").setInputFiles(UPLOAD_FIXTURE);
             await expect(page.getByText("contrast-example.mp4", { exact: true })).toBeVisible();

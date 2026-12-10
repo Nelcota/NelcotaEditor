@@ -15,7 +15,9 @@ interface BatchAction {
 /** Sending the request is the person's one real next step, so only it gets the ink button. */
 const ACTIONS: Readonly<Partial<Record<EditSessionStage, BatchAction>>> = {
     draft: { label: "Continuar o lote", variant: "outline" },
-    send: { label: "Enviar pedido no seu editor", variant: "default" },
+    send: { label: "Ver pedido", variant: "default" },
+    received: { label: "Acompanhar", variant: "outline" },
+    editing: { label: "Acompanhar", variant: "outline" },
     attention: { label: "Ver o que houve", variant: "outline" },
 };
 

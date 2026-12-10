@@ -9,8 +9,10 @@ import {
 const EDIT_SESSIONS_QUERY_KEY = ["edit-sessions"] as const;
 /** While a video is being prepared or an edit renders the page checks this often for the next step. */
 const BUSY_CHECK_MILLISECONDS = 3000;
-/** Claude may take hours to pick a batch up, so an open page waiting for it checks less often. */
-const WAITING_FOR_CLAUDE_MILLISECONDS = 30_000;
+/** Right after the request is pasted the person watches for the editor to take it. */
+const WAITING_FOR_RECEIPT_MILLISECONDS = 10_000;
+/** Once taken, the editor may need hours for every video, so the page checks less often. */
+const WAITING_FOR_EDITS_MILLISECONDS = 30_000;
 
 function hasVideoBeingPrepared(session: EditSessionView): boolean {
     return session.videos.some((video) => video.isReady === false && video.hasFailed === false);
@@ -38,11 +40,15 @@ function toRefetchInterval(session: EditSessionView): number | false {
         return BUSY_CHECK_MILLISECONDS;
     }
 
-    if (isWaitingForClaude(session) === true) {
-        return WAITING_FOR_CLAUDE_MILLISECONDS;
+    if (isWaitingForClaude(session) === false) {
+        return false;
     }
 
-    return false;
+    if (session.stage === "send") {
+        return WAITING_FOR_RECEIPT_MILLISECONDS;
+    }
+
+    return WAITING_FOR_EDITS_MILLISECONDS;
 }
 
 export function editSessionQueryOptions(sessionId: string, batchId?: string) {
@@ -91,7 +97,7 @@ export function myEditHistoryQueryOptions() {
             if (
                 sessions.some((session) => session.stage === "send" || session.stage === "received")
             ) {
-                return WAITING_FOR_CLAUDE_MILLISECONDS;
+                return WAITING_FOR_EDITS_MILLISECONDS;
             }
 
             return false;

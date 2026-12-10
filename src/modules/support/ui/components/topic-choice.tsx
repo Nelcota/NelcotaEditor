@@ -8,7 +8,7 @@ import { cn } from "#/shared/ui/cn";
 import { toAriaCurrent } from "#/shared/ui/to-aria-current";
 
 const TOPIC_DESCRIPTIONS: Readonly<Record<TicketTopic, string>> = {
-    editor: "Formatos Virais, edições, conexão com o Claude.",
+    editor: "Formatos Virais, edições, conexão com o seu editor.",
     clips: "Meus cortes, Painel, vídeos que travaram.",
 };
 

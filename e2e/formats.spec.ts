@@ -51,13 +51,13 @@ test("offers Claude connection before editing in Ranking or Tela dividida", asyn
 
     const ranking = page.getByRole("region", { name: "Ranking" });
     await expect(page).toHaveURL(/format=ranking/u);
-    await expect(ranking.getByRole("link", { name: "Conectar o Claude" })).toBeVisible();
+    await expect(ranking.getByRole("link", { name: "Conectar o seu editor" })).toBeVisible();
     await expect(ranking.getByRole("button", { name: "Usar este formato" })).toHaveCount(0);
     await expectNoAccessibilityViolations(page);
 
     await showFormat(page, "Tela dividida");
     const splitScreen = page.getByRole("region", { name: "Tela dividida" });
-    await expect(splitScreen.getByRole("link", { name: "Conectar o Claude" })).toBeVisible();
+    await expect(splitScreen.getByRole("link", { name: "Conectar o seu editor" })).toBeVisible();
 });
 
 test("brings the chosen format into view when its cover is below the fold", async ({ page }) => {
