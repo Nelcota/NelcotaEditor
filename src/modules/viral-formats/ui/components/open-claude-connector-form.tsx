@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { reportClientProblem } from "#/shared/errors/report-client-problem";
 import { Button, textLinkClass } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
-import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 
 const CONNECTOR_NAME = "Editor Oculto";
@@ -31,7 +30,7 @@ export function OpenClaudeConnectorForm({ mcpUrl }: { mcpUrl: string }): ReactNo
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <Button asChild>
                     <a href={DESKTOP_APP_URL} onClick={() => track(copyAddress(mcpUrl))}>
-                        Conectar ao Claude
+                        Conectar o seu editor
                     </a>
                 </Button>
                 <a
@@ -41,13 +40,12 @@ export function OpenClaudeConnectorForm({ mcpUrl }: { mcpUrl: string }): ReactNo
                     onClick={() => track(copyAddress(mcpUrl))}
                     className={cn(textLinkClass, "gap-1.5")}
                 >
-                    <ClaudeLogo className="size-4 shrink-0" />
-                    Usar o Claude no navegador
+                    Usar no navegador
                     <ArrowUpRightIcon aria-hidden="true" className="size-4 shrink-0" />
                 </a>
             </div>
             <p className="text-sm text-muted-foreground">
-                O endereço já vai copiado: no Claude, cole no campo do endereço e clique em{" "}
+                O endereço já vai copiado: no seu editor, cole no campo do endereço e clique em{" "}
                 <span className="font-semibold text-foreground">Add</span>.
             </p>
         </div>

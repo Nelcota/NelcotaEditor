@@ -9,7 +9,7 @@ import { ClaudeConsentScreen } from "#/modules/auth/ui/screens/claude-consent-sc
  * the signed request; the server checks it before anything is shown.
  */
 export const Route = createFileRoute("/oauth/consent")({
-    head: () => ({ meta: [{ title: "Conectar o Claude · Editor Oculto" }] }),
+    head: () => ({ meta: [{ title: "Conectar o seu editor · Editor Oculto" }] }),
     beforeLoad: async ({ location }) => {
         if ((await getCurrentUser()) === null) {
             throw redirect({ to: "/sign-in", search: { redirect: location.href } });

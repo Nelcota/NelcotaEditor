@@ -27,15 +27,20 @@ available through the theme toggle.
 - **Vídeos** is a table (status pill, source, clips, progress with the stage, date), columns by a
   container query so a narrow panel falls back to compact rows.
 - **Resultados** opens from Meus cortes and shows totals, clips ranked by score and clips per day.
-- **Minhas edições** shows the edits on sideways shelves, catalog style, each with arrows on a
-  desktop: Esperando você (batches being filled, not sent yet, or whose raw videos all failed,
-  each a card with the step that moves it on, "Enviar pedido no Claude" in ink), Prontos para
-  baixar (finished edits, newest first, as 9:16 posters from the raw video's frame), Editando agora
-  (batches Claude received and edits in the queue or rendering) and Precisa de atenção (failed
-  edits). A poster opens the edit in a dialog that plays it, with Baixar vídeo and Abrir lote; a
-  finished poster also shows a download button on hover or focus. Edits Claude made without a
-  batch sit on the same shelves, captioned "Feita direto no Claude". Individual batches do not
-  appear in the sidebar.
+- **Minhas edições** is a list beside a player, with "Editar novos vídeos" (to the formats) beside
+  the title. Lotes abertos sits on top: batches with no edit
+  yet (being filled, waiting to be sent, received or failed), one bordered row each with its stage
+  badge and the step that moves it on, "Ver pedido" in ink. Below, Edições lists
+  every edit newest first, batch and loose ones together: a small 9:16 thumbnail from the raw
+  video, the title, and under it the status badge until it is finished, the batch (or the format
+  and "Feita direto no seu editor") and the date; a finished row also downloads in one click. A row is a link that puts the edit in the URL
+  (`?edit=`), and the panel on the right plays it at its real shape with Baixar vídeo and Abrir
+  lote, plus one zip of the batch once two or more of its edits are ready; with no pick it shows
+  the newest finished edit. An unfinished edit shows its dimmed frame and its badge; a failed batch
+  edit shows why and "Tentar de novo". A "⋯" beside the title renames the edit or deletes it
+  (finished or failed only, after a confirmation that names it; the raw video stays). The panel stays in view while the list scrolls. In a narrow pane
+  the player takes the list's place once a row is picked, with "Voltar para a lista", and focus
+  follows to the pane that comes in. Individual batches do not appear in the sidebar.
 - **Conta** holds storage and integrations. Claude also prompts for connection when someone chooses
   a format to edit.
 - **Clips** are cards with the primary download button; a finished video's page opens with the summary
@@ -96,9 +101,16 @@ Admin's overview groups first-edit activation separately from Cortes. It counts 
 milestones observed in the first 24 hours of tracked registrations and reports median waits for the
 Claude handoff, the render queue and the render itself through storage.
 
-Use the unmodified Claude Spark in Clay from the [Anthropic press kit](https://www.anthropic.com/press-kit)
-to identify Claude in the integration, connection prompts and batch handoff. The same mark stays
-Clay in both themes. Each placement has its own text label.
+People's copy calls Claude "seu editor", so they think of the editor, not the tool behind it. The
+name and the unmodified Claude Spark in Clay (from the
+[Anthropic press kit](https://www.anthropic.com/press-kit)) stay only where the person acts on
+claude.ai itself: the Início setup steps (account, app, Pro plan) and the Pro check when connecting.
+The integration row and the connection page use a plug icon.
+
+After a batch is sent, its panel says "Envie o pedido ao seu editor" with the request to copy and a
+live line "Esperando o seu editor receber o pedido" (the page checks every 10 seconds). When the
+editor takes the batch the heading turns into "Seu editor recebeu o pedido" and the line into "Ele está editando", with
+the edits' progress; the request stays below to send again.
 
 Contraste uses the same batch flow as Tela dividida. Its renders keep the presenter in a vertical
 frame, with the topic at the top and two verdict labels during each comparison. The active verdict
@@ -429,3 +441,5 @@ Boards: `design/console/index.html`, `design/painel/4.0-painel.html`, `design/st
 | 2026-12-07 | Meus cortes becomes Destaques: Maiores notas shows the three best-scored clips that match the search (from all clips, not only the loaded page) large with their reason and actions; the rest follow newest first as one line each, grouped by calendar week in São Paulo time, with Assistir opening the player in place. The order and grid or table choices leave the page | The owner picked "Destaques" from three directions (by video, player, highlights) |
 | 2026-12-09 | Design system audit of every screen: page titles share `ScreenTitle` (eyebrow and h1, 36px from `sm` as the screens already were); the primary button carries `font-semibold` and screens stop overriding button weights and heights (auth fields and buttons back to 44px); `tracking-title` and `tracking-logo` replace arbitrary tracking; selects are `rounded-xl` and status badges `rounded-lg`; page sections 32px apart and cards 16px on phones everywhere | Measured against this file, screens had drifted: 24 buttons overrode the weight, sign-in used 48px controls, titles and tracking were copied by hand in eight places |
 | 2026-12-10 | Minhas edições becomes catalog shelves (Esperando você, Prontos para baixar, Editando agora, Precisa de atenção) of 9:16 posters opening a playing preview, replacing the timeline of batches by day | The owner chose it from prototypes: people come to see and download their videos, and what waits on them stays on top |
+| 2026-12-10 | Minhas edições becomes a list beside a player: open batches on top, every edit newest first, the picked one (kept in the URL) playing on the right and taking the list's place on phones, replacing the catalog shelves and their preview dialog | The owner asked to redo the redesign from scratch and chose the list with the player beside it from four directions |
+| 2026-12-10 | Claude is "seu editor" in the copy, kept only on the claude.ai setup steps; a sent batch shows it waits for the editor, then that the editor received it | A customer clicked "Enviar pedido", saw nothing change and could not tell if her video was being edited, and asked that the copy stop reminding people of Claude |

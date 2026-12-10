@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ClaudeConnection } from "#/modules/auth/model/claude-connection";
 
-const CONNECTED_ANNOUNCEMENT = "Claude conectado.";
+const CONNECTED_ANNOUNCEMENT = "Editor conectado.";
 
 /**
  * What a screen reader hears when Claude connects while the page waits for it. The page only

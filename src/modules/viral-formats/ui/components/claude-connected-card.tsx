@@ -22,7 +22,7 @@ import {
     StepDialogFrame,
 } from "#/shared/ui/step-dialog-frame";
 
-const DISCONNECT_FAILED_MESSAGE = "Não foi possível desconectar o Claude. Tente de novo.";
+const DISCONNECT_FAILED_MESSAGE = "Não foi possível desconectar o seu editor. Tente de novo.";
 
 function DisconnectClaudeButton(): ReactNode {
     const queryClient = useQueryClient();
@@ -47,8 +47,8 @@ function DisconnectClaudeButton(): ReactNode {
                         kind="alert"
                         rail={null}
                         progress={null}
-                        title="Desconectar o Claude?"
-                        description="O Claude perde o acesso à sua conta na hora. Para usar os Formatos Virais de novo, você conecta outra vez."
+                        title="Desconectar o seu editor?"
+                        description="O seu editor perde o acesso à sua conta na hora. Para usar os Formatos Virais de novo, você conecta outra vez."
                         footer={
                             <>
                                 <AlertDialogCancel
@@ -64,7 +64,7 @@ function DisconnectClaudeButton(): ReactNode {
                                     className="ms-auto max-sm:flex-1"
                                     onClick={() => disconnect.mutate()}
                                 >
-                                    Desconectar Claude
+                                    Desconectar editor
                                 </AlertDialogAction>
                             </>
                         }
@@ -85,14 +85,14 @@ export function ClaudeConnectedCard({ connectedAt }: { connectedAt: string }): R
                     className="mt-0.5 size-6 shrink-0 text-success"
                 />
                 <span className="grid gap-0.5">
-                    <span className="font-bold">Claude conectado</span>
+                    <span className="font-bold">Editor conectado</span>
                     <span className="text-meta text-muted-foreground">
                         Desde {formatDateTime(connectedAt)}
                     </span>
                 </span>
             </p>
             <p className="text-muted-foreground">
-                No Claude, peça por exemplo: “edite meu último vídeo no formato Tela dividida”.
+                No seu editor, peça por exemplo: “edite meu último vídeo no formato Tela dividida”.
             </p>
             <div className="flex flex-wrap gap-2">
                 <Button asChild>

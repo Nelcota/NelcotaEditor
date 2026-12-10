@@ -41,9 +41,9 @@ test("walks through the three recording steps of each format", async ({ page }) 
             "preload",
             "none",
         );
-        await expect(lesson.getByRole("link", { name: "Conectar o Claude" })).toHaveCount(0);
+        await expect(lesson.getByRole("link", { name: "Conectar o seu editor" })).toHaveCount(0);
         await walkThroughSteps(lesson);
-        await expect(lesson.getByRole("link", { name: "Conectar o Claude" })).toHaveAttribute(
+        await expect(lesson.getByRole("link", { name: "Conectar o seu editor" })).toHaveAttribute(
             "href",
             "/claude",
         );

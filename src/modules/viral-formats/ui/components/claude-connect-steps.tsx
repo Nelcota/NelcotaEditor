@@ -35,9 +35,9 @@ export function ClaudeConnectSteps({ mcpUrl }: { mcpUrl: string }): ReactNode {
                     mostra como.
                 </li>
                 <li>
-                    Clique em <span className={STRONG_CLASS}>Conectar ao Claude</span>. Sem o botão,
-                    abra <span className={STRONG_CLASS}>Customize › Connectors</span> e clique em{" "}
-                    <span className={STRONG_CLASS}>Add custom connector</span>.
+                    Clique em <span className={STRONG_CLASS}>Conectar o seu editor</span>. Sem o
+                    botão, abra <span className={STRONG_CLASS}>Customize › Connectors</span> e
+                    clique em <span className={STRONG_CLASS}>Add custom connector</span>.
                 </li>
                 <li>
                     Confira o nome <span className={STRONG_CLASS}>Editor Oculto</span>, cole o
@@ -50,7 +50,7 @@ export function ClaudeConnectSteps({ mcpUrl }: { mcpUrl: string }): ReactNode {
             </ol>
             <p className="flex items-center gap-2.5 text-sm text-muted-foreground">
                 <Spinner className="size-4" />
-                Esperando o Claude se conectar. Esta página atualiza sozinha.
+                Esperando o seu editor se conectar. Esta página atualiza sozinha.
             </p>
         </div>
     );

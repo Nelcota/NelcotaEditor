@@ -8,7 +8,7 @@ import { ClaudeConnectedCard } from "#/modules/viral-formats/ui/components/claud
 import { useClaudeConnectedAnnouncement } from "#/modules/viral-formats/ui/hooks/use-claude-connected-announcement";
 import { AsyncButton } from "#/shared/ui/async-button";
 import { BrandMark } from "#/shared/ui/brand-logo";
-import { ClaudeLogo } from "#/shared/ui/claude-logo";
+import PlugIcon from "~icons/lucide/plug";
 import { cn } from "#/shared/ui/cn";
 import { Skeleton } from "#/shared/ui/skeleton";
 import { ScreenTitle } from "#/shared/ui/screen-title";
@@ -30,7 +30,7 @@ function ConnectionPicture({ isConnected }: { isConnected: boolean }): ReactNode
                 )}
             />
             <span className="grid size-16 place-items-center rounded-2xl bg-secondary">
-                <ClaudeLogo className="size-9" />
+                <PlugIcon aria-hidden="true" className="size-9" />
             </span>
         </div>
     );
@@ -50,7 +50,7 @@ function ConnectionLoadError({ onRetry }: { onRetry: () => Promise<unknown> }): 
     return (
         <div className="grid justify-items-start gap-3">
             <p className="text-muted-foreground">
-                Não foi possível ver se o Claude está conectado. Confira sua conexão.
+                Não foi possível ver se o seu editor está conectado. Confira sua conexão.
             </p>
             <AsyncButton variant="secondary" onAction={onRetry}>
                 <RotateCwIcon aria-hidden="true" />
@@ -72,9 +72,9 @@ export function ClaudeConnectionScreen(): ReactNode {
                 {announcement}
             </p>
             <header className="grid max-w-2xl gap-2">
-                <ScreenTitle eyebrow="Integrações" title="Conecte o seu Claude" />
+                <ScreenTitle eyebrow="Integrações" title="Conecte o seu editor" />
                 <p className="max-w-xl text-pretty text-muted-foreground">
-                    Os Formatos Virais usam o seu Claude para editar os vídeos. Você conecta uma vez
+                    Os Formatos Virais usam o seu editor para editar os vídeos. Você conecta uma vez
                     e pronto. Os Cortes funcionam mesmo sem essa etapa.
                 </p>
             </header>

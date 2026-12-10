@@ -36,6 +36,6 @@ describe("useClaudeConnectedAnnouncement", () => {
 
         rerender({ connection: connected });
 
-        expect(result.current).toBe("Claude conectado.");
+        expect(result.current).toBe("Editor conectado.");
     });
 });

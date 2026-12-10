@@ -1,9 +1,9 @@
+import PlugIcon from "~icons/lucide/plug";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { claudeConnectionQueryOptions } from "#/modules/auth/model/claude-connection-queries";
 import { Button } from "#/shared/ui/button";
-import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { SettingsRow } from "#/shared/ui/settings-row";
 
 export function ClaudeIntegrationRow(): ReactNode {
@@ -11,7 +11,7 @@ export function ClaudeIntegrationRow(): ReactNode {
     let description = "Verificando conexão…";
 
     if (connection?.connectedAt === null) {
-        description = "Conecte o Claude para editar em Formatos Virais.";
+        description = "Conecte o seu editor para editar em Formatos Virais.";
     }
 
     if (typeof connection?.connectedAt === "string") {
@@ -24,12 +24,12 @@ export function ClaudeIntegrationRow(): ReactNode {
 
     return (
         <SettingsRow
-            label="Claude"
+            label="Seu editor"
             description={description}
-            art={<ClaudeLogo className="size-6" />}
+            art={<PlugIcon aria-hidden="true" className="size-6" />}
         >
             <Button asChild variant="outline">
-                <Link to="/claude" aria-label="Gerenciar integração com Claude">
+                <Link to="/claude" aria-label="Gerenciar a conexão com o seu editor">
                     Gerenciar
                 </Link>
             </Button>

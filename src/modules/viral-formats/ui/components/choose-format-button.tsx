@@ -9,7 +9,6 @@ import { isNewBatchFormat } from "#/modules/viral-formats/model/edit-session";
 import type { ViralFormat } from "#/modules/viral-formats/model/viral-formats";
 import { useOpenFormatWorkspace } from "#/modules/viral-formats/ui/hooks/use-open-format-workspace";
 import { Button } from "#/shared/ui/button";
-import { ClaudeLogo } from "#/shared/ui/claude-logo";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
 
@@ -27,13 +26,12 @@ function ConnectFirst({ children }: { children?: ReactNode }): ReactNode {
     return (
         <div className="grid gap-3">
             <p className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                <ClaudeLogo className="mt-0.5 size-4 shrink-0" />
-                <span>Para editar neste formato, conecte o Claude.</span>
+                <span>Para editar neste formato, conecte o seu editor.</span>
             </p>
             <div className="flex flex-wrap gap-2">
                 <Button asChild size="lg">
                     <Link to="/claude">
-                        Conectar o Claude
+                        Conectar o seu editor
                         <ArrowRightIcon aria-hidden="true" />
                     </Link>
                 </Button>

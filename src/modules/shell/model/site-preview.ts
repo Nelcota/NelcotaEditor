@@ -2,7 +2,7 @@ export const APP_TITLE = "Editor Oculto: vídeos editados nos formatos virais";
 export const SITE_PREVIEW_IMAGE_PATH = "/og-editor-oculto.jpg";
 
 const APP_DESCRIPTION =
-    "Você grava, o seu Claude edita. Vídeos editados nos formatos virais, prontos para postar.";
+    "Você grava, o seu editor edita. Vídeos editados nos formatos virais, prontos para postar.";
 const PREVIEW_IMAGE_WIDTH = 1200;
 const PREVIEW_IMAGE_HEIGHT = 630;
 

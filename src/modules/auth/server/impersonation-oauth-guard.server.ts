@@ -42,6 +42,6 @@ export async function rejectOAuthGrantWhileImpersonating(
 
     logger.warn({ userId: session.userId }, "OAuth grant refused during impersonation");
     throw new APIError("FORBIDDEN", {
-        message: "Saia do modo de visita para conectar o Claude a esta conta.",
+        message: "Saia do modo de visita para conectar o seu editor a esta conta.",
     });
 }

@@ -18,7 +18,7 @@ export const CHECKLIST_STEPS: ReadonlyArray<ChecklistStep> = [
     {
         id: "lesson",
         title: "Assistir à aula de boas-vindas",
-        description: "Em 8 minutos, o passo a passo para deixar o Claude pronto.",
+        description: "Em 8 minutos, o passo a passo para deixar o seu editor pronto.",
         link: null,
     },
     {

@@ -2,64 +2,105 @@ import { Link } from "@tanstack/react-router";
 import { SessionNewBatchButton } from "#/modules/viral-formats/ui/components/session-new-batch-button";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
-import type { EditWorkspace, SessionNote } from "#/modules/viral-formats/model/edit-session";
+import CircleCheckIcon from "~icons/lucide/circle-check";
+import type { EditWorkspace } from "#/modules/viral-formats/model/edit-session";
 import { isNewBatchFormat } from "#/modules/viral-formats/model/edit-session";
 import { SessionEditTracking } from "#/modules/viral-formats/ui/components/session-edit-tracking";
 import { SessionHandoffSteps } from "#/modules/viral-formats/ui/components/session-handoff-steps";
 import { SessionFormatAssets } from "#/modules/viral-formats/ui/components/session-format-assets";
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
 import { SessionRequestForm } from "#/modules/viral-formats/ui/components/session-request-form";
+import { countBatchEdits } from "#/modules/viral-formats/model/count-batch-edits";
+import { BatchEditProgress } from "#/modules/viral-formats/ui/components/batch-edit-progress";
+import { Spinner } from "#/shared/ui/spinner";
 import { Button, textLinkClass } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
 import { CopyTextButton } from "#/shared/ui/copy-text-button";
 
-/** After the batch is sent: what to tell Claude, ready to copy. */
-function QueuedForClaude({
+const EDITOR_URL = "https://claude.ai/new";
+
+/** Stays in place while the text changes, so a screen reader hears the editor take the batch. */
+function HandoffStatus({ isReceived }: { isReceived: boolean }): ReactNode {
+    if (isReceived === true) {
+        return (
+            <p role="status" className="flex items-center gap-2.5 text-sm">
+                <CircleCheckIcon aria-hidden="true" className="size-4 shrink-0 text-success" />
+                Ele está editando. Cada vídeo aparece aqui quando ficar pronto.
+            </p>
+        );
+    }
+
+    return (
+        <p role="status" className="flex items-center gap-2.5 text-sm text-muted-foreground">
+            <Spinner className="size-4 shrink-0" />
+            Esperando o seu editor receber o pedido. Esta página atualiza sozinha.
+        </p>
+    );
+}
+
+function RequestToCopy({ request }: { request: string }): ReactNode {
+    return (
+        <div className="grid min-w-0 gap-2">
+            <p className="rounded-xl border border-card-border bg-background p-3 text-sm">
+                {request}
+            </p>
+            <CopyTextButton text={request} label="Copiar pedido" size="lg" className="w-full" />
+            <Button asChild variant="outline" size="lg">
+                <a href={EDITOR_URL} target="_blank" rel="noopener noreferrer">
+                    Abrir editor
+                </a>
+            </Button>
+        </div>
+    );
+}
+
+/** After the batch is sent: the request to copy, then word that the editor took it. */
+function QueuedForEditor({
     headingRef,
-    notes,
-    formatName,
+    session,
 }: {
     headingRef: RefObject<HTMLHeadingElement | null>;
-    notes: ReadonlyArray<SessionNote>;
-    formatName: string;
+    session: EditWorkspace;
 }): ReactNode {
-    const request = `Edite a minha fila do Editor Oculto no formato ${formatName}.`;
+    const request = `Edite a minha fila do Editor Oculto no formato ${session.title}.`;
+    const isReceived = session.stage !== "send";
+    let heading = "Envie o pedido ao seu editor";
+
+    if (isReceived === true) {
+        heading = "Seu editor recebeu o pedido";
+    }
+
     return (
         <div className="grid gap-4">
-            <div className="grid gap-1.5">
-                <h2
-                    ref={headingRef}
-                    tabIndex={-1}
-                    id="session-actions"
-                    className="text-lg leading-tight font-bold"
-                >
-                    Continue no seu editor
-                </h2>
-                <SessionHandoffSteps />
-            </div>
-            <div className="grid min-w-0 gap-2">
-                <p className="rounded-xl border border-card-border bg-background p-3 text-sm">
-                    {request}
+            <h2
+                ref={headingRef}
+                tabIndex={-1}
+                id="session-actions"
+                className="text-lg leading-tight font-bold"
+            >
+                {heading}
+            </h2>
+            {isReceived === false && <SessionHandoffSteps />}
+            <HandoffStatus isReceived={isReceived} />
+            {isReceived === true && <BatchEditProgress counts={countBatchEdits(session)} />}
+            {isReceived === true && (
+                <p className="text-sm text-muted-foreground">
+                    Nada mudou depois de alguns minutos? Envie o pedido de novo.
                 </p>
-                <CopyTextButton text={request} label="Copiar pedido" size="lg" className="w-full" />
-                <Button asChild variant="outline" size="lg">
-                    <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">
-                        Abrir editor
-                    </a>
-                </Button>
-            </div>
+            )}
+            <RequestToCopy request={request} />
             <p className="text-xs text-muted-foreground">
                 Precisa de ajuda?{" "}
                 <Link to="/claude" className={cn(textLinkClass, "text-xs")}>
                     Ver conexão
                 </Link>
             </p>
-            <SessionAdjustments notes={notes} />
+            <SessionAdjustments notes={session.formatNotes} />
         </div>
     );
 }
 
-/** A failed edit sends its video back to Claude, so it counts as not edited yet. */
+/** A failed edit sends its video back to the editor, so it counts as not edited yet. */
 function canSendMoreVideos(session: EditWorkspace): boolean {
     const editedVideoIds = new Set(
         session.edits.filter((edit) => edit.status !== "failed").map((edit) => edit.videoId),
@@ -103,13 +144,7 @@ export function SessionActions({
             aria-labelledby="session-actions"
             className="grid min-w-0 content-start gap-5 rounded-2xl border border-card-border bg-card p-4 sm:p-5"
         >
-            {showHandoff && (
-                <QueuedForClaude
-                    headingRef={headingRef}
-                    notes={session.formatNotes}
-                    formatName={session.title}
-                />
-            )}
+            {showHandoff && <QueuedForEditor headingRef={headingRef} session={session} />}
             {isQueued && showHandoff === false && <SessionEditTracking session={session} />}
             {isQueued && isNewBatchFormat(session.format) && (
                 <SessionNewBatchButton workspaceId={session.workspaceId} format={session.format} />
