@@ -208,6 +208,7 @@ async function verifyRetryAndDownload(page: Page, editId: string): Promise<void>
     await runEditFixture("retry-render", editId);
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.getByText("Pronto para baixar", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 de 1 pronta")).toBeVisible();
     const [download] = await Promise.all([
         page.waitForEvent("download"),
         page.getByRole("link", { name: "Baixar edição" }).click(),
@@ -413,6 +414,9 @@ for (const format of EDITABLE_FORMATS) {
         await expect(page.getByText("Depois, copie o pedido e envie no seu editor.")).toBeVisible();
         await prepareRequest.click();
         await expect(page.getByRole("button", { name: "Copiar pedido" })).toBeVisible();
+        await expect(
+            page.getByText("Envie na conversa deste formato no seu editor."),
+        ).toBeVisible();
         await expect(page.getByText("Envie o pedido no seu editor", { exact: true })).toBeVisible();
 
         if (format === "Contraste") {

@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { EditWorkspace, SessionNote } from "#/modules/viral-formats/model/edit-session";
 import { isNewBatchFormat } from "#/modules/viral-formats/model/edit-session";
+import { countBatchEdits } from "#/modules/viral-formats/model/count-batch-edits";
+import { BatchEditProgress } from "#/modules/viral-formats/ui/components/batch-edit-progress";
+import { SessionHandoffSteps } from "#/modules/viral-formats/ui/components/session-handoff-steps";
 import { SessionFormatAssets } from "#/modules/viral-formats/ui/components/session-format-assets";
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
 import { SessionRequestForm } from "#/modules/viral-formats/ui/components/session-request-form";
@@ -33,9 +36,7 @@ function QueuedForClaude({
                 >
                     Continue no seu editor
                 </h2>
-                <p className="text-sm text-pretty text-muted-foreground">
-                    Copie o pedido abaixo e envie na conversa deste formato no seu editor.
-                </p>
+                <SessionHandoffSteps />
             </div>
             <div className="grid min-w-0 gap-2">
                 <p className="rounded-xl border border-card-border bg-background p-3 text-sm">
@@ -119,6 +120,7 @@ export function SessionActions({
                         Conforme ficarem prontas, você pode assistir e baixar cada edição na lista
                         de vídeos.
                     </p>
+                    <BatchEditProgress counts={countBatchEdits(session)} />
                     <SessionAdjustments notes={session.formatNotes} />
                 </div>
             )}
