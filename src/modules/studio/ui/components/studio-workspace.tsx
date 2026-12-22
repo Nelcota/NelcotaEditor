@@ -90,7 +90,9 @@ export function StudioWorkspace({
             return undefined;
         }
 
-        const observer = new ResizeObserver(() => setDesktop(marker.offsetWidth > 0));
+        const syncLayout = (): void => setDesktop(marker.offsetWidth > 0);
+        syncLayout();
+        const observer = new ResizeObserver(syncLayout);
         observer.observe(marker);
         return () => observer.disconnect();
     };
