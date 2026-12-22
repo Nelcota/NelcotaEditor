@@ -124,7 +124,7 @@ function PresetSample({ preset, words }: PresetSampleProps): ReactNode {
 
     return (
         <span
-            className="relative px-2 text-center leading-none whitespace-nowrap text-white uppercase [-webkit-text-stroke:4px_#000] [paint-order:stroke]"
+            className="relative min-w-0 max-w-full px-1 text-center leading-tight wrap-anywhere text-white uppercase [-webkit-text-stroke:4px_#000] [paint-order:stroke]"
             style={fontStyle(settings.captionFont, "min(16px, 13cqw)")}
         >
             {words[0]} <span style={{ color: highlight }}>{words[1]}</span>
@@ -148,12 +148,12 @@ function PresetCard(props: PresetCardProps): ReactNode {
             aria-pressed={isSelected}
             disabled={props.isLocked}
             onClick={props.onPick}
-            className="group grid gap-1.5 rounded-xl text-start outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 motion-safe:enabled:active:scale-99"
+            className="group grid min-w-0 grid-cols-1 gap-1.5 rounded-xl text-start outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 motion-safe:enabled:active:scale-99"
         >
             <span
                 aria-hidden="true"
                 className={cn(
-                    "@container relative isolate grid h-22 place-items-center overflow-hidden rounded-xl bg-stage bg-cover bg-center transition-shadow before:absolute before:inset-0 before:-z-10 before:bg-black/30 group-hover:ring-2 group-hover:ring-border",
+                    "@container relative isolate grid min-h-22 grid-cols-1 place-items-center overflow-hidden rounded-xl bg-stage bg-cover bg-center transition-shadow before:absolute before:inset-0 before:-z-10 before:bg-black/30 group-hover:ring-2 group-hover:ring-border",
                     isSelected === true &&
                         "ring-2 ring-foreground ring-offset-2 ring-offset-background group-hover:ring-foreground",
                 )}
@@ -181,7 +181,10 @@ function PresetGrid({ editor, isLocked, thumbnailUrl }: StudioStylePanelProps): 
     const words = readSampleWords(draft);
 
     return (
-        <fieldset aria-label="Estilos prontos" className="grid min-w-0 grid-cols-3 gap-3">
+        <fieldset
+            aria-label="Estilos prontos"
+            className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-3"
+        >
             {CAPTION_PRESETS.map((preset) => (
                 <PresetCard
                     key={preset.id}

@@ -67,17 +67,24 @@ export function StudioTools(props: StudioToolsProps): ReactNode {
 
                 props.onTabChange(tab);
             }}
-            className="min-h-0 gap-0 bg-background @4xl/studio:border-e"
+            className="min-h-0 min-w-0 gap-0 bg-background @4xl/studio:border-e"
         >
             <div className="border-b p-3">
-                <TabsList aria-label="Ferramentas do Studio" className="h-11 w-full">
+                <TabsList
+                    aria-label="Ferramentas do Studio"
+                    className="h-auto min-h-11 w-full flex-wrap"
+                >
                     {tabs.map((tab) => {
                         const Icon = TAB_ICONS[tab];
 
                         return (
-                            <TabsTrigger key={tab} value={tab} className="font-semibold">
+                            <TabsTrigger
+                                key={tab}
+                                value={tab}
+                                className="h-auto min-h-10 max-w-full flex-auto font-semibold whitespace-normal"
+                            >
                                 <Icon aria-hidden="true" />
-                                {TAB_LABELS[tab]}
+                                <span className="min-w-0 text-balance">{TAB_LABELS[tab]}</span>
                             </TabsTrigger>
                         );
                     })}

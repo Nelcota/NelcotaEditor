@@ -19,11 +19,6 @@ import { useStudioEditor } from "#/modules/studio/ui/hooks/use-studio-editor";
 import { useStudioPlayback } from "#/modules/studio/ui/hooks/use-studio-playback";
 import { useStudioShortcuts } from "#/modules/studio/ui/hooks/use-studio-shortcuts";
 import { useTrimMarks } from "#/modules/studio/ui/hooks/use-trim-marks";
-import { useIsAtLeastWidth } from "#/shared/ui/use-is-at-least-width";
-
-// The Studio's own width, not the window's. Matches the @4xl/studio (56rem) variant, where the
-// tools sit beside the preview and the timeline runs under both.
-const WIDE_STUDIO_MIN_PIXELS = 896;
 
 interface StudioWorkspaceProps {
     video: VideoSummary;
@@ -87,8 +82,18 @@ export function StudioWorkspace({
     const playingIndex = usePlaybackValue(playback.clock, (seconds) =>
         findCueAt(draft.cues, seconds),
     );
-    const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
-    const isDesktop = useIsAtLeastWidth(rootElement, WIDE_STUDIO_MIN_PIXELS);
+    const [isDesktop, setDesktop] = useState(false);
+
+    // Observe the CSS breakpoint itself so text zoom and container resizes select the same tools.
+    const observeLayout = (marker: HTMLSpanElement | null): (() => void) | undefined => {
+        if (marker === null) {
+            return undefined;
+        }
+
+        const observer = new ResizeObserver(() => setDesktop(marker.offsetWidth > 0));
+        observer.observe(marker);
+        return () => observer.disconnect();
+    };
 
     useStudioShortcuts(
         {
@@ -113,7 +118,12 @@ export function StudioWorkspace({
     };
 
     return (
-        <div ref={setRootElement} className="@container/studio min-h-full md:h-full">
+        <div className="@container/studio relative min-h-full min-w-0 wrap-anywhere md:h-full">
+            <span
+                ref={observeLayout}
+                aria-hidden="true"
+                className="invisible absolute h-px w-0 @4xl/studio:w-px"
+            />
             <div className="grid min-h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_auto_auto] @4xl/studio:h-full @4xl/studio:grid-rows-[auto_auto_minmax(18rem,1fr)_auto]">
                 <StudioBar
                     videoId={video.id}
@@ -135,7 +145,7 @@ export function StudioWorkspace({
                 <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] @4xl/studio:grid-cols-[400px_minmax(0,1fr)] @4xl/studio:grid-rows-[minmax(0,1fr)] @6xl/studio:grid-cols-[440px_minmax(0,1fr)]">
                     {orderPanes(isDesktop, {
                         stage: (
-                            <div key="stage" className="grid min-h-0">
+                            <div key="stage" className="grid min-h-0 grid-cols-1">
                                 <StudioStage
                                     video={video}
                                     editor={editor}

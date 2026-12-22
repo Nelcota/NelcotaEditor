@@ -50,9 +50,7 @@ export function StudioClipSwitcher(props: StudioClipSwitcherProps): ReactNode {
     };
 
     return (
-        // Grows from nothing: in the wrapping bar a long title shrinks instead of pushing
-        // Renderizar to a second line.
-        <div className="flex min-w-0 flex-1 basis-0 items-center gap-1">
+        <div className="flex min-w-0 max-w-full grow basis-52 items-center gap-1">
             <HintTooltip label="Corte anterior">
                 <Button
                     variant="ghost"
@@ -65,10 +63,11 @@ export function StudioClipSwitcher(props: StudioClipSwitcherProps): ReactNode {
                     <ChevronLeftIcon aria-hidden="true" />
                 </Button>
             </HintTooltip>
-            <div className="grid min-w-0 px-1">
+            <div className="grid min-w-0 grid-cols-1 px-1">
                 <h1
                     ref={titleRef}
                     tabIndex={-1}
+                    title={clip.title}
                     className="truncate text-base leading-snug font-semibold outline-none"
                 >
                     {clip.title}
@@ -76,9 +75,11 @@ export function StudioClipSwitcher(props: StudioClipSwitcherProps): ReactNode {
                 <Select value={clipId} onValueChange={onSelectClip}>
                     <SelectTrigger
                         aria-label={`Corte ${index + 1} de ${rankedClips.length}. Trocar de corte`}
-                        className="h-6 w-fit gap-1 border-0 bg-transparent p-0 text-xs text-muted-foreground hover:text-foreground"
+                        className="min-h-6 w-fit gap-1 border-0 bg-transparent p-0 text-xs text-muted-foreground hover:text-foreground"
                     >
-                        Corte {index + 1} de {rankedClips.length}
+                        <span className="min-w-0 text-start">
+                            Corte {index + 1} de {rankedClips.length}
+                        </span>
                     </SelectTrigger>
                     <SelectContent>
                         {rankedClips.map((candidate, position) => (

@@ -226,10 +226,10 @@ export function CaptionList(props: CaptionListProps): ReactNode {
     return (
         <section
             aria-labelledby="studio-captions-title"
-            className={cn("relative flex min-h-0 flex-col", props.className)}
+            className={cn("relative flex min-h-0 min-w-0 flex-col", props.className)}
         >
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-2.5">
-                <h2 id="studio-captions-title" className="text-sm font-semibold whitespace-nowrap">
+                <h2 id="studio-captions-title" className="text-sm font-semibold">
                     <span className="sr-only">Legendas, </span>
                     {cues.length} {pluralize(cues.length, "bloco", "blocos")}
                 </h2>
@@ -237,7 +237,7 @@ export function CaptionList(props: CaptionListProps): ReactNode {
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="ml-auto pointer-coarse:h-11"
+                        className="ml-auto pointer-coarse:min-h-11"
                         disabled={isLocked === true || captionReset.canResetAll === false}
                         onClick={captionReset.resetAll}
                     >
@@ -323,7 +323,7 @@ export function CaptionList(props: CaptionListProps): ReactNode {
                 <button
                     type="button"
                     onClick={() => setIsFollowing(true)}
-                    className="absolute bottom-3 left-1/2 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-lg bg-foreground px-3 text-sm font-semibold whitespace-nowrap text-background outline-none transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
+                    className="absolute bottom-3 left-1/2 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-lg bg-foreground px-3 text-sm font-semibold text-background outline-none transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
                 >
                     <LocateIcon className="size-4" aria-hidden="true" />
                     Voltar ao trecho tocando

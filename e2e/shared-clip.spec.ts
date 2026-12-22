@@ -89,3 +89,40 @@ test("copies a public clip link on a reload and respects its aspect ratio and re
         await visitor.close();
     }
 });
+
+test("keeps trim and style controls available when Studio text doubles", async ({ page }) => {
+    const account = createTestAccount();
+    await useOwnClientAddress(page);
+    await signUp(page, account);
+    const { videoId } = await seedSharedClip(account.email);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/videos/${videoId}?tab=studio`, { waitUntil: "networkidle" });
+    const trim = page.getByRole("tab", { name: "Trecho" });
+    const style = page.getByRole("tab", { name: "Estilo" });
+    await expect(style).toBeVisible();
+    await expect(trim).toHaveCount(0);
+    await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+    });
+    await expect(trim).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 800 });
+    await style.click();
+    const presets = page.getByRole("group", { name: "Estilos prontos" });
+    await expect(presets).toBeVisible();
+    await expect
+        .poll(
+            async () =>
+                await presets.evaluate((element) => element.scrollWidth - element.clientWidth),
+        )
+        .toBeLessThanOrEqual(1);
+    await trim.click();
+    await expect(trim).toHaveAttribute("aria-selected", "true");
+    await page.evaluate(() => {
+        document.documentElement.style.removeProperty("font-size");
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByRole("tab", { name: "Legendas" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+    );
+});

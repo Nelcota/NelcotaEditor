@@ -1,6 +1,7 @@
 import ClapperboardIcon from "~icons/lucide/clapperboard";
 import RotateCwIcon from "~icons/lucide/rotate-cw";
 import SearchXIcon from "~icons/lucide/search-x";
+import { useHydrated } from "@tanstack/react-router";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import captionFontsCss from "#/modules/studio/ui/screens/studio-tab.css?url";
@@ -82,6 +83,7 @@ function toSelectedClip(pick: StudioClipPick): ClipView | undefined {
 
 /** Picks the clip, loads what it needs and hands it to the workspace. */
 function StudioTabContent({ details, clipId, onSelectClip, onShowClips }: StudioTabProps) {
+    const isHydrated = useHydrated();
     const track = useTrackPromise();
     const video = details.video;
     const rankedClips = rankClips(details.clips);
@@ -158,7 +160,13 @@ function StudioTabContent({ details, clipId, onSelectClip, onShowClips }: Studio
         );
     }
 
-    if (studio === undefined || words === undefined || pendingLeaveSaves > 0) {
+    // The editor restores a local draft on mount. Both initial renders must use the server snapshot.
+    if (
+        isHydrated === false ||
+        studio === undefined ||
+        words === undefined ||
+        pendingLeaveSaves > 0
+    ) {
         return <StudioLoading videoId={video.id} clipId={selectedClip.id} />;
     }
 
