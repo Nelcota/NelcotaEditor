@@ -76,6 +76,41 @@ test("keeps account preferences and editor pages within a narrow panel", async (
     }
 });
 
+test("keeps keyboard focus in account dialogs and returns to each opener", async ({ page }) => {
+    await useOwnClientAddress(page);
+    await signUp(page, createTestAccount());
+    await openPage(page, "/account");
+    const dialog = page.getByRole("dialog");
+    const openers = ["Trocar senha", "Editar perfil", "Trocar foto de perfil", "Excluir conta"];
+
+    for (const name of openers) {
+        const trigger = page.getByRole("button", { name, exact: true });
+        await trigger.press("Enter");
+        await expect(dialog).toBeVisible();
+        expect(
+            await dialog.evaluate(
+                (element) => element.matches(":modal") && element.contains(document.activeElement),
+            ),
+        ).toBe(true);
+
+        for (const key of ["Shift+Tab", "Tab", "Tab"]) {
+            await page.keyboard.press(key);
+            // Chromium can move focus to its own toolbar at the dialog boundary.
+            expect(
+                await dialog.evaluate(
+                    (element) =>
+                        document.activeElement === document.body ||
+                        element.contains(document.activeElement),
+                ),
+            ).toBe(true);
+        }
+
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        await expect(trigger).toBeFocused();
+    }
+});
+
 test("keeps the profile form scrollable and returns focus to its trigger", async ({ page }) => {
     await useOwnClientAddress(page);
     await signUp(page, createTestAccount());

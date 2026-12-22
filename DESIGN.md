@@ -300,7 +300,9 @@ Each drawing has one meaning only:
 At 320px and with text enlarged to 200%, actions stay reachable and long names and addresses
 wrap within their columns. Text buttons grow from a minimum height. Icon buttons keep a fixed
 target. In narrow dialogs the entire panel scrolls and footer actions stack. Wider step dialogs
-scroll the fields separately. Closing a dialog returns focus to its opener when it still exists.
+scroll the fields separately. Standard forms use native modal dialogs. The browser handles Escape, keeps the background inert
+and returns focus to the opener when it still exists. A field requesting initial focus takes it
+when the dialog opens. Destructive alert dialogs keep their separate confirmation pattern.
 
 The Studio uses its own container width for both the timeline and the trim tab. At 56rem and
 above the timeline handles trimming. Below that width, the trim tab sits beside captions and

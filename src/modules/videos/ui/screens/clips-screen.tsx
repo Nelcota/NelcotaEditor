@@ -94,7 +94,7 @@ export function ClipsScreen(props: ClipsScreenProps): ReactNode {
                 <div className="grid gap-2">
                     <ScreenTitle eyebrow="Cortes" title="Meus cortes" />
                 </div>
-                <Button size="lg" onClick={openMaker}>
+                <Button size="lg" aria-haspopup="dialog" onClick={openMaker}>
                     <ScissorsIcon aria-hidden="true" />
                     Gerar cortes
                 </Button>

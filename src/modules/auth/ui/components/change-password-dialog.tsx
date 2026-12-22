@@ -110,7 +110,7 @@ interface PasswordFooterProps {
 function PasswordFooter({ index, isSubmitting, onBack }: PasswordFooterProps): ReactNode {
     if (index === DONE_INDEX) {
         return (
-            <DialogClose asChild>
+            <DialogClose>
                 <Button type="button" size="lg" className="ms-auto font-medium max-sm:flex-1">
                     Concluir
                 </Button>

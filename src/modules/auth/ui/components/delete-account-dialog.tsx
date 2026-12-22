@@ -89,7 +89,7 @@ function DeleteFooter({ isConfirmStep, isSubmitting, onBack }: DeleteFooterProps
     if (isConfirmStep === false) {
         return (
             <>
-                <DialogClose asChild>
+                <DialogClose>
                     <Button type="button" variant="ghost" className="text-muted-foreground">
                         Cancelar
                     </Button>

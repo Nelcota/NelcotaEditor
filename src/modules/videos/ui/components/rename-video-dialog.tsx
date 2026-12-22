@@ -9,6 +9,7 @@ import { invalidateVideoQueries } from "#/modules/videos/model/video-queries";
 import { Button } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
 import { Dialog, DialogClose, DialogContent } from "#/shared/ui/dialog";
+import { focusWhenShown } from "#/shared/ui/focus-when-shown";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
 import {
@@ -84,7 +85,7 @@ function RenameVideoForm({ video, onDone }: RenameVideoFormProps) {
                 description="O título aparece na lista e na busca. Os títulos dos cortes não mudam."
                 footer={
                     <>
-                        <DialogClose asChild>
+                        <DialogClose>
                             <Button type="button" variant="ghost" className="text-muted-foreground">
                                 Cancelar
                             </Button>
@@ -108,6 +109,7 @@ function RenameVideoForm({ video, onDone }: RenameVideoFormProps) {
                 <form.Field name="title">
                     {(field) => (
                         <TextField
+                            ref={focusWhenShown}
                             id={TITLE_FIELD_ID}
                             label="Título"
                             autoComplete="off"

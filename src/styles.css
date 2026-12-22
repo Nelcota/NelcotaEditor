@@ -430,6 +430,10 @@
         min-height: 100%;
     }
 
+    html:has(dialog:modal) {
+        overflow: hidden;
+    }
+
     /*
      * On phones the document scrolls above the fixed 64px tab bar: keep focused elements and anchors
      * clear of it (WCAG 2.4.11). From md there is no tab bar and each pane scrolls on its own.

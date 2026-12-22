@@ -57,6 +57,23 @@ async function seedSharedClip(email: string, hasOriginal = false): Promise<Share
     }
 }
 
+test("returns to the video menu button after dismissing the title field", async ({ page }) => {
+    const account = createTestAccount();
+    await useOwnClientAddress(page);
+    await signUp(page, account);
+    await seedSharedClip(account.email);
+    await openPage(page, "/videos");
+
+    const trigger = page.getByRole("button", { name: "Ações para Entrevista" });
+    await trigger.press("Enter");
+    await page.getByRole("menuitem", { name: "Renomear" }).press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("textbox", { name: "Título" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+});
+
 test("copies a public clip link on a reload and respects its aspect ratio and revocation", async ({
     page,
     browser,

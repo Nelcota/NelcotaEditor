@@ -9,6 +9,7 @@ import { renameMyEdit } from "#/modules/viral-formats/server/edit-functions";
 import { Button } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
 import { Dialog, DialogClose, DialogContent } from "#/shared/ui/dialog";
+import { focusWhenShown } from "#/shared/ui/focus-when-shown";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
 import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
@@ -85,7 +86,7 @@ function RenameEditForm({ edit, onDone }: RenameEditFormProps): ReactNode {
                 description="O nome aparece na lista e no arquivo que você baixa."
                 footer={
                     <>
-                        <DialogClose asChild>
+                        <DialogClose>
                             <Button type="button" variant="ghost" className="text-muted-foreground">
                                 Cancelar
                             </Button>
@@ -109,6 +110,7 @@ function RenameEditForm({ edit, onDone }: RenameEditFormProps): ReactNode {
                 <form.Field name="title">
                     {(field) => (
                         <TextField
+                            ref={focusWhenShown}
                             id={TITLE_FIELD_ID}
                             label="Nome"
                             autoComplete="off"

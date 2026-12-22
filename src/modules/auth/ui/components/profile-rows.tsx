@@ -30,6 +30,7 @@ function AvatarButton({ onClick }: { onClick: () => void }): ReactNode {
             type="button"
             onClick={onClick}
             aria-label="Trocar foto de perfil"
+            aria-haspopup="dialog"
             className="group relative shrink-0 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
         >
             <UserAvatar
@@ -102,7 +103,11 @@ export function ProfileRows(): ReactNode {
                 }
                 className="py-4"
             >
-                <Button variant="secondary" onClick={() => setOpenDialog("profile")}>
+                <Button
+                    variant="secondary"
+                    aria-haspopup="dialog"
+                    onClick={() => setOpenDialog("profile")}
+                >
                     <PenIcon aria-hidden="true" />
                     Editar perfil
                 </Button>
@@ -114,7 +119,11 @@ export function ProfileRows(): ReactNode {
                 label="Senha"
                 description={<PasswordLine hasChanged={hasChangedPassword} />}
             >
-                <Button variant="secondary" onClick={() => setOpenDialog("password")}>
+                <Button
+                    variant="secondary"
+                    aria-haspopup="dialog"
+                    onClick={() => setOpenDialog("password")}
+                >
                     <KeyRoundIcon aria-hidden="true" />
                     Trocar senha
                 </Button>
