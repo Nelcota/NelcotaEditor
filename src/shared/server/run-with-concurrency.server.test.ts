@@ -63,6 +63,12 @@ describe("runWithConcurrency", () => {
         );
     });
 
+    it("preserves missing values and zero in their input positions", async () => {
+        const items = [0, null, 1, null];
+        const results = await runWithConcurrency(items, 2, async (item) => item);
+        assert.deepEqual(results, items);
+    });
+
     it("works with a limit above the number of items", async () => {
         const results = await runWithConcurrency([1, 2], 10, async (item) => item * 2);
 

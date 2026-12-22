@@ -120,6 +120,22 @@ describe("runWithProgress", () => {
         expect(saved).toEqual([80]);
     });
 
+    it("keeps zero through invalid updates and a null rejection during cleanup", async () => {
+        const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+        const save = vi.fn<(percent: number) => Promise<void>>().mockRejectedValue(null);
+        const failure = new RangeError("Stage failed");
+        const run = runWithProgress(async (report) => {
+            report(0);
+            report(Number.NaN);
+            report(Number.POSITIVE_INFINITY);
+            throw failure;
+        }, save);
+
+        await expect(run).rejects.toBe(failure);
+        expect(save).toHaveBeenCalledExactlyOnceWith(0);
+        expect(warn).toHaveBeenCalledTimes(1);
+    });
+
     it("still rejects with the work's own failure", async () => {
         const run = runWithProgress(
             async () => {
