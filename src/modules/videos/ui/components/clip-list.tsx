@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 import type { ClipView } from "#/modules/clips/model/clip-view";
 import { STAGE_CREW } from "#/modules/videos/model/stage-crew";
@@ -38,6 +39,7 @@ function ClipRow({ clip, number, isOpen, onSelect }: ClipRowProps): ReactNode {
         <button
             type="button"
             aria-expanded={isOpen}
+            aria-controls={`clip-details-${clip.id}`}
             onClick={onSelect}
             className={cn(ROW_CLASS, clip.status === "failed" && "text-destructive")}
         >
@@ -82,6 +84,14 @@ interface ClipListProps {
 export function ClipList(props: ClipListProps): ReactNode {
     const { videoId, clips, selectedClipId, onSelectClip, placeholderCount, canRetry } = props;
 
+    const [isCollapsed, setIsCollapsed] = useState(false);
+
+    // Closing the details must not interrupt playback or switch to a different clip.
+    function toggleClip(clip: ClipView): void {
+        setIsCollapsed(clip.id === selectedClipId && isCollapsed === false);
+        onSelectClip(clip);
+    }
+
     return (
         <ol
             aria-label="Cortes, pela nota do Brilho"
@@ -92,18 +102,22 @@ export function ClipList(props: ClipListProps): ReactNode {
                     <ClipRow
                         clip={clip}
                         number={index + 1}
-                        isOpen={clip.id === selectedClipId}
-                        onSelect={() => onSelectClip(clip)}
+                        isOpen={clip.id === selectedClipId && isCollapsed === false}
+                        onSelect={() => toggleClip(clip)}
                     />
-                    {clip.id === selectedClipId && (
-                        <div className="bg-secondary/60 px-2 pb-4 @sm/clips:ps-14 @sm/clips:pe-4">
+                    <div
+                        id={`clip-details-${clip.id}`}
+                        hidden={clip.id !== selectedClipId || isCollapsed}
+                        className="bg-secondary/60 px-2 pb-4 @sm/clips:ps-14 @sm/clips:pe-4"
+                    >
+                        {clip.id === selectedClipId && (
                             <SelectedClipDetails
                                 videoId={videoId}
                                 clip={clip}
                                 canRetry={canRetry}
                             />
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </li>
             ))}
             {Array.from({ length: Math.max(0, placeholderCount) }, (_, index) => (

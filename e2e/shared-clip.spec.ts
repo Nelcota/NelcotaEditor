@@ -57,6 +57,45 @@ async function seedSharedClip(email: string, hasOriginal = false): Promise<Share
     }
 }
 
+test("returns to the video menu button after dismissing the title field", async ({ page }) => {
+    const account = createTestAccount();
+    await useOwnClientAddress(page);
+    await signUp(page, account);
+    await seedSharedClip(account.email);
+    await openPage(page, "/videos");
+
+    const trigger = page.getByRole("button", { name: "Ações para Entrevista" });
+    await trigger.press("Enter");
+    await page.getByRole("menuitem", { name: "Renomear" }).press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("textbox", { name: "Título" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+});
+
+test("toggles the selected clip details with Enter and Space", async ({ page }) => {
+    const account = createTestAccount();
+    await useOwnClientAddress(page);
+    await signUp(page, account);
+    const { videoId } = await seedSharedClip(account.email);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPage(page, `/videos/${videoId}`);
+
+    const toggle = page
+        .getByRole("list", { name: "Cortes, pela nota do Brilho" })
+        .getByRole("button", { name: CLIP_TITLE });
+    const action = page.getByRole("button", { name: "Copiar link" });
+    await expect(action).toBeVisible();
+    await toggle.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(action).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(action).toBeVisible();
+});
+
 test("copies a public clip link on a reload and respects its aspect ratio and revocation", async ({
     page,
     browser,
@@ -149,6 +188,11 @@ test("keeps trim and style controls available when Studio text doubles", async (
     const style = page.getByRole("tab", { name: "Estilo" });
     await expect(style).toBeVisible();
     await expect(trim).toHaveCount(0);
+    const switcher = page.getByRole("combobox", { name: /Trocar de corte/ });
+    await switcher.press("Enter");
+    await expect(page.getByRole("option").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(switcher).toBeFocused();
     await page.evaluate(() => {
         document.documentElement.style.fontSize = "200%";
     });

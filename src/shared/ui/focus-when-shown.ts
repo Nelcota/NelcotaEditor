@@ -7,5 +7,11 @@ export function focusWhenShown(element: HTMLElement | null): void {
         return;
     }
 
+    // Child refs run before the parent calls showModal(). Let the browser focus the field then.
+    if (element.closest("dialog:not([open])") !== null) {
+        element.setAttribute("autofocus", "");
+        return;
+    }
+
     element.focus();
 }

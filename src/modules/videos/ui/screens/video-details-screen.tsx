@@ -127,14 +127,14 @@ function VideoWorkspace({ details, search, StudioTab }: VideoWorkspaceProps): Re
     return (
         <div
             className={cn(
-                "grid min-h-0 grid-cols-[minmax(0,1fr)] md:h-full md:overflow-y-auto lg:overflow-hidden",
+                "grid min-h-0 grid-cols-[minmax(0,1fr)] md:h-full md:overflow-y-auto md:scroll-py-2 lg:overflow-hidden",
                 isInspectorShown === true && "lg:grid-cols-[minmax(0,1fr)_min(25rem,44%)]",
                 isInspectorShown === false && "lg:grid-cols-[minmax(0,1fr)_0px]",
                 hasPainted === true &&
                     "motion-safe:transition-[grid-template-columns] motion-safe:duration-200 motion-safe:ease-out",
             )}
         >
-            <div className={cn(PAGE_COLUMN_CLASS, "lg:overflow-y-auto")}>
+            <div className={cn(PAGE_COLUMN_CLASS, "lg:overflow-y-auto lg:scroll-py-2")}>
                 <VideoHeader video={video} isInspectorShown={isInspectorShown} />
                 {(search.tab === undefined || search.tab === "clips") && (
                     <VideoResultSummary video={video} />
@@ -148,7 +148,7 @@ function VideoWorkspace({ details, search, StudioTab }: VideoWorkspaceProps): Re
                     isInspectorShown === false && "lg:invisible",
                 )}
             >
-                <div className="h-full border-t bg-inspector px-4 py-8 md:px-6 lg:w-full lg:overflow-y-auto lg:border-t-0 lg:border-s">
+                <div className="h-full border-t bg-inspector px-4 py-8 md:px-6 lg:w-full lg:overflow-y-auto lg:scroll-py-2 lg:border-t-0 lg:border-s">
                     <VideoInspector details={details} />
                 </div>
             </aside>

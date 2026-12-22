@@ -22,12 +22,24 @@ test("shows a first-time library and opens the new video dialog", async ({ page 
     expect(await crew.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await expectNoAccessibilityViolations(page);
 
-    await page.getByRole("link", { name: "Enviar o primeiro vídeo" }).click();
+    const trigger = page.getByRole("link", { name: "Enviar o primeiro vídeo" });
+    await trigger.press("Enter");
 
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByPlaceholder("Cole o link do YouTube")).toBeFocused();
     await expectNoAccessibilityViolations(page);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+});
+
+test("returns to the main content when the new video dialog has no opener", async ({ page }) => {
+    await openPage(page, "/videos?newVideo=true");
+    await expect(page.getByPlaceholder("Cole o link do YouTube")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.getByRole("main")).toBeFocused();
 });
 
 test("keeps the app layout on the 404 page of a missing video's Studio", async ({ page }) => {

@@ -5,12 +5,12 @@ import { cn } from "#/shared/ui/cn";
 import { DialogDescription, DialogTitle } from "#/shared/ui/dialog";
 import { StepSegments } from "#/shared/ui/step-progress";
 
-/** Which Radix primitive hosts the frame: its title and description must come from the same one. */
+/** Each host supplies the title and description IDs for its own accessible name. */
 export type StepDialogKind = "dialog" | "alert";
 
 interface TextSlotProps {
     className?: string;
-    children?: ReactNode;
+    children: ReactNode;
 }
 
 const TITLES: Record<StepDialogKind, ComponentType<TextSlotProps>> = {
@@ -87,7 +87,7 @@ function useFocusHeaderOnStepChange(
         if (
             active !== null &&
             FIELD_TAGS.has(active.tagName) === true &&
-            header.closest("[role]")?.contains(active) === true
+            header.closest("dialog, [role=alertdialog]")?.contains(active) === true
         ) {
             return;
         }
@@ -106,7 +106,7 @@ function FrameHeader(props: FrameHeaderProps): ReactNode {
             ref={headerRef}
             tabIndex={-1}
             className={cn(
-                "grid grid-cols-1 gap-1 px-3 pt-4 pe-14 @max-xs/dialog:pt-14 @max-xs/dialog:pe-3 outline-none @sm/dialog:px-6 @sm/dialog:pe-16",
+                "grid grid-cols-1 gap-1 px-3 pt-4 pe-14 @max-xs/dialog:pt-14 @max-xs/dialog:pe-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @sm/dialog:px-6 @sm/dialog:pe-16",
                 hasContent === false && "pb-5 sm:pb-6",
             )}
         >

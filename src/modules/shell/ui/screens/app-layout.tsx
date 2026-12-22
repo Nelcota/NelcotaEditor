@@ -163,7 +163,7 @@ export function AppLayout({
                         id="main"
                         tabIndex={-1}
                         className={cn(
-                            "relative grid min-h-0 min-w-0 flex-1 content-start wrap-anywhere grid-cols-[minmax(0,1fr)] outline-none md:overflow-y-auto",
+                            "relative grid min-h-0 min-w-0 flex-1 content-start wrap-anywhere grid-cols-[minmax(0,1fr)] outline-none md:overflow-y-auto md:scroll-py-2",
                             // Pages sit centred in the panel: in a column of at most 72rem, each
                             // at its own width, so wide screens keep no empty strip on one side.
                             isVideoPage === false &&

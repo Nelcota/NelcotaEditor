@@ -50,6 +50,7 @@ function NameField({ video, onRename }: { video: VideoSummary; onRename: () => v
             <h3 className="px-1 text-sm text-muted-foreground">Nome</h3>
             <button
                 type="button"
+                aria-haspopup="dialog"
                 onClick={onRename}
                 disabled={isVideoFinished(video.status) === false}
                 aria-label={`Renomear: ${video.title}`}
@@ -179,6 +180,7 @@ export function VideoInspector({ details }: VideoInspectorProps): ReactNode {
                     label="Renomear"
                     hasChevron
                     isDisabled={isVideoFinished(video.status) === false}
+                    aria-haspopup="dialog"
                     onClick={() => setOpenDialog("rename")}
                 />
                 <InspectorButtonRow
@@ -186,6 +188,7 @@ export function VideoInspector({ details }: VideoInspectorProps): ReactNode {
                     label="Excluir vídeo"
                     isDestructive
                     isDisabled={isWorking}
+                    aria-haspopup="dialog"
                     onClick={() => setOpenDialog("delete")}
                 />
             </InspectorGroup>

@@ -2,8 +2,8 @@ import ScissorsIcon from "~icons/lucide/scissors";
 import UploadIcon from "~icons/lucide/upload";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useId, useRef, useState } from "react";
-import type { FormEvent, ReactNode, RefObject } from "react";
+import { useId, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { readSwitchState } from "#/modules/app-switches/model/app-switch";
 import { appSwitchStatesQueryOptions } from "#/modules/app-switches/model/app-switch-queries";
 import { FEATURE_TURNED_OFF_MESSAGES } from "#/modules/app-switches/model/feature-turned-off-error";
@@ -19,6 +19,7 @@ import { useIsLinkBlocked } from "#/modules/videos/ui/hooks/use-is-link-blocked"
 import { useVideoSubmission } from "#/modules/videos/ui/hooks/use-video-submission";
 import { Button } from "#/shared/ui/button";
 import { DialogClose } from "#/shared/ui/dialog";
+import { focusWhenShown } from "#/shared/ui/focus-when-shown";
 import { pluralize } from "#/shared/ui/pluralize";
 import { Skeleton } from "#/shared/ui/skeleton";
 import { StepDialogFrame } from "#/shared/ui/step-dialog-frame";
@@ -97,7 +98,7 @@ function MakerFrame({ footer, children }: MakerFrameProps): ReactNode {
 
 function CloseButton(): ReactNode {
     return (
-        <DialogClose asChild>
+        <DialogClose>
             <Button variant="ghost" size="lg" className="ms-auto">
                 Fechar
             </Button>
@@ -116,14 +117,13 @@ function PausedLinkNotice(): ReactNode {
 
 interface LinkFieldProps {
     id: string;
-    inputRef: RefObject<HTMLInputElement | null>;
     value: string;
     problem: string | null;
     isBusy: boolean;
     onChange: (text: string) => void;
 }
 
-function LinkField({ id, inputRef, value, problem, isBusy, onChange }: LinkFieldProps): ReactNode {
+function LinkField({ id, value, problem, isBusy, onChange }: LinkFieldProps): ReactNode {
     return (
         <div className="grid gap-1.5">
             <label htmlFor={`${id}-input`} className="text-sm font-medium">
@@ -135,7 +135,7 @@ function LinkField({ id, inputRef, value, problem, isBusy, onChange }: LinkField
                     className="size-5 shrink-0 text-muted-foreground"
                 />
                 <input
-                    ref={inputRef}
+                    ref={focusWhenShown}
                     id={`${id}-input`}
                     type="url"
                     inputMode="url"
@@ -163,7 +163,6 @@ function LinkField({ id, inputRef, value, problem, isBusy, onChange }: LinkField
 function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode {
     const problemId = useId();
     const formId = useId();
-    const linkRef = useRef<HTMLInputElement>(null);
     const [text, setText] = useState("");
     const [clipCount, setClipCount] = useState(preferences.defaultClipCount);
     const [clipLength, setClipLength] = useState(preferences.defaultClipLength);
@@ -188,7 +187,7 @@ function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode
         }
 
         if (isReady === false) {
-            linkRef.current?.focus();
+            document.getElementById(`${problemId}-input`)?.focus();
             return;
         }
 
@@ -223,7 +222,6 @@ function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode
             <form id={formId} noValidate onSubmit={submit} className="grid grid-cols-1 gap-5">
                 <LinkField
                     id={problemId}
-                    inputRef={linkRef}
                     value={text}
                     problem={problem}
                     isBusy={isBusy}

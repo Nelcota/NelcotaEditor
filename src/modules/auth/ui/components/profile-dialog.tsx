@@ -13,6 +13,7 @@ import { ReadOnlyEmail } from "#/modules/auth/ui/components/read-only-email";
 import { Button } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
 import { Dialog, DialogContent } from "#/shared/ui/dialog";
+import { focusWhenShown } from "#/shared/ui/focus-when-shown";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessages } from "#/shared/ui/form-errors";
 import { StepBackButton } from "#/shared/ui/step-back-button";
@@ -158,6 +159,7 @@ function ProfileSteps({ initialStep, onDone }: ProfileStepsProps): ReactNode {
                     <form.Field name="name">
                         {(field) => (
                             <TextField
+                                ref={focusWhenShown}
                                 id="profile-name"
                                 label="Nome"
                                 autoComplete="name"
