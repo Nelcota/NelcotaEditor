@@ -136,7 +136,7 @@ export function StepRail(props: StepRailProps): ReactNode {
     return (
         <nav
             aria-label={`Passos: ${title}`}
-            className="hidden min-h-0 flex-col gap-5 overflow-y-auto border-e bg-foreground/[0.03] px-3 py-5 sm:flex"
+            className="hidden min-h-0 flex-col gap-5 overflow-y-auto border-e bg-foreground/[0.03] px-3 py-5 @2xl/dialog:flex"
         >
             <p className="flex items-center gap-2.5 px-2 font-semibold">
                 <span

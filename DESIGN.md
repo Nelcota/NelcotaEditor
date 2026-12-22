@@ -60,8 +60,9 @@ available through the theme toggle.
 
 Formatos Virais shows one format at a time in a showcase: its 9:16 example plays muted on a loop
 beside the tagline, name, description, highlights and the action; reduced motion leaves it on the
-poster. A strip of every cover sits below it, three columns on phones and six when the content is
-wide. Each cover is a link that keeps the chosen format in the URL (`?format=`), replacing the
+poster. The cover strip uses one, two, three or six columns as its container grows. A missing image
+shows the brand mark and keeps the title in place. Each cover is a link that keeps the chosen
+format in the URL (`?format=`), replacing the
 history entry, so a format can be shared without filling the back button. The subscription panel
 follows the strip. Legenda Dinâmica uses a full-height portrait adapted from its sample video, with
 large white text that illustrates the word-by-word caption style. Yap is the last cover and uses
@@ -295,6 +296,15 @@ Each drawing has one meaning only:
   interactive element.
 
 ## Layout and spacing
+
+At 320px and with text enlarged to 200%, actions stay reachable and long names and addresses
+wrap within their columns. Text buttons grow from a minimum height. Icon buttons keep a fixed
+target. In narrow dialogs the entire panel scrolls and footer actions stack. Wider step dialogs
+scroll the fields separately. Closing a dialog returns focus to its opener when it still exists.
+
+The Studio uses its own container width for both the timeline and the trim tab. At 56rem and
+above the timeline handles trimming. Below that width, the trim tab sits beside captions and
+style. Changing text size can switch the layout without resizing the window.
 
 Based on the 8-point grid (Material, IBM Carbon), WCAG 2.5.8 target size and line-length research
 (45–75 characters per line).

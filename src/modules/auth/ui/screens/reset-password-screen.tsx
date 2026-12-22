@@ -101,11 +101,12 @@ function ResetPasswordForm({ token }: { token: string }): ReactNode {
                         <Button
                             type="submit"
                             size="lg"
+                            className="px-2 sm:px-6"
                             disabled={isSubmitting}
                             aria-busy={isSubmitting}
                         >
                             {isSubmitting === true && "Salvando…"}
-                            {isSubmitting === false && "Salvar nova senha"}
+                            {isSubmitting === false && "Salvar senha"}
                         </Button>
                     )}
                 </form.Subscribe>

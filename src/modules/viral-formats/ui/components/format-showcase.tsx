@@ -25,12 +25,12 @@ export function FormatShowcase({ format, isClaudeConnected }: FormatShowcaseProp
         <section
             ref={sectionRef}
             aria-labelledby={headingId}
-            className="grid items-center gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-5 @2xl/formats:grid-cols-[16rem_minmax(0,1fr)] @2xl/formats:p-6"
+            className="grid grid-cols-1 items-center gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-5 @2xl/formats:grid-cols-[16rem_minmax(0,1fr)] @2xl/formats:p-6"
         >
             <FormatShowcaseVideo
                 key={format.id}
                 format={format}
-                className={`mx-auto max-w-64 ${SWAP_IN}`}
+                className={`mx-auto w-full min-w-0 max-w-64 ${SWAP_IN}`}
             />
             <div
                 key={`${format.id}-details`}

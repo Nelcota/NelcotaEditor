@@ -13,7 +13,7 @@ export function SettingsGroup({ title, description, children }: SettingsGroupPro
     const titleId = useId();
 
     return (
-        <section aria-labelledby={titleId} className="grid gap-3">
+        <section aria-labelledby={titleId} className="grid grid-cols-1 gap-3">
             <div className="grid gap-0.5 px-1">
                 <h2
                     id={titleId}
@@ -25,7 +25,7 @@ export function SettingsGroup({ title, description, children }: SettingsGroupPro
                     <p className="text-sm text-muted-foreground">{description}</p>
                 )}
             </div>
-            <div className="divide-y overflow-hidden rounded-2xl border">{children}</div>
+            <div className="@container/settings divide-y rounded-2xl border">{children}</div>
         </section>
     );
 }

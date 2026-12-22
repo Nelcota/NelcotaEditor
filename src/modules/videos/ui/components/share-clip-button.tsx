@@ -43,7 +43,7 @@ function SharedLink({ sharePath, isSharingOn }: SharedLinkProps) {
         <CopyTextButton
             text={() => new URL(sharePath, window.location.origin).href}
             label="Copiar link"
-            className="min-w-36"
+            className="min-w-0"
         />
     );
 }
@@ -105,7 +105,7 @@ export function ShareClipButton({ videoId, clip }: ShareClipButtonProps) {
                 disabled={mutation.isPending}
                 aria-busy={mutation.isPending}
             >
-                Desativar link
+                <span className="min-w-0 text-balance">Desativar link</span>
             </Button>
             {mutation.isSuccess === true && mutation.variables === true && (
                 <p role="status" className="self-center text-sm text-muted-foreground">

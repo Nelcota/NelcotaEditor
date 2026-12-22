@@ -15,7 +15,7 @@ const FIELD_SIZE_CLASSES = {
     default: {
         label: "",
         input: "h-11",
-        password: "pr-28",
+        password: "pr-28 @max-3xs/field:pr-12",
         toggle: "text-sm",
         hint: "text-xs",
         error: "text-sm",
@@ -23,7 +23,7 @@ const FIELD_SIZE_CLASSES = {
     large: {
         label: "text-lg leading-tight",
         input: "h-15 px-4 text-lg",
-        password: "pr-36",
+        password: "pr-36 @max-3xs/field:pr-12",
         toggle: "text-lg [&>svg]:size-5",
         hint: "text-sm",
         error: "text-base",
@@ -93,7 +93,7 @@ function PasswordVisibilityToggle({
                 )}
             >
                 <VisibilityIcon isPasswordVisible={isPasswordVisible} />
-                {copy.buttonText}
+                <span className="@max-3xs/field:sr-only">{copy.buttonText}</span>
             </button>
             {/* Empty until the first click, so the state is only announced when it changes. */}
             <span className="sr-only" aria-live="polite">
@@ -121,11 +121,11 @@ export function TextField({
     const sizeClasses = FIELD_SIZE_CLASSES[fieldSize];
 
     return (
-        <div className="grid gap-2">
+        <div className="grid min-w-0 grid-cols-1 gap-2">
             <Label htmlFor={id} className={sizeClasses.label}>
                 {label}
             </Label>
-            <div className="relative">
+            <div className="@container/field relative">
                 <Input
                     id={id}
                     type={resolveInputType(type, isPasswordVisible)}

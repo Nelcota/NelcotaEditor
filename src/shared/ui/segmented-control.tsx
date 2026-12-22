@@ -41,16 +41,16 @@ export function SegmentedControl<Value extends string>({
 
                 onValueChange(option.value);
             }}
-            className={cn("flex flex-wrap gap-2", className)}
+            className={cn("flex min-w-0 max-w-full flex-wrap gap-2", className)}
         >
             {options.map((option) => (
                 <RadioGroup.Item
                     key={option.value}
                     value={option.value}
                     aria-label={option.ariaLabel}
-                    className="inline-flex min-h-10 min-w-12 flex-1 items-center justify-center gap-1.5 rounded-xl border border-input bg-background px-3.5 py-1.5 text-sm leading-tight font-semibold text-balance text-foreground outline-none transition-[color,background-color,border-color,box-shadow,scale] hover:border-foreground/60 hover:bg-accent focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary-ink data-[state=checked]:bg-primary-solid data-[state=checked]:text-primary-foreground motion-safe:enabled:active:scale-99 sm:flex-none [&>svg]:size-4"
+                    className="inline-flex min-h-10 min-w-12 max-w-full flex-auto items-center justify-center gap-1.5 rounded-xl border border-input bg-background px-3.5 py-1.5 text-sm leading-tight font-semibold text-balance text-foreground outline-none transition-[color,background-color,border-color,box-shadow,scale] hover:border-foreground/60 hover:bg-accent focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary-ink data-[state=checked]:bg-primary-solid data-[state=checked]:text-primary-foreground motion-safe:enabled:active:scale-99 sm:flex-none [&>svg]:size-4"
                 >
-                    {option.label}
+                    <span className="min-w-0 text-balance wrap-anywhere">{option.label}</span>
                 </RadioGroup.Item>
             ))}
         </RadioGroup.Root>

@@ -48,7 +48,7 @@ function LanguageSelect({ labelId, value, onValueChange }: LanguageSelectProps):
         >
             <SelectTrigger
                 aria-labelledby={labelId}
-                className="h-10 border-transparent bg-card font-semibold hover:border-input/40 hover:bg-accent"
+                className="min-h-10 border-transparent bg-card font-semibold hover:border-input/40 hover:bg-accent"
             >
                 <SelectValue />
             </SelectTrigger>
@@ -109,7 +109,6 @@ export function PreferencesForm({ preferences }: { preferences: Preferences }): 
                 <SegmentedControl
                     label={CLIP_LENGTH_LABEL}
                     options={CLIP_LENGTH_OPTIONS}
-                    className="flex-nowrap [&>button]:whitespace-nowrap"
                     value={preferences.defaultClipLength}
                     onValueChange={(defaultClipLength) => save.mutate({ defaultClipLength })}
                 />

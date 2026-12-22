@@ -30,7 +30,7 @@ const LOAD_FALLBACK_MESSAGE = "Confira sua conexão e tente de novo.";
 // One shrinkable track: without it the grid sizes to its widest child (the tab list) and pushes
 // the menu and the last tab past a 320px screen.
 const PAGE_COLUMN_CLASS =
-    "grid min-w-0 content-start grid-cols-[minmax(0,1fr)] gap-8 px-4 pt-4 pb-12 md:px-8 md:pt-6";
+    "grid min-w-0 content-start grid-cols-[minmax(0,1fr)] gap-8 px-4 pt-4 pb-12 md:px-4 md:pt-6 xl:px-8";
 
 function LoadingState() {
     return (
@@ -128,7 +128,7 @@ function VideoWorkspace({ details, search, StudioTab }: VideoWorkspaceProps): Re
         <div
             className={cn(
                 "grid min-h-0 grid-cols-[minmax(0,1fr)] md:h-full md:overflow-y-auto lg:overflow-hidden",
-                isInspectorShown === true && "lg:grid-cols-[minmax(0,1fr)_400px]",
+                isInspectorShown === true && "lg:grid-cols-[minmax(0,1fr)_min(25rem,44%)]",
                 isInspectorShown === false && "lg:grid-cols-[minmax(0,1fr)_0px]",
                 hasPainted === true &&
                     "motion-safe:transition-[grid-template-columns] motion-safe:duration-200 motion-safe:ease-out",
@@ -148,7 +148,7 @@ function VideoWorkspace({ details, search, StudioTab }: VideoWorkspaceProps): Re
                     isInspectorShown === false && "lg:invisible",
                 )}
             >
-                <div className="h-full border-t bg-inspector px-4 py-8 md:px-6 lg:w-100 lg:overflow-y-auto lg:border-t-0 lg:border-s">
+                <div className="h-full border-t bg-inspector px-4 py-8 md:px-6 lg:w-full lg:overflow-y-auto lg:border-t-0 lg:border-s">
                     <VideoInspector details={details} />
                 </div>
             </aside>

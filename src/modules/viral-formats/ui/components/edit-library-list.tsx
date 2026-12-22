@@ -110,7 +110,7 @@ export function EditLibraryList({ edits, shownEditId, listRef }: EditLibraryList
                     {edits.length}
                 </span>
             </h2>
-            <ul className="-mx-2 grid gap-1">
+            <ul className="grid grid-cols-1 gap-1">
                 {edits.map((item) => (
                     <LibraryRow
                         key={item.edit.id}

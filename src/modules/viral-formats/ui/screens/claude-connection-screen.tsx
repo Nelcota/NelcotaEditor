@@ -18,10 +18,10 @@ function ConnectionPicture({ isConnected }: { isConnected: boolean }): ReactNode
     return (
         <div
             aria-hidden="true"
-            className="flex items-center justify-center gap-4 rounded-2xl border border-card-border bg-card px-6 py-12"
+            className="flex min-w-0 items-center justify-center gap-2 rounded-2xl border border-card-border bg-card px-2 @sm:gap-4 @sm:px-6 py-12"
         >
-            <span className="grid size-16 place-items-center rounded-2xl bg-secondary">
-                <BrandMark className="h-6" />
+            <span className="grid size-16 min-w-0 place-items-center rounded-2xl bg-secondary">
+                <BrandMark className="h-6 max-w-full" />
             </span>
             <span
                 className={cn(
@@ -29,8 +29,8 @@ function ConnectionPicture({ isConnected }: { isConnected: boolean }): ReactNode
                     isConnected === true && "border-solid border-success",
                 )}
             />
-            <span className="grid size-16 place-items-center rounded-2xl bg-secondary">
-                <PlugIcon aria-hidden="true" className="size-9" />
+            <span className="grid size-16 min-w-0 place-items-center rounded-2xl bg-secondary">
+                <PlugIcon aria-hidden="true" className="size-9 max-w-full" />
             </span>
         </div>
     );
@@ -78,11 +78,11 @@ export function ClaudeConnectionScreen(): ReactNode {
                     e pronto. Os Cortes funcionam mesmo sem essa etapa.
                 </p>
             </header>
-            <div className="grid items-start gap-6 @4xl:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-6 @4xl:grid-cols-2">
                 <ConnectionPicture isConnected={connectedAt !== null} />
                 <section
                     aria-labelledby="how-to-connect"
-                    className="grid gap-4 rounded-2xl border border-card-border bg-card p-4 sm:p-6"
+                    className="grid grid-cols-1 gap-4 rounded-2xl border border-card-border bg-card p-4 sm:p-6"
                 >
                     <h2 id="how-to-connect" className="text-lg font-bold">
                         Como conectar

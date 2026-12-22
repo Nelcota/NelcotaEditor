@@ -25,7 +25,7 @@ export function OverviewBoard({ stats, isStale, onWiden }: OverviewBoardProps): 
     return (
         <div
             className={cn(
-                "@container grid gap-8 transition-opacity",
+                "@container grid grid-cols-1 gap-8 transition-opacity",
                 isStale === true && "opacity-55",
             )}
             aria-busy={isStale}
@@ -42,7 +42,7 @@ export function OverviewBoard({ stats, isStale, onWiden }: OverviewBoardProps): 
                 <h2 id="crew-title" className="text-lg font-semibold">
                     Cada etapa no período
                 </h2>
-                <ol className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
+                <ol className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @4xl:grid-cols-4">
                     {CREW_STAGES.map((stage) => (
                         <CrewStageCard key={stage.status} stage={stage} stats={stats} />
                     ))}

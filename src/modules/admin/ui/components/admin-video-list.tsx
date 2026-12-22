@@ -118,8 +118,8 @@ function describeVideo(video: AdminVideoRow): string {
 
 function VideoItem({ video, showOwner, onConfirm }: VideoMenuProps): ReactNode {
     return (
-        <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 border-b py-3 last:border-b-0">
-            <div className="grid min-w-0 gap-1">
+        <li className="grid grid-cols-1 @md/admin-videos:grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 border-b py-3 last:border-b-0">
+            <div className="grid min-w-0 grid-cols-1 gap-1">
                 <p className="font-medium [overflow-wrap:anywhere]">{video.title}</p>
                 {showOwner === true && (
                     <Link
@@ -137,7 +137,7 @@ function VideoItem({ video, showOwner, onConfirm }: VideoMenuProps): ReactNode {
                     </p>
                 )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge
                     tone={toVideoStatusTone(video.status)}
                     label={VIDEO_STATUS_LABELS[video.status]}
@@ -159,7 +159,7 @@ export function AdminVideoList({ videos, showOwner }: AdminVideoListProps): Reac
 
     return (
         <>
-            <ul className="rounded-2xl border bg-popover px-4 sm:px-5">
+            <ul className="@container/admin-videos rounded-2xl border bg-popover px-4 sm:px-5">
                 {videos.map((video) => (
                     <VideoItem
                         key={video.id}

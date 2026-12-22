@@ -97,7 +97,7 @@ function StatusPill({ video }: { video: VideoSummary }): ReactNode {
     return (
         <span
             className={cn(
-                "inline-flex h-7 w-fit items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold whitespace-nowrap [&>svg]:size-3.5",
+                "inline-flex min-h-7 w-fit max-w-full items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold whitespace-normal [&>svg]:size-3.5",
                 STATUS_PILL_CLASSES[status.tone],
             )}
         >
@@ -158,9 +158,9 @@ function ProgressCell({ video }: { video: VideoSummary }): ReactNode {
     }
 
     return (
-        <div className="grid gap-1.5">
-            <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="truncate font-semibold">{status.stageLabel}</span>
+        <div className="grid min-w-0 grid-cols-1 gap-1.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                <span className="font-semibold wrap-anywhere">{status.stageLabel}</span>
                 <span className="text-muted-foreground tabular-nums">{percent}%</span>
             </div>
             <div className="h-1 overflow-hidden rounded-full bg-foreground/10">
@@ -190,7 +190,7 @@ export function VideoListRow({ video }: { video: VideoSummary }): ReactNode {
         >
             <div className="flex min-w-0 items-center gap-3">
                 <VideoThumbnail video={video} />
-                <div className="grid min-w-0 gap-0.5">
+                <div className="grid min-w-0 grid-cols-1 gap-0.5">
                     {/* The link covers the whole row; the menu and retry sit above it. */}
                     <Link
                         id={titleId}

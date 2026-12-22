@@ -46,21 +46,21 @@ const TranscriptLine = memo(function TranscriptLine({
     onSeek,
 }: TranscriptLineProps) {
     return (
-        <li className="list-row-lazy">
+        <li className="min-w-0 nth-[n+13]:list-row-lazy">
             <button
                 type="button"
                 onClick={() => onSeek(line.startSeconds)}
                 aria-current={toAriaCurrent(isPlaying)}
-                // Inset ring: the row's content-visibility clips whatever is drawn outside it.
+                // The first panel of lines needs its actual height before scrolling, even below the fold.
                 className={cn(
-                    "grid w-full grid-cols-[3.5rem_minmax(0,1fr)] gap-3 rounded-lg px-2.5 py-2 text-start text-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-inset motion-safe:active:scale-99",
+                    "grid w-full grid-cols-1 gap-1 @sm/transcript:grid-cols-[3.5rem_minmax(0,1fr)] @sm/transcript:gap-3 rounded-lg px-2.5 py-2 text-start text-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-inset motion-safe:active:scale-99",
                     "aria-[current=time]:bg-accent",
                 )}
             >
                 <span className="pt-px text-xs font-semibold text-muted-foreground tabular-nums">
                     {formatClock(line.startSeconds)}
                 </span>
-                <span className="max-w-prose">{line.text}</span>
+                <span className="min-w-0 max-w-prose wrap-anywhere">{line.text}</span>
             </button>
         </li>
     );
@@ -86,7 +86,7 @@ export function TranscriptLines({ lines, currentSeconds, onSeek }: TranscriptLin
     const stableSeek = useStableSeek(onSeek);
 
     return (
-        <ol className="grid max-h-112 gap-0.5 overflow-y-auto rounded-xl border bg-background/40 p-1.5">
+        <ol className="@container/transcript grid max-h-112 grid-cols-1 gap-0.5 overflow-y-auto rounded-xl border bg-background/40 p-1.5">
             {lines.map((line, index) => (
                 <TranscriptLine
                     key={`${line.startSeconds}-${line.endSeconds}`}

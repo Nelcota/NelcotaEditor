@@ -55,7 +55,7 @@ export function VerticalClipPlayer(props: VerticalClipPlayerProps): ReactNode {
             size="sm"
             className={cn(CLIP_FRAME_CLASS, frameClassName)}
             controls={
-                <div className="grid gap-0.5 px-2 pb-1.5">
+                <div className="grid grid-cols-1 gap-0.5 px-2 pb-1.5">
                     <SeekBar
                         size="sm"
                         label="Posição no corte"
@@ -64,7 +64,7 @@ export function VerticalClipPlayer(props: VerticalClipPlayerProps): ReactNode {
                         bufferedSeconds={media.bufferedSeconds}
                         onSeek={player.seekTo}
                     />
-                    <div className="hidden items-center @[11rem]:flex">
+                    <div className="hidden flex-wrap items-center @[11rem]:flex">
                         <PlayToggleButton player={player} size="sm" />
                         <TimeLabel
                             currentSeconds={media.currentSeconds}

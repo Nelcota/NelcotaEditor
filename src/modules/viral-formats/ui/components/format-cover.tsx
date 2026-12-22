@@ -1,3 +1,4 @@
+import { CoverImage } from "#/shared/ui/cover-image";
 import type { ReactNode } from "react";
 import {
     FORMAT_COVER_HEIGHT,
@@ -19,9 +20,9 @@ type PhotoLoading = "eager" | "lazy";
 function RankingCover({ loading }: { loading: PhotoLoading }): ReactNode {
     return (
         <div className="relative size-full overflow-hidden rounded-lg">
-            <img
+            <CoverImage
                 src="/viral-formats/ranking-presenter.webp"
-                alt=""
+
                 width={448}
                 height={704}
                 loading={loading}
@@ -64,9 +65,9 @@ export function FormatCover({ format, className, loading = "eager" }: FormatCove
             )}
         >
             {example !== undefined && (
-                <img
+                <CoverImage
                     src={example.coverUrl}
-                    alt=""
+
                     width={FORMAT_COVER_WIDTH}
                     height={FORMAT_COVER_HEIGHT}
                     loading={loading}

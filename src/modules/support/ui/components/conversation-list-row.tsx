@@ -20,7 +20,7 @@ function LastMessageLine({ ticket }: { ticket: CustomerTicketRow }): ReactNode {
     }
 
     return (
-        <span className="line-clamp-1 text-meta text-muted-foreground">
+        <span className="block text-meta wrap-anywhere text-muted-foreground">
             {AUTHOR_PREFIXES[authorKind]}: {preview}
         </span>
     );
@@ -36,7 +36,7 @@ export function ConversationListRow({ ticket }: { ticket: CustomerTicketRow }): 
                 className="grid grid-cols-1 gap-1 rounded-xl px-3 py-3 outline-none transition-[background-color,scale] hover:bg-accent focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99 data-[status=active]:bg-accent"
             >
                 <span className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                    <span className="min-w-0 flex-1 text-sm wrap-anywhere font-semibold">
                         {ticket.subject}
                     </span>
                     {ticket.hasUnreadReply === true && (
@@ -46,7 +46,7 @@ export function ConversationListRow({ ticket }: { ticket: CustomerTicketRow }): 
                     )}
                 </span>
                 <LastMessageLine ticket={ticket} />
-                <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
                     <TicketTopicIcon topic={ticket.topic} className="size-4" />
                     {formatTicketNumber(ticket.number)} · {formatShortDate(ticket.lastMessageAt)}
                 </span>

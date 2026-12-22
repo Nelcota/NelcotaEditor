@@ -13,7 +13,7 @@ import { formatClock } from "#/shared/ui/format";
 import { pluralize } from "#/shared/ui/pluralize";
 
 const TAG_CLASS =
-    "inline-flex h-7 items-center gap-1.5 rounded-lg bg-primary/15 px-2.5 text-xs font-semibold text-primary-ink [&>svg]:size-3.5";
+    "inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-lg bg-primary/15 px-2.5 text-xs font-semibold text-primary-ink [&>svg]:size-3.5";
 
 /** The video as the reference's message bubble: its frame, its title and where it came from. */
 function VideoBubble({ video }: { video: VideoSummary }): ReactNode {
@@ -26,7 +26,7 @@ function VideoBubble({ video }: { video: VideoSummary }): ReactNode {
     }
 
     return (
-        <div className="flex max-w-md items-center gap-3 justify-self-end rounded-2xl bg-secondary px-3 py-2.5">
+        <div className="flex w-fit min-w-0 max-w-full flex-wrap items-center gap-3 justify-self-end rounded-2xl bg-secondary px-3 py-2.5">
             {thumbnailUrl === null && (
                 <span className="grid h-10 w-16 shrink-0 place-items-center rounded-md bg-card">
                     <VideoMascot videoId={video.id} className="size-6" />
@@ -40,8 +40,8 @@ function VideoBubble({ video }: { video: VideoSummary }): ReactNode {
                     className="h-10 w-16 shrink-0 rounded-md object-cover"
                 />
             )}
-            <div className="grid min-w-0">
-                <span className="truncate text-sm font-medium">{video.title}</span>
+            <div className="grid min-w-0 grow basis-28 grid-cols-1">
+                <span className="text-sm font-medium wrap-anywhere">{video.title}</span>
                 <span className="text-xs text-muted-foreground tabular-nums">{sourceLine}</span>
             </div>
         </div>
@@ -76,7 +76,7 @@ export function VideoResultSummary({ video }: { video: VideoSummary }): ReactNod
     }
 
     return (
-        <section aria-label="Resumo do vídeo" className="grid gap-3">
+        <section aria-label="Resumo do vídeo" className="grid grid-cols-1 gap-3">
             <VideoBubble video={video} />
             <div className="flex items-center gap-2">
                 <span ref={completionMascot} className="inline-flex shrink-0">

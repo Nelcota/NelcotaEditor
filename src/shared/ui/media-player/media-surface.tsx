@@ -132,7 +132,7 @@ export function MediaSurface({
             {media.isPlaying === true && media.isWaiting === true && (
                 <Spinner className="pointer-events-none absolute top-1/2 left-1/2 size-12 -translate-1/2 text-white" />
             )}
-            <div className="absolute inset-x-0 bottom-0 z-20 bg-black/60 transition-opacity duration-300 group-data-[idle=true]/player:pointer-events-none group-data-[idle=true]/player:opacity-0 has-[:focus-visible]:pointer-events-auto! has-[:focus-visible]:opacity-100!">
+            <div className="absolute inset-x-0 bottom-0 z-20 max-h-full overflow-y-auto overscroll-contain bg-black/60 transition-opacity duration-300 group-data-[idle=true]/player:pointer-events-none group-data-[idle=true]/player:opacity-0 has-[:focus-visible]:pointer-events-auto! has-[:focus-visible]:opacity-100!">
                 {controls}
             </div>
             <IdleProgress player={player} />

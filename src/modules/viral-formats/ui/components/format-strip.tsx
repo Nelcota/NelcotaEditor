@@ -13,7 +13,7 @@ import { cn } from "#/shared/ui/cn";
 export function FormatStrip({ shownId }: { shownId: ViralFormatId }): ReactNode {
     return (
         <nav aria-label="Formatos">
-            <ul className="grid grid-cols-3 gap-3 @2xl/formats:grid-cols-6">
+            <ul className="grid grid-cols-1 gap-3 @[12rem]/formats:grid-cols-2 @3xs/formats:grid-cols-3 @2xl/formats:grid-cols-6">
                 {VIRAL_FORMATS.map((format) => (
                     <li key={format.id} className="min-w-0">
                         <Link
@@ -22,7 +22,7 @@ export function FormatStrip({ shownId }: { shownId: ViralFormatId }): ReactNode 
                             replace
                             resetScroll={false}
                             aria-current={format.id === shownId && "page"}
-                            className="group grid gap-2 rounded-md outline-none transition-[scale] focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
+                            className="group grid grid-cols-1 gap-2 rounded-md outline-none transition-[scale] focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
                         >
                             <FormatCover
                                 format={format}

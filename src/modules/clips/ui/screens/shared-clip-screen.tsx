@@ -20,16 +20,16 @@ const FRAME_SHAPES: Record<AspectRatio, string> = {
 export function SharedClipScreen({ clip }: SharedClipScreenProps): ReactNode {
     return (
         <div className="flex min-h-dvh flex-col items-center gap-8 px-4 py-8">
-            <header>
+            <header className="max-w-full">
                 <Link
                     to="/"
                     aria-label="Editor Oculto, página inicial"
                     className="inline-block rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
                 >
-                    <BrandLogo />
+                    <BrandLogo className="max-w-full flex-wrap justify-center wrap-anywhere whitespace-normal" />
                 </Link>
             </header>
-            <main className="grid w-full max-w-xs gap-4">
+            <main className="grid w-full min-w-0 max-w-xs grid-cols-1 wrap-anywhere gap-4">
                 {/* The player's buttons have tooltips; this page has no app layout to provide them. */}
                 <TooltipProvider>
                     <VerticalClipPlayer

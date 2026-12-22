@@ -220,7 +220,7 @@ function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode
 
     return (
         <MakerFrame footer={footer}>
-            <form id={formId} noValidate onSubmit={submit} className="grid gap-5">
+            <form id={formId} noValidate onSubmit={submit} className="grid grid-cols-1 gap-5">
                 <LinkField
                     id={problemId}
                     inputRef={linkRef}
@@ -233,7 +233,7 @@ function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode
                         setText(next);
                     }}
                 />
-                <div className="grid items-start gap-5 md:grid-cols-2">
+                <div className="grid grid-cols-1 items-start gap-5 @lg/fields:grid-cols-2">
                     <ClipCountPicker value={clipCount} onValueChange={setClipCount} />
                     <ClipLengthPicker value={clipLength} onValueChange={setClipLength} />
                 </div>

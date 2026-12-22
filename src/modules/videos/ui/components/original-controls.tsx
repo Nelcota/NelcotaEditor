@@ -26,7 +26,7 @@ function SkipBackIcon(props: SVGProps<SVGSVGElement>): ReactNode {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} {...props}>
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" strokeLinecap="round" />
             <path d="M3 3v5h5" strokeLinecap="round" strokeLinejoin="round" />
-            <SkipSecondsText />
+            <SkipTenMark />
         </svg>
     );
 }
@@ -36,25 +36,17 @@ function SkipForwardIcon(props: SVGProps<SVGSVGElement>): ReactNode {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} {...props}>
             <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" strokeLinecap="round" />
             <path d="M21 3v5h-5" strokeLinecap="round" strokeLinejoin="round" />
-            <SkipSecondsText />
+            <SkipTenMark />
         </svg>
     );
 }
 
-function SkipSecondsText(): ReactNode {
+function SkipTenMark(): ReactNode {
     return (
-        <text
-            x="12"
-            y="15.5"
-            textAnchor="middle"
-            fill="currentColor"
-            stroke="none"
-            fontSize="9"
-            fontWeight="700"
-            fontFamily="inherit"
-        >
-            {SKIP_SECONDS}
-        </text>
+        <g strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M7 10 9 8.5V15.5" />
+            <rect x="12" y="8.5" width="5" height="7" rx="2.5" />
+        </g>
     );
 }
 
@@ -105,7 +97,7 @@ export function OriginalControls({
     );
 
     return (
-        <div className="grid gap-1 px-3 pb-2 @xl:px-4 @xl:pb-3">
+        <div className="grid grid-cols-1 gap-1 px-2 pb-2 @xl:px-4 @xl:pb-3">
             <SeekBar
                 label="Posição no vídeo original"
                 currentSeconds={media.currentSeconds}
@@ -123,7 +115,7 @@ export function OriginalControls({
                 }
                 renderPreview={renderPreview}
             />
-            <div className="flex items-center gap-0.5">
+            <div className="flex flex-wrap items-center gap-0.5">
                 <PlayToggleButton player={player} />
                 <ControlButton
                     label="Voltar 10 s (J)"

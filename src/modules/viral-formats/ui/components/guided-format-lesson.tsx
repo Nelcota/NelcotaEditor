@@ -34,7 +34,7 @@ export function GuidedFormatLesson({
     return (
         <article
             aria-labelledby={headingId}
-            className="grid gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-5 @3xl/lessons:grid-cols-[minmax(0,1fr)_13rem] @3xl/lessons:p-6"
+            className="grid grid-cols-1 gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-5 @3xl/lessons:grid-cols-[minmax(0,1fr)_13rem] @3xl/lessons:p-6"
         >
             <div className="grid content-between gap-6 @3xl/lessons:min-h-80">
                 <div className="grid gap-5">
@@ -86,7 +86,7 @@ export function GuidedFormatLesson({
                     )}
                 </div>
             </div>
-            <div className="grid max-w-56 content-start gap-2">
+            <div className="grid w-full min-w-0 max-w-56 grid-cols-1 content-start gap-2">
                 <h3 className="text-meta font-semibold text-muted-foreground">
                     Exemplo do formato
                 </h3>

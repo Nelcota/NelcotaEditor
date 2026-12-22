@@ -47,7 +47,7 @@ export function SetupStepCard({ entry, position, onDone }: SetupStepCardProps): 
     return (
         <section
             aria-labelledby={headingId}
-            className={`grid gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-6 ${STEP_ENTRANCE}`}
+            className={`grid grid-cols-1 gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-6 ${STEP_ENTRANCE}`}
         >
             <div className="grid max-w-xl gap-2">
                 <p className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
@@ -72,8 +72,10 @@ export function SetupStepCard({ entry, position, onDone }: SetupStepCardProps): 
                     onClick={onDone}
                 >
                     <CheckIcon aria-hidden="true" />
-                    {entry.isDone === true && "Feito, ir para o próximo"}
-                    {entry.isDone === false && "Já fiz este passo"}
+                    <span className="min-w-0 text-balance">
+                        {entry.isDone === true && "Feito, ir para o próximo"}
+                        {entry.isDone === false && "Já fiz este passo"}
+                    </span>
                 </Button>
             </div>
         </section>
