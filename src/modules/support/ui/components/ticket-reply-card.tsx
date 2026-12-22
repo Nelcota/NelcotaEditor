@@ -5,10 +5,11 @@ import { z } from "zod";
 import { messageBodySchema } from "#/modules/support/model/support-ticket";
 import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
-import { toErrorMessages } from "#/shared/ui/form-errors";
+import { fieldMessages } from "#/shared/ui/form-errors";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 import { useUnsavedChangesGuard } from "#/shared/ui/use-unsaved-changes-guard";
 
@@ -55,19 +56,21 @@ export function TicketReplyCard({ hint, onSend }: TicketReplyCardProps): ReactNo
     const hintId = useId();
     const errorId = useId();
     const { form, errorMessage } = useReplyForm(onSend);
+    const isSending = useStore(form.store, (state) => state.isSubmitting);
 
     return (
         <form
+            method="post"
             noValidate
             className="grid grid-cols-1 gap-3 rounded-2xl border border-card-border bg-card p-3 @sm:p-5 transition-[border-color,box-shadow] focus-within:border-primary/60 focus-within:ring-4 focus-within:ring-ring/30"
             onSubmit={(event) => {
                 event.preventDefault();
-                track(form.handleSubmit());
+                track(submitFormOnce(form));
             }}
         >
             <form.Field name="reply">
                 {(field) => {
-                    const errors = toErrorMessages(field.state.meta.errors);
+                    const errors = fieldMessages(field.state, replySchema.shape.reply);
                     const hasErrors = errors.length > 0;
 
                     return (
@@ -79,8 +82,9 @@ export function TicketReplyCard({ hint, onSend }: TicketReplyCardProps): ReactNo
                                 id="reply"
                                 name="reply"
                                 rows={3}
+                                readOnly={isSending}
                                 value={field.state.value}
-                                onBlur={field.handleBlur}
+                                onBlur={validateOnBlur(field.handleBlur)}
                                 onChange={(event) => field.handleChange(event.target.value)}
                                 aria-invalid={hasErrors}
                                 aria-describedby={`${hintId} ${errorId}`}
@@ -98,18 +102,14 @@ export function TicketReplyCard({ hint, onSend }: TicketReplyCardProps): ReactNo
                 <p id={hintId} className="text-meta text-muted-foreground">
                     {hint}
                 </p>
-                <form.Subscribe selector={(state) => state.isSubmitting}>
-                    {(isSubmitting) => (
-                        <Button
-                            className="px-2 @sm:px-4"
-                            type="submit"
-                            disabled={isSubmitting}
-                            aria-busy={isSubmitting}
-                        >
-                            Responder
-                        </Button>
-                    )}
-                </form.Subscribe>
+                <Button
+                    className="px-2 @sm:px-4"
+                    type="submit"
+                    disabled={isSending}
+                    aria-busy={isSending}
+                >
+                    Responder
+                </Button>
             </div>
         </form>
     );

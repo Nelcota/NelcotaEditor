@@ -37,8 +37,9 @@ test("shows a first-time library and opens the new video dialog", async ({ page 
 test("returns to the main content when the new video dialog has no opener", async ({ page }) => {
     await openPage(page, "/videos?newVideo=true");
     await expect(page.getByPlaceholder("Cole o link do YouTube")).toBeFocused();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toBeHidden();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Fechar", exact: true }).click();
+    await expect(dialog).toBeHidden();
     await expect(page.getByRole("main")).toBeFocused();
 });
 

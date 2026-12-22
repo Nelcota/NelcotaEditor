@@ -16,12 +16,13 @@ import { TicketVideoField } from "#/modules/support/ui/components/ticket-video-f
 import { Button, textLinkClass } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
 import { FormAlert } from "#/shared/ui/form-alert";
-import { toErrorMessages } from "#/shared/ui/form-errors";
+import { fieldMessages } from "#/shared/ui/form-errors";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 import { TextAreaField } from "#/shared/ui/text-area-field";
 import { TextField } from "#/shared/ui/text-field";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 import { useUnsavedChangesGuard } from "#/shared/ui/use-unsaved-changes-guard";
 
@@ -90,11 +91,12 @@ export function NewTicketForm({ draft }: { draft: NewTicketDraft }): ReactNode {
 
     return (
         <form
+            method="post"
             noValidate
             className="grid max-w-2xl gap-5 rounded-2xl border border-card-border bg-card p-4 sm:p-6"
             onSubmit={(event) => {
                 event.preventDefault();
-                track(form.handleSubmit());
+                track(submitFormOnce(form));
             }}
         >
             <ChosenTopic draft={draft} />
@@ -105,9 +107,9 @@ export function NewTicketForm({ draft }: { draft: NewTicketDraft }): ReactNode {
                         label="Assunto"
                         autoComplete="off"
                         value={field.state.value}
-                        onBlur={field.handleBlur}
+                        onBlur={validateOnBlur(field.handleBlur)}
                         onValueChange={field.handleChange}
-                        errors={toErrorMessages(field.state.meta.errors)}
+                        errors={fieldMessages(field.state, newTicketSchema.shape.subject)}
                     />
                 )}
             </form.Field>
@@ -128,9 +130,9 @@ export function NewTicketForm({ draft }: { draft: NewTicketDraft }): ReactNode {
                         label="Mensagem"
                         hint={`Conte o que aconteceu. Até ${MAX_MESSAGE_LENGTH} caracteres.`}
                         value={field.state.value}
-                        onBlur={field.handleBlur}
+                        onBlur={validateOnBlur(field.handleBlur)}
                         onValueChange={field.handleChange}
-                        errors={toErrorMessages(field.state.meta.errors)}
+                        errors={fieldMessages(field.state, newTicketSchema.shape.message)}
                     />
                 )}
             </form.Field>

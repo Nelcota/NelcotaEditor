@@ -141,22 +141,24 @@ export function DialogDescription({ className, children }: DialogPartProps): Rea
     );
 }
 
-function closeDialog(event: ReactMouseEvent<HTMLElement>): void {
+function closeWithoutCommandSupport(event: ReactMouseEvent<HTMLElement>): void {
+    if ("commandForElement" in HTMLButtonElement.prototype || event.defaultPrevented) {
+        return;
+    }
+
     event.currentTarget.closest("dialog")?.close();
 }
 
 export function DialogClose({ children }: { children: ReactNode }): ReactNode {
     const { id } = useDialog();
-    if (
-        typeof HTMLButtonElement === "undefined" ||
-        "commandForElement" in HTMLButtonElement.prototype === false
-    ) {
-        return <Slot.Root onClick={closeDialog}>{children}</Slot.Root>;
-    }
-
+    // Keep server and client markup identical for dialogs opened by a direct link.
     const command = { command: "close", commandfor: id };
     return (
-        <Slot.Root {...command} data-slot="dialog-close-action">
+        <Slot.Root
+            {...command}
+            onClick={closeWithoutCommandSupport}
+            data-slot="dialog-close-action"
+        >
             {children}
         </Slot.Root>
     );

@@ -18,10 +18,11 @@ import { Button, textLinkClass } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
-import { toErrorMessages } from "#/shared/ui/form-errors";
+import { fieldMessages } from "#/shared/ui/form-errors";
 import { TextField } from "#/shared/ui/text-field";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 
 const SIGN_IN_TITLE = "Entrar no Editor Oculto";
 const CONNECT_CLAUDE_TITLE = "Entre para conectar o seu editor";
@@ -125,7 +126,7 @@ export function SignInScreen({
                 className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    track(form.handleSubmit());
+                    track(submitFormOnce(form));
                 }}
             >
                 {notice !== null && <Alert tone="info">{notice}</Alert>}
@@ -142,9 +143,9 @@ export function SignInScreen({
                             autoCapitalize="none"
                             enterKeyHint="next"
                             value={field.state.value}
-                            onBlur={field.handleBlur}
+                            onBlur={validateOnBlur(field.handleBlur)}
                             onValueChange={field.handleChange}
-                            errors={toErrorMessages(field.state.meta.errors)}
+                            errors={fieldMessages(field.state, signInSchema.shape.email)}
                         />
                     )}
                 </form.Field>
@@ -160,9 +161,9 @@ export function SignInScreen({
                                 required
                                 enterKeyHint="go"
                                 value={field.state.value}
-                                onBlur={field.handleBlur}
+                                onBlur={validateOnBlur(field.handleBlur)}
                                 onValueChange={field.handleChange}
-                                errors={toErrorMessages(field.state.meta.errors)}
+                                errors={fieldMessages(field.state, signInSchema.shape.password)}
                             />
                         )}
                     </form.Field>

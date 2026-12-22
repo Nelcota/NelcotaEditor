@@ -20,6 +20,7 @@ import { useVideoSubmission } from "#/modules/videos/ui/hooks/use-video-submissi
 import { Button } from "#/shared/ui/button";
 import { DialogClose } from "#/shared/ui/dialog";
 import { focusWhenShown } from "#/shared/ui/focus-when-shown";
+import { validateOnBlur } from "#/shared/ui/form-validation-logic";
 import { pluralize } from "#/shared/ui/pluralize";
 import { Skeleton } from "#/shared/ui/skeleton";
 import { StepDialogFrame } from "#/shared/ui/step-dialog-frame";
@@ -39,17 +40,17 @@ const LENGTH_PHRASES: Readonly<Record<ClipLength, string>> = {
 
 interface ProblemInput {
     text: string;
-    isSubmitAttempted: boolean;
+    hasCheckedLink: boolean;
     isLinkBlocked: boolean;
 }
 
-/** What is wrong with the link, once the person tried to send it; null while all is well. */
-function describeProblem({ text, isSubmitAttempted, isLinkBlocked }: ProblemInput): string | null {
+/** Wait until the field loses focus or the person tries to send the link. */
+function describeProblem({ text, hasCheckedLink, isLinkBlocked }: ProblemInput): string | null {
     if (isLinkBlocked === true) {
         return BLOCKED_LINK_MESSAGE;
     }
 
-    if (isSubmitAttempted === false) {
+    if (hasCheckedLink === false) {
         return null;
     }
 
@@ -121,9 +122,10 @@ interface LinkFieldProps {
     problem: string | null;
     isBusy: boolean;
     onChange: (text: string) => void;
+    onBlur: () => void;
 }
 
-function LinkField({ id, value, problem, isBusy, onChange }: LinkFieldProps): ReactNode {
+function LinkField({ id, value, problem, isBusy, onChange, onBlur }: LinkFieldProps): ReactNode {
     return (
         <div className="grid gap-1.5">
             <label htmlFor={`${id}-input`} className="text-sm font-medium">
@@ -148,6 +150,7 @@ function LinkField({ id, value, problem, isBusy, onChange }: LinkFieldProps): Re
                     disabled={isBusy}
                     aria-invalid={problem !== null}
                     aria-describedby={id}
+                    onBlur={validateOnBlur(onBlur)}
                     onChange={(event) => onChange(event.target.value)}
                     className="h-full w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground"
                 />
@@ -166,13 +169,13 @@ function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode
     const [text, setText] = useState("");
     const [clipCount, setClipCount] = useState(preferences.defaultClipCount);
     const [clipLength, setClipLength] = useState(preferences.defaultClipLength);
-    const [isSubmitAttempted, setIsSubmitAttempted] = useState(false);
+    const [hasCheckedLink, setHasCheckedLink] = useState(false);
     const source: VideoSource = { kind: "link", text };
     const isLinkBlocked = useIsLinkBlocked(source);
-    const { submission } = useVideoSubmission();
+    const { submission, submitVideo } = useVideoSubmission();
     const isBusy = submission.isPending;
     const isReady = hasUsableSource(source) === true && isLinkBlocked === false;
-    let problem = describeProblem({ text, isSubmitAttempted, isLinkBlocked });
+    let problem = describeProblem({ text, hasCheckedLink, isLinkBlocked });
 
     if (submission.isError === true) {
         problem = toErrorMessage(submission.error, FALLBACK_ERROR_MESSAGE);
@@ -180,7 +183,7 @@ function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode
 
     const submit = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
-        setIsSubmitAttempted(true);
+        setHasCheckedLink(true);
 
         if (isBusy === true) {
             return;
@@ -191,7 +194,7 @@ function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode
             return;
         }
 
-        submission.mutate({
+        submitVideo({
             source,
             clipCount,
             clipLength,
@@ -219,14 +222,20 @@ function ClipMakerForm({ preferences }: { preferences: Preferences }): ReactNode
 
     return (
         <MakerFrame footer={footer}>
-            <form id={formId} noValidate onSubmit={submit} className="grid grid-cols-1 gap-5">
+            <form
+                method="post"
+                id={formId}
+                noValidate
+                onSubmit={submit}
+                className="grid grid-cols-1 gap-5"
+            >
                 <LinkField
                     id={problemId}
                     value={text}
                     problem={problem}
                     isBusy={isBusy}
+                    onBlur={() => setHasCheckedLink(true)}
                     onChange={(next) => {
-                        setIsSubmitAttempted(false);
                         submission.reset();
                         setText(next);
                     }}

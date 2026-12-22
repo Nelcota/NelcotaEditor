@@ -12,7 +12,7 @@ import { Button } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
 import { Dialog, DialogClose, DialogContent } from "#/shared/ui/dialog";
 import { FormAlert } from "#/shared/ui/form-alert";
-import { toErrorMessages } from "#/shared/ui/form-errors";
+import { fieldMessages } from "#/shared/ui/form-errors";
 import { StepBackButton } from "#/shared/ui/step-back-button";
 import {
     STEP_DIALOG_CONTENT_CLASS,
@@ -22,9 +22,10 @@ import {
 import { StepRail } from "#/shared/ui/step-rail";
 import { TextField } from "#/shared/ui/text-field";
 import { useSteps } from "#/shared/ui/use-steps";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 import { focusWhenShown } from "#/shared/ui/focus-when-shown";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 
 const STEPS = [
     {
@@ -49,7 +50,7 @@ const STEPS = [
 
 const NEW_PASSWORD_INDEX = 1;
 const DONE_INDEX = 2;
-const CURRENT_PASSWORD_MISSING = "Digite a senha que você usa hoje.";
+const CURRENT_PASSWORD_INPUT_ID = "current-password";
 
 const CURRENT_PASSWORD_REJECTED = toAuthErrorMessage("INVALID_PASSWORD");
 const NEW_PASSWORD_TOO_SHORT = toAuthErrorMessage("PASSWORD_TOO_SHORT");
@@ -70,6 +71,7 @@ function useChangePasswordForm(callbacks: ChangePasswordCallbacks) {
         defaultValues: { currentPassword: "", newPassword: "" },
         validationLogic: FORM_VALIDATION_LOGIC,
         validators: { onDynamic: changePasswordSchema },
+        onSubmitInvalid: () => document.getElementById(NEW_PASSWORD_INPUT_ID)?.focus(),
         onSubmit: async ({ value, formApi }) => {
             setErrorMessage(null);
             const failure = await runAuthRequest(() =>
@@ -164,25 +166,35 @@ function ChangePasswordSteps({ onChanged }: { onChanged: () => void }): ReactNod
         onCurrentPasswordRejected: () => steps.goTo(0),
     });
 
+    function showNewPasswordStep(): void {
+        if (form.getFieldValue("currentPassword").length === 0) {
+            form.setFieldMeta("currentPassword", (meta) => ({ ...meta, isBlurred: true }));
+            document.getElementById(CURRENT_PASSWORD_INPUT_ID)?.focus();
+            return;
+        }
+
+        setErrorMessage(null);
+        steps.goTo(NEW_PASSWORD_INDEX);
+    }
+
     const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
         event.preventDefault();
 
         if (steps.index === 0) {
-            if (form.getFieldValue("currentPassword").length === 0) {
-                setErrorMessage(CURRENT_PASSWORD_MISSING);
-                return;
-            }
-
-            setErrorMessage(null);
-            steps.goNext();
+            showNewPasswordStep();
             return;
         }
 
-        await form.handleSubmit();
+        await submitFormOnce(form);
     };
 
     return (
-        <form noValidate onSubmit={(event) => track(submit(event))} className="grid min-h-0">
+        <form
+            method="post"
+            noValidate
+            onSubmit={(event) => track(submit(event))}
+            className="grid min-h-0"
+        >
             <StepDialogFrame
                 kind="dialog"
                 rail={
@@ -195,9 +207,17 @@ function ChangePasswordSteps({ onChanged }: { onChanged: () => void }): ReactNod
                         // Once changed, there is nothing to go back to.
                         reachableIndex={Math.min(steps.reachableIndex, NEW_PASSWORD_INDEX)}
                         onStepSelect={(index) => {
-                            if (steps.index !== DONE_INDEX) {
-                                steps.goTo(index);
+                            if (steps.index === DONE_INDEX || steps.index === index) {
+                                return;
                             }
+
+                            if (index === NEW_PASSWORD_INDEX) {
+                                showNewPasswordStep();
+                                return;
+                            }
+
+                            setErrorMessage(null);
+                            steps.goTo(index);
                         }}
                     />
                 }
@@ -220,15 +240,18 @@ function ChangePasswordSteps({ onChanged }: { onChanged: () => void }): ReactNod
                     <form.Field name="currentPassword">
                         {(field) => (
                             <TextField
-                                id="current-password"
+                                id={CURRENT_PASSWORD_INPUT_ID}
                                 label="Senha atual"
                                 type="password"
                                 autoComplete="current-password"
                                 ref={focusWhenShown}
                                 value={field.state.value}
-                                onBlur={field.handleBlur}
+                                onBlur={validateOnBlur(field.handleBlur)}
                                 onValueChange={field.handleChange}
-                                errors={toErrorMessages(field.state.meta.errors)}
+                                errors={fieldMessages(
+                                    field.state,
+                                    changePasswordSchema.shape.currentPassword,
+                                )}
                             />
                         )}
                     </form.Field>
@@ -244,9 +267,12 @@ function ChangePasswordSteps({ onChanged }: { onChanged: () => void }): ReactNod
                                 ref={focusWhenShown}
                                 hint={NEW_PASSWORD_HINT}
                                 value={field.state.value}
-                                onBlur={field.handleBlur}
+                                onBlur={validateOnBlur(field.handleBlur)}
                                 onValueChange={field.handleChange}
-                                errors={toErrorMessages(field.state.meta.errors)}
+                                errors={fieldMessages(
+                                    field.state,
+                                    changePasswordSchema.shape.newPassword,
+                                )}
                             />
                         )}
                     </form.Field>

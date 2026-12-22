@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
-import { toErrorMessages } from "#/shared/ui/form-errors";
+import { fieldMessages } from "#/shared/ui/form-errors";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
 import { TextAreaField } from "#/shared/ui/text-area-field";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 import { useUnsavedChangesGuard } from "#/shared/ui/use-unsaved-changes-guard";
 
@@ -59,39 +60,38 @@ export function ReplyForm({
         },
     });
     useUnsavedChangesGuard(useStore(form.store, (state) => state.isDirty));
+    const isSending = useStore(form.store, (state) => state.isSubmitting);
 
     return (
         <form
+            method="post"
             noValidate
             className="grid grid-cols-1 max-w-3xl gap-3"
             onSubmit={(event) => {
                 event.preventDefault();
-                track(form.handleSubmit());
+                track(submitFormOnce(form));
             }}
         >
             <form.Field name="reply">
                 {(field) => (
                     <TextAreaField
                         id="reply"
+                        readOnly={isSending}
                         label={label}
                         hint={hint}
                         value={field.state.value}
-                        onBlur={field.handleBlur}
+                        onBlur={validateOnBlur(field.handleBlur)}
                         onValueChange={field.handleChange}
-                        errors={toErrorMessages(field.state.meta.errors)}
+                        errors={fieldMessages(field.state, messageSchema)}
                     />
                 )}
             </form.Field>
             <FormAlert message={errorMessage} />
             <div className="flex flex-wrap justify-end gap-2">
                 {secondaryAction}
-                <form.Subscribe selector={(state) => state.isSubmitting}>
-                    {(isSubmitting) => (
-                        <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
-                            {submitLabel}
-                        </Button>
-                    )}
-                </form.Subscribe>
+                <Button type="submit" disabled={isSending} aria-busy={isSending}>
+                    {submitLabel}
+                </Button>
             </div>
         </form>
     );

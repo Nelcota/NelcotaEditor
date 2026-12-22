@@ -10,10 +10,11 @@ import { Alert } from "#/shared/ui/alert";
 import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
-import { toErrorMessages } from "#/shared/ui/form-errors";
+import { fieldMessages } from "#/shared/ui/form-errors";
 import { TextField } from "#/shared/ui/text-field";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 
 const FIELD_NAMES = ["newPassword"] as const;
 
@@ -72,11 +73,12 @@ function ResetPasswordForm({ token }: { token: string }): ReactNode {
             accountLink={{ text: "Lembrou a senha?", label: "Entrar", to: "/sign-in" }}
         >
             <form
+                method="post"
                 noValidate
                 className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    track(form.handleSubmit());
+                    track(submitFormOnce(form));
                 }}
             >
                 <form.Field name="newPassword">
@@ -89,9 +91,12 @@ function ResetPasswordForm({ token }: { token: string }): ReactNode {
                             enterKeyHint="go"
                             hint={NEW_PASSWORD_HINT}
                             value={field.state.value}
-                            onBlur={field.handleBlur}
+                            onBlur={validateOnBlur(field.handleBlur)}
                             onValueChange={field.handleChange}
-                            errors={toErrorMessages(field.state.meta.errors)}
+                            errors={fieldMessages(
+                                field.state,
+                                resetPasswordSchema.shape.newPassword,
+                            )}
                         />
                     )}
                 </form.Field>

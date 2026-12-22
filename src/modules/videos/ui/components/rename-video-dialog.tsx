@@ -11,15 +11,16 @@ import { cn } from "#/shared/ui/cn";
 import { Dialog, DialogClose, DialogContent } from "#/shared/ui/dialog";
 import { focusWhenShown } from "#/shared/ui/focus-when-shown";
 import { FormAlert } from "#/shared/ui/form-alert";
-import { toErrorMessages } from "#/shared/ui/form-errors";
+import { fieldMessages } from "#/shared/ui/form-errors";
 import {
     STEP_DIALOG_CONTENT_CLASS,
     STEP_DIALOG_SINGLE_CLASS,
     StepDialogFrame,
 } from "#/shared/ui/step-dialog-frame";
 import { TextField } from "#/shared/ui/text-field";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 
 const FALLBACK_ERROR_MESSAGE =
     "Não foi possível renomear o vídeo. Confira sua conexão e tente de novo.";
@@ -70,11 +71,12 @@ function RenameVideoForm({ video, onDone }: RenameVideoFormProps) {
 
     return (
         <form
+            method="post"
             noValidate
             className="grid min-h-0"
             onSubmit={(event) => {
                 event.preventDefault();
-                track(form.handleSubmit());
+                track(submitFormOnce(form));
             }}
         >
             <StepDialogFrame
@@ -114,9 +116,9 @@ function RenameVideoForm({ video, onDone }: RenameVideoFormProps) {
                             label="Título"
                             autoComplete="off"
                             value={field.state.value}
-                            onBlur={field.handleBlur}
+                            onBlur={validateOnBlur(field.handleBlur)}
                             onValueChange={field.handleChange}
-                            errors={toErrorMessages(field.state.meta.errors)}
+                            errors={fieldMessages(field.state, renameVideoFormSchema.shape.title)}
                         />
                     )}
                 </form.Field>
