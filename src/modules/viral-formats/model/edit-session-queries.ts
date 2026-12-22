@@ -86,7 +86,9 @@ export function myEditHistoryQueryOptions() {
             const sessions = history.batches;
 
             if (
-                sessions.some((session) => session.stage === "editing") ||
+                sessions.some(
+                    (session) => session.stage === "editing" || session.stage === "preparing",
+                ) ||
                 history.looseEdits.some(
                     (edit) => edit.status === "queued" || edit.status === "rendering",
                 )

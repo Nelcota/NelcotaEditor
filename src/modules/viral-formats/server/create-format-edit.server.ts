@@ -188,11 +188,25 @@ async function assertVisualAssets(userId: string, request: FormatEditRequest): P
     const { format, plan } = request;
     const visualAssets = plan.visualAssets ?? [];
 
-    if (visualAssets.length === 0) {
+    const ids = new Set(visualAssets.map((asset) => asset.assetId));
+
+    if (format === "ranking") {
+        const cardIds = plan.items.map((item) => item.assetId).filter((id) => id !== undefined);
+        for (const id of cardIds) {
+            ids.add(id);
+        }
+    }
+
+    if (format === "split-screen") {
+        for (const panel of plan.panels.filter((entry) => entry.kind === "asset")) {
+            ids.add(panel.assetId);
+        }
+    }
+
+    if (ids.size === 0) {
         return;
     }
 
-    const ids = new Set(visualAssets.map((asset) => asset.assetId));
     const rows = await db
         .select({ kind: editFormatAssets.kind })
         .from(editFormatAssets)

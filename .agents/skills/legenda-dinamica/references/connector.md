@@ -1,0 +1,3 @@
+Legenda Dinâmica. Use source-ordered, non-overlapping takes, each at least 0.1 s. Keep complete words. Aim for gaps under 0.2 s without cutting just to save less than 0.11 s. Change framing by splitting long takes at natural phrase turns, roughly every two seconds. The renderer reframes, carries short voice tails across cuts and builds white captions in the horizontal strip.
+
+Choose a few exact spoken keywords without punctuation, at most one accent per phrase, favoring a contrast, amount or payoff. Preserve punctuation and sentence order in the speech. No visualAssets, sound cues or extra titles.

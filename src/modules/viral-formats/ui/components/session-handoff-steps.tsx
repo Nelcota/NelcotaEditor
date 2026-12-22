@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 
 const HANDOFF_STEPS = [
-    { id: "copy", label: "Copie o pedido abaixo." },
+    { id: "copy", label: "Copie o pedido. O formato e os ajustes já estão incluídos." },
     { id: "send", label: "Cole na conversa deste formato no seu editor e envie." },
-    { id: "wait", label: "Esta página avisa quando ele receber, e as edições aparecem aqui." },
 ] as const;
 
 export function SessionHandoffSteps(): ReactNode {

@@ -85,8 +85,9 @@ Deleting a video requires confirmation, and focus returns to the video panel onc
 Each format has one workspace in Minhas edições. Its page opens the active batch and links to the
 older batches for that format. Text adjustments and context files stay with the format across
 batches. The Claude panel accepts text, spoken instructions and visual references before preparing
-a request. Once a batch is queued, the panel shows the request to copy into the format's Claude
-conversation.
+a request. Once a batch is queued, its panel waits for all usable videos to finish transcription.
+The primary copy button then carries the format name and batch number into the person's conversation.
+The connector loads the matching instructions, references and adjustments for that batch.
 
 The video and Claude panels share their top and bottom edges when they are beside each other and
 stack in narrow containers. On desktop, the workspace scrolls within the main pane only when its
@@ -107,16 +108,20 @@ name and the unmodified Claude Spark in Clay (from the
 claude.ai itself: the Início setup steps (account, app, Pro plan) and the Pro check when connecting.
 The integration row and the connection page use a plug icon.
 
-After a batch is sent, its panel says "Envie o pedido ao seu editor" with the request to copy and a
+Once the transcripts are ready, the panel says "Envie o pedido ao seu editor" with the request to copy and a
 live line "Esperando o seu editor receber o pedido" (the page checks every 10 seconds). When the
 editor takes the batch the heading turns into "Seu editor recebeu o pedido" and the line into "Ele está editando", with
 the edits' progress; the request stays below to send again. The panel has no link to claude.ai:
 the person pastes the request in the Claude app they already keep open, so nothing on the page
 opens Claude.
 
+Tela dividida uses an uploaded image or silent clip as a full upper panel when assigned to a
+phrase. The lower panel keeps the presenter on camera with one word at a time on the seam.
+
 Contraste uses the same batch flow as Tela dividida. Its renders keep the presenter in a vertical
 frame, with the topic at the top and two verdict labels during each comparison. The active verdict
-and the option's name change when the presenter moves to the next option.
+and the option's name change when the presenter moves to the next option. The two labels can follow
+the speaker's own answers. Both can light up together. Supplied examples sit below the answers.
 
 Dinâmico gamificado uses the same batch flow. Its vertical renders keep the clean takes, group the
 transcript into short captions, colour the selected words and pair each timed label and icon with a
@@ -126,7 +131,9 @@ Hacking follows the owner's reference: a row of yellow rank numbers, a badge rev
 rank as the presenter introduces it, a brief item spotlight, white captions and a yellow topic
 card. The board can be cleared for the closing while the captions continue.
 
-Ranking renders a vertical list of up to ten positions. The positions are
+Ranking uses a yellow grid for spoken ratings and white badges with outlined lettering on request
+for Ranking V2. A supplied image or short label appears at the name and takes its slot when the
+presenter says the rank. Previously saved lists and simple countdowns keep a vertical list of up to ten positions. The positions are
 visible before their labels, which are uncovered in the order the presenter speaks. The current
 row uses lime and a marker at its trailing edge. Captions sit above the list while it is visible.
 

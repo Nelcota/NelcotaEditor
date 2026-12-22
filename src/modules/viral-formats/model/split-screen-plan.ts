@@ -12,6 +12,11 @@ export const DEFAULT_EYE_LINE = 0.35;
 
 const panelSchema = z.discriminatedUnion("kind", [
     z.object({
+        kind: z.literal("asset"),
+        at: secondsSchema.describe("Start of the image or silent clip in edited seconds."),
+        assetId: z.uuid().describe("A ready image or video reference from this format's batch."),
+    }),
+    z.object({
         kind: z.literal("example"),
         at: secondsSchema.describe("When this panel starts, in seconds of the edited video."),
         sourceVideoId: z.uuid().describe("One of the person's videos to show in the top panel."),
@@ -47,6 +52,17 @@ export const splitScreenPlanSchema = presenterPlanSchema
         const cutSeconds = measureCutSeconds(plan.takes);
         const firstPanel = plan.panels[0];
         const lastPanel = plan.panels.at(-1);
+
+        if (
+            (plan.visualAssets?.length ?? 0) > 0 &&
+            plan.panels.some((panel) => panel.kind === "asset")
+        ) {
+            context.addIssue({
+                code: "custom",
+                path: ["visualAssets"],
+                message: "Use asset panels without additional visual inserts.",
+            });
+        }
 
         if (cutSeconds > MAX_CUT_SECONDS) {
             context.addIssue({

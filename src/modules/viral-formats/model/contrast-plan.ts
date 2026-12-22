@@ -12,12 +12,14 @@ const MIN_VISIBLE_SECONDS = 0.25;
 const MIN_TAKE_SECONDS = 0.04;
 const overlaySecondsSchema = z.number().finite().min(0).max(MAX_CUT_SECONDS);
 const comparisonTextSchema = overlayTextSchema.max(MAX_OVERLAY_LENGTH);
+const MAX_ANSWER_LENGTH = 12;
+const answerSchema = overlayTextSchema.max(MAX_ANSWER_LENGTH);
 
 const comparisonSchema = z.object({
     start: overlaySecondsSchema.describe("Start in seconds of the edited video."),
     end: overlaySecondsSchema.describe("End in seconds of the edited video."),
     label: comparisonTextSchema.describe("Short name of the option as discussed by the presenter."),
-    verdict: z.enum(["good", "bad"]).describe("The presenter's verdict on this option."),
+    verdict: z.enum(["good", "bad", "both"]).describe("The presenter's verdict on this option."),
 });
 
 function haveOrderedComparisons(
@@ -34,6 +36,15 @@ function haveOrderedComparisons(
 
 export const contrastPlanSchema = presenterPlanSchema
     .extend({
+        answers: z
+            .object({ good: answerSchema, bad: answerSchema })
+            .refine(
+                ({ good, bad }) =>
+                    good.toLocaleLowerCase("pt-BR") !== bad.toLocaleLowerCase("pt-BR"),
+                { message: "Choose distinct answers." },
+            )
+            .optional()
+            .describe("Short left and right answers from the question. Defaults to BOM and RUIM."),
         topic: comparisonTextSchema.describe(
             "Short heading in the same language as the presenter.",
         ),

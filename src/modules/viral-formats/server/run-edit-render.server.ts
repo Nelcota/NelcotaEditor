@@ -31,7 +31,10 @@ import {
 } from "#/modules/viral-formats/server/edit-render-queue.server";
 import { renderContrast } from "#/modules/viral-formats/server/render-contrast.server";
 import { renderDynamicCaptions } from "#/modules/viral-formats/server/render-dynamic-captions.server";
-import { renderEditVisuals } from "#/modules/viral-formats/server/render-edit-visuals.server";
+import {
+    loadVisualInputs,
+    renderEditVisuals,
+} from "#/modules/viral-formats/server/render-edit-visuals.server";
 import { renderGamified } from "#/modules/viral-formats/server/render-gamified.server";
 import { renderHacking } from "#/modules/viral-formats/server/render-hacking.server";
 import { renderRanking } from "#/modules/viral-formats/server/render-ranking.server";
@@ -110,8 +113,11 @@ async function renderEdit(edit: Edit, workDirectory: string, signal: AbortSignal
         );
         const rawVideoPath = requireLocalVideo(localPaths, videoId);
         const words = await requireTranscript(videoId);
+        const assetPanels = plan.panels.filter((panel) => panel.kind === "asset");
+        const panelInputs = await loadVisualInputs(edit, assetPanels, { workDirectory, signal });
 
         return await renderSplitScreen({
+            panelInputs,
             plan,
             words,
             rawVideoPath,

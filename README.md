@@ -92,6 +92,26 @@ Switching a running install from `disk` to `r2`:
 
 ## How it is built
 
+### Format edits with the customer's Claude
+
+After connecting once, the customer picks a format, uploads the raw videos and prepares a batch.
+When transcription finishes, they paste one request into their conversation. The authenticated
+MCP connector resolves the exact batch title within their account. A general queue lookup does
+not acknowledge a batch. The requested batch includes its editing instructions, tool name,
+adjustments, audio guidance and references.
+
+Each supported local skill has a short server edition in
+`.agents/skills/<name>/references/connector.md`. Keep it aligned with the skill rules and the
+worker's plan schema. Vite bundles these files into the server. Local scripts, fonts, music and
+workstation instructions stay out of the Docker build. Yap and the retired Hacking format have
+their instructions in `src/modules/mcp/server/edit-skills.server.ts`.
+
+Claude selects the takes and can pass them to `get_video_transcript` to preview word times after
+cuts. It submits the plan through the format tool. The worker renders it with FFmpeg and the
+customer watches or downloads the result in Minhas edições.
+
+### Application structure
+
 - TanStack Start (React + Nitro), TanStack Query and Form, Tailwind v4 + shadcn/ui
 - PostgreSQL + Drizzle ORM, Better Auth (email and password)
 - pg-boss job queue in PostgreSQL; a separate worker process does the heavy work

@@ -7,7 +7,12 @@ storage-test
 .env
 .env.*
 .git
-.agents
+.agents/*
+!.agents/skills
+.agents/skills/*/*
+!.agents/skills/*/references
+.agents/skills/*/references/*
+!.agents/skills/*/references/connector.md
 .codex
 .claude
 design

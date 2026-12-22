@@ -51,7 +51,7 @@ import {
     listUserLooseEdits,
 } from "#/modules/viral-formats/server/edit-queries.server";
 import { toEditSessionStage } from "#/modules/viral-formats/model/edit-session-stage";
-import type { EditStatus } from "#/modules/viral-formats/model/edit-status";
+import type { VideoProgress } from "#/modules/viral-formats/model/edit-session-stage";
 import {
     editSessionNotes,
     editSessionVideos,
@@ -81,8 +81,6 @@ const SESSION_COLUMNS = {
     createdAt: editSessions.createdAt,
     claudeReceivedAt: editSessions.claudeReceivedAt,
 };
-
-type VideoProgress = { hasFailed: boolean; editStatus: EditStatus | null };
 
 type SessionVideoRow = Omit<SessionVideo, "thumbnailUrl" | "isReady" | "hasFailed"> & {
     thumbnailPath: string | null;
@@ -160,6 +158,7 @@ async function listVideoProgress(
     for (const row of rows) {
         const sessionProgress = progress.get(row.sessionId) ?? [];
         sessionProgress.push({
+            isReady: row.videoStatus === "done",
             hasFailed: row.videoStatus === "failed" || row.videoStatus === "cancelled",
             editStatus: row.editStatus,
         });
@@ -359,6 +358,7 @@ async function buildEditSessionView(userId: string, session: SessionRow): Promis
     const statuses = new Map(sessionEdits.map((edit) => [edit.videoId, edit.status]));
     const progress = sessionVideos.map((video) => ({
         hasFailed: video.hasFailed,
+        isReady: video.isReady,
         editStatus: statuses.get(video.id) ?? null,
     }));
 
@@ -404,6 +404,7 @@ export async function findUserEditWorkspace(
     return {
         ...session,
         workspaceId: bounds.first.id,
+        batchTitle: session.title,
         title: toFormatName(session.format),
         previousBatches,
         formatNotes,
@@ -506,17 +507,27 @@ function hasVideoLeftToEdit(): SQL {
  * The person's batches with videos left to edit, oldest first, each with its adjustments and
  * its usable videos. A video counts as edited once an edit of it from the batch has not failed.
  */
-export async function listQueuedEditSessions(userId: string): Promise<Array<QueuedEditSession>> {
+export async function listQueuedEditSessions(
+    userId: string,
+    selection?: { format: EditFormat; number: number },
+): Promise<Array<QueuedEditSession>> {
+    const filters = [
+        eq(editSessions.userId, userId),
+        eq(editSessions.status, "queued"),
+        hasVideoLeftToEdit(),
+    ];
+
+    if (selection !== undefined) {
+        filters.push(
+            eq(editSessions.format, selection.format),
+            eq(editSessions.number, selection.number),
+        );
+    }
+
     const rows = await db
         .select(SESSION_COLUMNS)
         .from(editSessions)
-        .where(
-            and(
-                eq(editSessions.userId, userId),
-                eq(editSessions.status, "queued"),
-                hasVideoLeftToEdit(),
-            ),
-        )
+        .where(and(...filters))
         .orderBy(asc(editSessions.createdAt))
         .limit(MAX_QUEUED_SESSIONS_FOR_CLAUDE);
 

@@ -232,6 +232,7 @@ describe("edit sessions", () => {
         ]);
         expect(await findUserEditWorkspace(userId, first)).toMatchObject({
             id: second,
+            batchTitle: "Tela dividida #2",
             workspaceId: first,
             previousBatches: [{ id: first }],
             formatNotes: [{ body: "Use legendas amarelas" }, { body: "Remova as pausas longas" }],
@@ -435,6 +436,7 @@ describe("edit sessions", () => {
         });
         expect(await findUserEditWorkspace(userId, first, first)).toMatchObject({
             id: first,
+            batchTitle: "Tela dividida #1",
             workspaceId: first,
             previousBatches: [{ id: second }],
             formatNotes: [{ body: "Primeira nota" }],

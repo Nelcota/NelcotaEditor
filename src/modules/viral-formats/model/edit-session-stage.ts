@@ -1,10 +1,18 @@
 import type { EditSessionStatus } from "#/modules/viral-formats/model/edit-session";
 import type { EditStatus } from "#/modules/viral-formats/model/edit-status";
 
-export type EditSessionStage = "draft" | "send" | "received" | "editing" | "ready" | "attention";
+export type EditSessionStage =
+    | "draft"
+    | "preparing"
+    | "send"
+    | "received"
+    | "editing"
+    | "ready"
+    | "attention";
 
 export const EDIT_SESSION_STAGE_LABELS: Readonly<Record<EditSessionStage, string>> = {
     draft: "Rascunho",
+    preparing: "Preparando os vídeos",
     send: "Envie o pedido no seu editor",
     received: "Recebido pelo seu editor",
     editing: "Editando",
@@ -12,7 +20,7 @@ export const EDIT_SESSION_STAGE_LABELS: Readonly<Record<EditSessionStage, string
     attention: "Precisa de atenção",
 };
 
-type VideoProgress = { hasFailed: boolean; editStatus: EditStatus | null };
+export type VideoProgress = { isReady: boolean; hasFailed: boolean; editStatus: EditStatus | null };
 
 export function toEditSessionStage(input: {
     status: EditSessionStatus;
@@ -29,6 +37,10 @@ export function toEditSessionStage(input: {
 
     if (videos.length === 0) {
         return "attention";
+    }
+
+    if (videos.some((video) => video.isReady === false)) {
+        return "preparing";
     }
 
     // Edits still running come first, so the batch keeps refreshing until they finish.

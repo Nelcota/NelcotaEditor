@@ -58,8 +58,8 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
         description:
             "Uma contagem visual que vai revelando posição por posição. Faz a pessoa assistir até o final para descobrir o número 1.",
         highlights: [
-            "Lista numerada que aparece no ritmo da sua fala",
-            "Destaque no item que você está falando",
+            "Cada item ocupa sua posição quando você fala o número",
+            "Placar amarelo ou em preto e branco no Ranking V2",
             "Bom para listas, dicas e comparativos",
         ],
         example: {
@@ -73,12 +73,12 @@ export const VIRAL_FORMATS: ReadonlyArray<ViralFormat> = [
         id: "this-or-that",
         access: "free",
         name: "Contraste",
-        tagline: "Compare opções com marcações de bom e ruim.",
+        tagline: "Compare opções com duas respostas à sua escolha.",
         description:
             "Você apresenta as opções em tela cheia, e a edição destaca sua avaliação enquanto você fala de cada uma.",
         highlights: [
             "Tema da comparação no topo do vídeo",
-            "Marcações de bom e ruim com o nome da opção em destaque",
+            "Destaque para a resposta e o nome de cada opção",
             "Bom para comparar produtos, hábitos e estratégias",
         ],
         example: {

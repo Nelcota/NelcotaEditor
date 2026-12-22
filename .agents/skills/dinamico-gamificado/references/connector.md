@@ -1,0 +1,3 @@
+Dinâmico gamificado. Keep the promise, examples, steps, payoff and call to action. Remove directing chatter and gaps over 0.25 s. Use emphasis for a hook, result or final action, step for a numbered instruction and tip for actionable advice. Give the strongest spoken word in each idea the accent, not every word.
+
+Use 1 to 12 concise highlights lasting 0.4 to 5 seconds. Place a label on the word that earns it, never repeat an entire caption. Leave ordinary explanation quiet. Alternate highlights with literal examples from the supplied assets. Never stack a large label over an insert or invent a visual for a missing example.

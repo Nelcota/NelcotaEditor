@@ -1,0 +1,3 @@
+Contraste. Keep each case, verdict and short reason together, cutting between complete exchanges. Trim gaps over 0.25 s. Use the spoken question as a short topic. If the two answers differ from BOM and RUIM, set answers.good and answers.bad to the two actual labels and use those keys consistently. Never infer a value judgment from the label itself.
+
+Begin each comparison at the first word naming the case and end after its explanation. Leave the hook and closing free. Use a short, specific label. Select both only when the speaker chooses both. Never guess a missing verdict. No subtitles, background music or generic illustrations. When requested, use only matching supplied visuals.

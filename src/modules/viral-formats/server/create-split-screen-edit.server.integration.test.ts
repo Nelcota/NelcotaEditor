@@ -9,7 +9,8 @@ import { InvalidEditPlanError } from "#/modules/viral-formats/model/edit-errors"
 import { splitScreenPlanSchema } from "#/modules/viral-formats/model/split-screen-plan";
 import type { SplitScreenPlan } from "#/modules/viral-formats/model/split-screen-plan";
 import { createFormatEdit } from "#/modules/viral-formats/server/create-format-edit.server";
-import { edits } from "#/modules/viral-formats/viral-formats.schema";
+import { edits, editFormatAssets } from "#/modules/viral-formats/viral-formats.schema";
+import { rankingPlanSchema } from "#/modules/viral-formats/model/ranking-plan";
 
 // Runs against the test database from .env.test: bun run test:integration
 
@@ -75,6 +76,42 @@ afterAll(async () => {
 });
 
 describe("createSplitScreenEdit", () => {
+    it("accepts a ready panel only from the owner and the selected format", async () => {
+        const userId = await createPerson();
+        const strangerId = await createPerson();
+        const videoId = await createReadyVideo(userId, true);
+        const assetId = randomUUID();
+        await db.insert(editFormatAssets).values({
+            id: assetId,
+            userId,
+            format: "split-screen",
+            kind: "image",
+            status: "ready",
+            name: "Print",
+            storageKey: `examples/${assetId}.png`,
+        });
+        const panels = [{ kind: "asset", at: 0, assetId }];
+        const plan = splitScreenPlanSchema.parse({ ...buildPlan(videoId, videoId), panels });
+        await expect(createSplitScreenEdit(userId, plan)).resolves.toBeTypeOf("string");
+
+        const strangerVideoId = await createReadyVideo(strangerId, true);
+        await expect(
+            createSplitScreenEdit(strangerId, { ...plan, videoId: strangerVideoId }),
+        ).rejects.toThrow(InvalidEditPlanError);
+        const ranking = rankingPlanSchema.parse({
+            ...plan,
+            style: "ranking",
+            topic: "Aplicativos",
+            items: [
+                { position: 2, at: 1, assetId, label: "Editor" },
+                { position: 1, at: 2, label: "Câmera" },
+            ],
+        });
+        await expect(
+            createFormatEdit(userId, { format: "ranking", plan: ranking }),
+        ).rejects.toThrow(InvalidEditPlanError);
+    });
+
     it("stores the plan as a queued edit of the person's", async () => {
         const userId = await createPerson();
         const videoId = await createReadyVideo(userId, true);

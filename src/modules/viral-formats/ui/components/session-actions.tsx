@@ -42,7 +42,13 @@ function RequestToCopy({ request }: { request: string }): ReactNode {
             <p className="rounded-xl border border-card-border bg-background p-3 text-sm">
                 {request}
             </p>
-            <CopyTextButton text={request} label="Copiar pedido" size="lg" className="w-full" />
+            <CopyTextButton
+                text={request}
+                label="Copiar pedido"
+                variant="default"
+                size="lg"
+                className="w-full"
+            />
         </div>
     );
 }
@@ -55,7 +61,29 @@ function QueuedForEditor({
     headingRef: RefObject<HTMLHeadingElement | null>;
     session: EditWorkspace;
 }): ReactNode {
-    const request = `Edite a minha fila do Editor Oculto no formato ${session.title}.`;
+    const request = `Edite o lote “${session.batchTitle}” do Editor Oculto com o estilo e os ajustes salvos.`;
+    if (session.stage === "preparing") {
+        return (
+            <div className="grid gap-3">
+                <h2
+                    id="session-actions"
+                    ref={headingRef}
+                    tabIndex={-1}
+                    className="text-lg font-bold"
+                >
+                    {session.batchTitle}
+                </h2>
+                <p
+                    role="status"
+                    className="flex items-center gap-2.5 text-sm text-muted-foreground"
+                >
+                    <Spinner className="size-4 shrink-0" />
+                    Assim que a transcrição terminar, o pedido vai aparecer aqui.
+                </p>
+            </div>
+        );
+    }
+
     const isReceived = session.stage !== "send";
     let heading = "Envie o pedido ao seu editor";
 

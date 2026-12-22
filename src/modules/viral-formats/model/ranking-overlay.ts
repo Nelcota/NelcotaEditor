@@ -4,6 +4,7 @@ import { toPresenterCaptions } from "#/modules/viral-formats/model/presenter-cap
 import { measureCutSeconds } from "#/modules/viral-formats/model/presenter-plan";
 import type { RankedItem } from "#/modules/viral-formats/model/ranked-presenter-plan";
 import type { RankingPlan } from "#/modules/viral-formats/model/ranking-plan";
+import { buildRankingGrid } from "#/modules/viral-formats/model/ranking-grid";
 
 const BOARD_LEFT = 100;
 const BOARD_BOTTOM = 1690;
@@ -96,6 +97,10 @@ export function buildRankingOverlay(
     plan: RankingPlan,
     words: ReadonlyArray<TranscriptWord>,
 ): string {
+    if (plan.style === "ranking" || plan.style === "ranking-v2") {
+        return buildRankingGrid(plan, words);
+    }
+
     const { items, outroAt, takes, topic } = plan;
     const duration = measureCutSeconds(takes);
     const end = Math.min(outroAt ?? duration, duration);

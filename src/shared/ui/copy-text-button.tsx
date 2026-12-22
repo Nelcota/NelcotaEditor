@@ -19,6 +19,7 @@ const FAILED_LABEL = "Não deu para copiar";
 interface CopyTextButtonProps {
     text: string | (() => string);
     label: string;
+    variant?: "default" | "outline";
     className?: string;
     /** E.g. `max-sm:sr-only` for an icon-only button on phones; the icon still shows each state. */
     labelClassName?: string;
@@ -51,6 +52,7 @@ export function CopyTextButton({
     className,
     labelClassName,
     size = "default",
+    variant = "outline",
 }: CopyTextButtonProps): ReactNode {
     const track = useTrackPromise();
     const [state, setState] = useState<CopyState>("idle");
@@ -84,7 +86,7 @@ export function CopyTextButton({
         <>
             <Button
                 type="button"
-                variant="outline"
+                variant={variant}
                 size={size}
                 onClick={() => track(copy())}
                 className={className}
