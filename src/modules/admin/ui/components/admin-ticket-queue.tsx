@@ -26,18 +26,18 @@ function TicketQueueRow({
     const customer = ticket.customerName ?? GUEST_LABEL;
 
     return (
-        <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 transition-[background-color,scale] hover:bg-accent motion-safe:active:scale-99">
+        <li className="relative grid grid-cols-1 @xs/queue:grid-cols-[minmax(0,1fr)_auto] @max-xs/queue:justify-items-start items-center gap-x-3 gap-y-1 px-4 py-3 transition-[background-color,scale] hover:bg-accent motion-safe:active:scale-99">
             <Link
                 to="/admin/support/$ticketId"
                 params={{ ticketId: ticket.id }}
                 search={{ filter }}
                 activeProps={{ className: "text-primary-ink" }}
-                className="truncate text-sm font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-4 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                className="min-h-6 max-w-full truncate text-sm font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-4 focus-visible:after:ring-ring focus-visible:after:ring-inset"
             >
                 {ticket.subject}
             </Link>
             <StatusBadge tone={status.tone} label={status.label} />
-            <span className="col-span-2 truncate text-xs text-muted-foreground tabular-nums">
+            <span className="col-span-full max-w-full truncate text-xs text-muted-foreground tabular-nums">
                 {formatTicketNumber(ticket.number)} · {customer} ·{" "}
                 {formatDateTime(ticket.lastMessageAt)}
             </span>
@@ -71,8 +71,8 @@ export function AdminTicketQueue({ filter }: { filter: StaffTicketFilter }): Rea
     }
 
     return (
-        <div className="grid content-start gap-3">
-            <ul className="divide-y overflow-hidden rounded-2xl border">
+        <div className="grid grid-cols-1 content-start gap-3">
+            <ul className="@container/queue divide-y overflow-hidden rounded-2xl border">
                 {tickets.map((ticket) => (
                     <TicketQueueRow key={ticket.id} ticket={ticket} filter={filter} />
                 ))}
