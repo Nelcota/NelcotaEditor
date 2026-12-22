@@ -95,7 +95,7 @@ function UnavailableFormat({
     label,
     children,
 }: {
-    label?: string;
+    label: string | undefined;
     children?: ReactNode;
 }): ReactNode {
     return (

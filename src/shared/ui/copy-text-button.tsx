@@ -22,7 +22,7 @@ interface CopyTextButtonProps {
     variant?: "default" | "outline";
     className?: string;
     /** E.g. `max-sm:sr-only` for an icon-only button on phones; the icon still shows each state. */
-    labelClassName?: string;
+    labelClassName?: string | undefined;
     /** `lg` (44px) where the button sits in a form or beside 44px controls. */
     size?: "default" | "lg";
 }

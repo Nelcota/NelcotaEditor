@@ -45,6 +45,7 @@ export function getRouter() {
     const queryClient = new QueryClient({
         defaultOptions: { queries: { staleTime: STALE_TIME_MILLISECONDS } },
     });
+    const nonce = readCspNonce();
     const router = createRouter({
         routeTree,
         context: { queryClient },
@@ -53,7 +54,7 @@ export function getRouter() {
         defaultPreloadStaleTime: 0,
         defaultNotFoundComponent: () => <NotFoundScreen />,
         defaultErrorComponent: RouteErrorScreen,
-        ssr: { nonce: readCspNonce() },
+        ssr: { ...(nonce !== undefined && { nonce }) },
     });
 
     setupRouterSsrQueryIntegration({ router, queryClient });

@@ -54,6 +54,11 @@ export type Preferences = z.infer<typeof preferencesSchema>;
  */
 export const preferencesChangeSchema = preferencesSchema
     .partial()
+    .transform(({ defaultClipCount, defaultClipLength, transcriptionLanguage }) => ({
+        ...(defaultClipCount !== undefined && { defaultClipCount }),
+        ...(defaultClipLength !== undefined && { defaultClipLength }),
+        ...(transcriptionLanguage !== undefined && { transcriptionLanguage }),
+    }))
     .refine((change) => Object.keys(change).length > 0, {
         message: "Informe ao menos uma preferência.",
     });

@@ -48,7 +48,7 @@ function RankingCover({ loading }: { loading: PhotoLoading }): ReactNode {
 
 interface FormatCoverProps {
     format: ViralFormat;
-    className?: string;
+    className?: string | undefined;
     loading?: PhotoLoading;
 }
 

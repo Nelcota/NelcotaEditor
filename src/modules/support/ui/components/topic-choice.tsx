@@ -17,7 +17,7 @@ const LEAD_TOPIC: TicketTopic = "editor";
 
 interface TopicChoiceProps {
     /** A video the conversation is about, kept when the person picks the area. */
-    videoId?: string;
+    videoId?: string | undefined;
     /** The area already picked, drawn as chosen. */
     selected?: TicketTopic;
 }

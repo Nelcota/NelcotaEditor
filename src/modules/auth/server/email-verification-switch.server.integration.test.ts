@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { randomInt, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -114,27 +115,27 @@ describe("email-verification switch", () => {
         const body = { name: "  Ana Teste  ", ...credentials };
         const first = await postToAuth("/sign-up/email", body);
         const duplicate = await postToAuth("/sign-up/email", body);
-        const publicResponse = {
-            token: null,
-            user: {
-                id: expect.any(String),
-                email: credentials.email,
-                name: "Ana Teste",
-                emailVerified: false,
-                image: null,
-                role: USER_ROLE,
-                banned: false,
-                banReason: null,
-                banExpires: null,
-                createdAt: expect.any(String),
-                updatedAt: expect.any(String),
-            },
-        };
+        const publicResponse = z.strictObject({
+            token: z.null(),
+            user: z.strictObject({
+                id: z.string().trim().min(1),
+                email: z.literal(credentials.email),
+                name: z.literal("Ana Teste"),
+                emailVerified: z.literal(false),
+                image: z.null(),
+                role: z.literal(USER_ROLE),
+                banned: z.literal(false),
+                banReason: z.null(),
+                banExpires: z.null(),
+                createdAt: z.iso.datetime(),
+                updatedAt: z.iso.datetime(),
+            }),
+        });
 
         expect(first.status).toBe(HTTP_OK);
         expect(duplicate.status).toBe(HTTP_OK);
-        expect(await first.json()).toEqual(publicResponse);
-        expect(await duplicate.json()).toEqual(publicResponse);
+        expect(publicResponse.safeParse(await first.json()).success).toBe(true);
+        expect(publicResponse.safeParse(await duplicate.json()).success).toBe(true);
     });
 
     it("validates the name before checking whether the email is taken", async () => {
