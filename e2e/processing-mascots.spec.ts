@@ -33,6 +33,31 @@ async function seedDownloadingVideo(email: string): Promise<string> {
     }
 }
 
+test("keeps videos visible and resumes progress after a connection loss", async ({
+    page,
+    context,
+}) => {
+    const account = createTestAccount();
+    await useOwnClientAddress(page);
+    await signUp(page, account);
+    await seedDownloadingVideo(account.email);
+    await openPage(page, "/videos");
+    const title = page.getByText("Entrevista", { exact: true }).first();
+    const warning = page.getByText("Não foi possível atualizar os vídeos. Verifique sua conexão.");
+    await expect(title).toBeVisible();
+    await expect(warning).toHaveCount(0);
+    await context.setOffline(true);
+    try {
+        await expect(warning).toBeVisible({ timeout: 15_000 });
+        await expect(title).toBeVisible();
+    } finally {
+        await context.setOffline(false);
+    }
+
+    await expect(warning).toHaveCount(0, { timeout: 15_000 });
+    await expect(title).toBeVisible();
+});
+
 function getMascot(section: Locator): Locator {
     return section.locator(".mascot-animation");
 }

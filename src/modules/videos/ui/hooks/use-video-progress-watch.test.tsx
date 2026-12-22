@@ -61,7 +61,7 @@ function toPage(items: Array<VideoSummary>): VideoListPage {
 }
 
 function StageAnnouncer(): ReactNode {
-    const announcement = useStageAnnouncement(useVideoProgressWatch());
+    const announcement = useStageAnnouncement(useVideoProgressWatch().progress);
 
     return <p role="status">{announcement}</p>;
 }

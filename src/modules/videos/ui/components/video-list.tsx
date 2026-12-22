@@ -51,13 +51,14 @@ function FilterableVideoList({ counts, action }: FilterableVideoListProps): Reac
         videoListQueryOptions({ query: controls.query, filter, sort: controls.sort }),
     );
     // The poll sees every video at work, so one that finishes outside this filter is still heard.
-    const announcement = useStageAnnouncement(useVideoProgressWatch());
+    const watch = useVideoProgressWatch();
+    const announcement = useStageAnnouncement(watch.progress);
     const pages = listQuery.data?.pages ?? [];
     const firstPage = pages[0];
     const videos = pages.flatMap((page) => page.items);
 
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             <LibraryToolbar
                 query={controls.draft}
                 onQueryChange={controls.changeDraft}
@@ -71,6 +72,13 @@ function FilterableVideoList({ counts, action }: FilterableVideoListProps): Reac
             <p role="status" className="sr-only">
                 {describeLoaded(videos.length, firstPage)} {announcement}
             </p>
+            {(watch.hasSyncIssue === true ||
+                listQuery.isPaused === true ||
+                listQuery.isRefetchError === true) && (
+                <p role="status" className="text-sm text-muted-foreground">
+                    Não foi possível atualizar os vídeos. Verifique sua conexão.
+                </p>
+            )}
             {listQuery.isError === true && firstPage === undefined && (
                 <VideoListLoadError
                     onRetry={async () => {
@@ -78,7 +86,7 @@ function FilterableVideoList({ counts, action }: FilterableVideoListProps): Reac
                     }}
                 />
             )}
-            {listQuery.isPending === true && <VideoListLoading />}
+            {listQuery.isLoading === true && <VideoListLoading />}
             {firstPage !== undefined && firstPage.totalCount === 0 && (
                 <NoMatchState
                     query={controls.query}
@@ -109,6 +117,12 @@ function FilterableVideoList({ counts, action }: FilterableVideoListProps): Reac
 export function VideoList({ action }: { action?: ReactNode }): ReactNode {
     const countsQuery = useQuery(videoCountsQueryOptions());
     const counts = countsQuery.data;
+
+    if (countsQuery.isPaused === true && counts === undefined) {
+        return (
+            <p role="status">Sem conexão. Os vídeos serão carregados quando a conexão voltar.</p>
+        );
+    }
 
     if (countsQuery.isError === true && counts === undefined) {
         return (
