@@ -14,7 +14,7 @@ function CrumbItem({ crumb, isLast }: { crumb: Crumb; isLast: boolean }): ReactN
 
     if (isLast === true || to === undefined) {
         return (
-            <span aria-current="page" className="min-w-0 truncate font-semibold text-foreground">
+            <span aria-current="page" className="min-w-0 font-semibold text-foreground">
                 {crumb.label}
             </span>
         );
@@ -23,7 +23,7 @@ function CrumbItem({ crumb, isLast }: { crumb: Crumb; isLast: boolean }): ReactN
     return (
         <Link
             to={to}
-            className="shrink-0 rounded-md text-muted-foreground outline-none transition-[color,scale] hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
+            className="min-w-0 rounded-md text-muted-foreground outline-none transition-[color,scale] hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
         >
             {crumb.label}
         </Link>
@@ -40,7 +40,7 @@ export function PageBar({ children }: { children?: ReactNode }): ReactNode {
     const firstIndexOnPhones = crumbs.length - CRUMBS_ON_PHONES;
 
     return (
-        <div className="flex h-14 shrink-0 items-center gap-3 ps-4 pe-2 md:ps-8 md:pe-6">
+        <div className="@container/bar flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 ps-4 pe-2 md:ps-8 md:pe-6">
             <Link
                 to="/getting-started"
                 aria-label="Editor Oculto, ir para o início"
@@ -48,13 +48,16 @@ export function PageBar({ children }: { children?: ReactNode }): ReactNode {
             >
                 <BrandMark className="h-6" isAnimated />
             </Link>
-            <nav aria-label="Você está em" className="min-w-0 flex-1">
-                <ol className="flex min-w-0 items-center gap-2 text-sm">
+            <nav
+                aria-label="Você está em"
+                className="min-w-0 flex-1 @max-3xs/bar:order-last @max-3xs/bar:basis-full"
+            >
+                <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm wrap-anywhere">
                     {crumbs.map((crumb, index) => (
                         <li
                             key={`${crumb.to ?? "current"}-${crumb.label}`}
                             className={cn(
-                                "flex shrink-0 items-center gap-2 last:min-w-0 last:shrink",
+                                "flex min-w-0 max-w-full items-center gap-2",
                                 index < firstIndexOnPhones && "max-md:hidden",
                             )}
                         >
@@ -72,7 +75,7 @@ export function PageBar({ children }: { children?: ReactNode }): ReactNode {
                     ))}
                 </ol>
             </nav>
-            <div className="flex shrink-0 items-center gap-1">{children}</div>
+            <div className="ms-auto flex shrink-0 items-center gap-1">{children}</div>
         </div>
     );
 }

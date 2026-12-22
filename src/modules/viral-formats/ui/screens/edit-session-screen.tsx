@@ -14,6 +14,7 @@ import type { UploadFormatVideo } from "#/modules/viral-formats/ui/hooks/use-bat
 import { AsyncButton } from "#/shared/ui/async-button";
 import { Button } from "#/shared/ui/button";
 import { Skeleton } from "#/shared/ui/skeleton";
+import { RefreshNotice } from "#/shared/ui/refresh-notice";
 
 interface EditSessionScreenProps {
     sessionId: string;
@@ -30,7 +31,7 @@ function SessionHeader({ session }: { session: EditWorkspace }): ReactNode {
                 asChild
                 variant="ghost"
                 size="lg"
-                className="text-muted-foreground has-[>svg]:ps-0"
+                className="h-auto min-h-11 max-w-full text-muted-foreground whitespace-normal has-[>svg]:ps-0"
             >
                 <Link to="/edits">
                     <ArrowLeftIcon aria-hidden="true" viewBox="4 0 24 24" />
@@ -58,7 +59,7 @@ function SessionLoaded(props: EditSessionScreenProps & { session: EditWorkspace 
     const uploadsRunning = pending.filter((upload) => upload.errorMessage === null).length;
 
     return (
-        <div className="@container/session grid min-w-0 gap-8">
+        <div className="@container/session grid min-w-0 grid-cols-1 gap-8 wrap-anywhere">
             <SessionHeader session={session} />
             <div className="grid min-w-0 gap-5 @4xl/session:grid-cols-[minmax(0,1fr)_20rem]">
                 <SessionVideos
@@ -104,7 +105,17 @@ export function EditSessionScreen(props: EditSessionScreenProps): ReactNode {
         return <Skeleton className="h-96 w-full rounded-2xl" />;
     }
 
-    return <SessionLoaded key={session.id} {...props} session={session} />;
+    return (
+        <>
+            {sessionQuery.isRefetchError === true && (
+                <RefreshNotice
+                    message="Não foi possível atualizar o lote. Os últimos dados continuam visíveis."
+                    onRetry={() => sessionQuery.refetch()}
+                />
+            )}
+            <SessionLoaded key={session.id} {...props} session={session} />
+        </>
+    );
 }
 
 function SessionGone(): ReactNode {

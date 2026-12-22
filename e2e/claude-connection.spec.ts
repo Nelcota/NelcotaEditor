@@ -324,6 +324,29 @@ async function verifyEditLibrary(page: Page): Promise<void> {
     await expectNoAccessibilityViolations(page);
 }
 
+async function verifyEnlargedBatch(page: Page): Promise<void> {
+    await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+    });
+    const widths = [320, 375, 768, 1280];
+    const main = page.getByRole("main");
+    const navigation = page.getByRole("navigation", { name: "Você está em" });
+    const copy = page.getByRole("button", { name: "Copiar pedido" });
+    for (const width of widths) {
+        await page.setViewportSize({ width, height: 780 });
+        for (const region of [main, navigation, copy]) {
+            expect(
+                await region.evaluate((node) => node.scrollWidth - node.clientWidth),
+            ).toBeLessThanOrEqual(1);
+        }
+    }
+
+    await page.evaluate(() => {
+        document.documentElement.style.removeProperty("font-size");
+    });
+    await page.setViewportSize({ width: 320, height: 780 });
+}
+
 async function verifyFilePickerFocus(page: Page): Promise<void> {
     await page.emulateMedia({ forcedColors: "active" });
     const uploads = page.getByRole("region", { name: "Vídeos do lote" });
@@ -487,6 +510,7 @@ for (const [format, tool] of Object.entries(EDITABLE_FORMATS)) {
             await expect(
                 page.getByRole("heading", { name: "Envie o pedido ao seu editor" }),
             ).toBeFocused();
+            await verifyEnlargedBatch(page);
             await page.getByLabel("Anexar arquivo").setInputFiles(UPLOAD_FIXTURE);
             await expect(page.getByText("contrast-example.mp4", { exact: true })).toBeVisible();
             await expect(page.getByText("Use legendas amarelas.")).toBeVisible();

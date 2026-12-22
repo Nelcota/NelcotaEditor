@@ -18,7 +18,7 @@ export function SessionVideoGrid(props: SessionVideoGridProps): ReactNode {
     const editsByVideo = new Map(session.edits.map((edit) => [edit.videoId, edit]));
 
     return (
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-5 @lg/videos:grid-cols-3 @2xl/videos:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-x-3 gap-y-5 @3xs/videos:grid-cols-2 @lg/videos:grid-cols-3 @2xl/videos:grid-cols-4">
             {session.videos.map((video) => (
                 <SessionVideoCard
                     key={video.id}

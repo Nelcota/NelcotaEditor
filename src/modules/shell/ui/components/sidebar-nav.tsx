@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -12,7 +11,6 @@ import {
 } from "#/modules/shell/model/nav-sections";
 import type { NavGroup, NavSection } from "#/modules/shell/model/nav-sections";
 import { SIDEBAR_ITEM_CLASS } from "#/modules/shell/ui/components/sidebar-item-class";
-import { supportReplyQueryOptions } from "#/modules/support/model/support-queries";
 
 interface SectionLinkProps {
     section: NavSection;
@@ -34,16 +32,20 @@ function SectionLink({ section, pathname, trailing }: SectionLinkProps): ReactNo
                 className={SIDEBAR_ITEM_CLASS}
             >
                 <Icon aria-hidden="true" />
-                <span className="flex-1 truncate">{section.label}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere">{section.label}</span>
                 {trailing}
             </Link>
         </li>
     );
 }
 
-function SupportLink({ pathname }: { pathname: string }): ReactNode {
-    const { data: hasUnreadReply } = useQuery(supportReplyQueryOptions());
-
+function SupportLink({
+    pathname,
+    hasUnreadReply,
+}: {
+    pathname: string;
+    hasUnreadReply: boolean;
+}): ReactNode {
     return (
         <SectionLink
             section={SUPPORT_SECTION}
@@ -79,7 +81,7 @@ function SidebarGroup({ group, pathname }: { group: NavGroup; pathname: string }
     );
 }
 
-export function SidebarNav(): ReactNode {
+export function SidebarNav({ hasUnreadReply }: { hasUnreadReply: boolean }): ReactNode {
     const pathname = useLocation({ select: (location) => location.pathname });
 
     return (
@@ -93,7 +95,7 @@ export function SidebarNav(): ReactNode {
                 ))}
             </div>
             <ul>
-                <SupportLink pathname={pathname} />
+                <SupportLink pathname={pathname} hasUnreadReply={hasUnreadReply} />
             </ul>
         </nav>
     );

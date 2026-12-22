@@ -1,4 +1,7 @@
 import { Outlet, useMatch, useSearch } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { supportReplyQueryOptions } from "#/modules/support/model/support-queries";
+import { RefreshNotice } from "#/shared/ui/refresh-notice";
 import type { ReactNode } from "react";
 import { AppSidebar } from "#/modules/shell/ui/components/app-sidebar";
 import { PageBar } from "#/modules/shell/ui/components/page-bar";
@@ -41,7 +44,7 @@ function useIsStudioPage(): boolean {
 }
 
 const SKIP_LINK_CLASS =
-    "sr-only rounded-xl bg-primary-solid px-4 py-2 font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+    "sr-only rounded-xl bg-primary-solid font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:px-4 focus:py-2 focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /** The Studio's window: only the banners and the page, which scrolls on its own from md. */
 function FocusLayout({ impersonationBanner }: { impersonationBanner: ReactNode }): ReactNode {
@@ -89,6 +92,10 @@ export function AppLayout({
     const isSidebarHidden = sidebar.isOn;
     const isVideoPage = useIsVideoPage();
     const isStudioPage = useIsStudioPage();
+    const replies = useQuery({
+        ...supportReplyQueryOptions(),
+        enabled: isStudioPage === false && isSidebarHidden === false,
+    });
     const batchMatch = useMatch({
         from: "/_app/edits/$sessionId",
         shouldThrow: false,
@@ -118,8 +125,8 @@ export function AppLayout({
             </a>
             <div
                 className={cn(
-                    "flex min-h-dvh flex-col bg-frame md:grid md:h-dvh md:grid-cols-[288px_minmax(0,1fr)] md:pe-2",
-                    isSidebarHidden === true && "md:grid-cols-[68px_minmax(0,1fr)]",
+                    "flex min-h-dvh flex-col bg-frame md:grid md:h-dvh md:grid-cols-[min(18rem,40vw)_minmax(0,1fr)] md:pe-2",
+                    isSidebarHidden === true && "md:grid-cols-[4.25rem_minmax(0,1fr)]",
                 )}
             >
                 {isSidebarHidden === true && (
@@ -129,7 +136,11 @@ export function AppLayout({
                 )}
                 {isSidebarHidden === false && (
                     <aside aria-label="Barra lateral" className="hidden min-h-0 md:block">
-                        <AppSidebar onCollapse={sidebar.toggle} accountMenu={accountMenu} />
+                        <AppSidebar
+                            onCollapse={sidebar.toggle}
+                            accountMenu={accountMenu}
+                            hasUnreadReply={replies.data === true}
+                        />
                     </aside>
                 )}
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:my-2 md:rounded-frame md:border">
@@ -141,6 +152,12 @@ export function AppLayout({
                     <div className="grid gap-2 px-2 pb-2 [&:not(:has(>:not([data-empty=true])))]:hidden">
                         {impersonationBanner}
                         <OfflineBanner />
+                        {isSidebarHidden === false && replies.isError === true && (
+                            <RefreshNotice
+                                message="Não foi possível verificar as respostas do suporte."
+                                onRetry={() => replies.refetch()}
+                            />
+                        )}
                     </div>
                     <main
                         id="main"

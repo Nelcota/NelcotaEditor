@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useHydrated, useNavigate } from "@tanstack/react-router";
+import PlusIcon from "~icons/lucide/plus";
 import type { ReactNode } from "react";
 import type { NewBatchFormat } from "#/modules/viral-formats/model/edit-session";
 import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
@@ -34,11 +35,16 @@ export function SessionNewBatchButton(props: {
             <Button
                 type="button"
                 variant="outline"
+                className="h-auto min-h-11 max-w-full whitespace-normal @max-3xs/actions:has-[>svg]:px-1"
+                aria-label="Adicionar novo lote"
                 disabled={isHydrated === false}
                 isLoading={start.isPending}
                 onClick={() => start.mutate()}
             >
-                Adicionar novo lote
+                <PlusIcon aria-hidden="true" className="hidden @max-3xs/actions:block" />
+                <span className="@max-3xs/actions:first-letter:uppercase">
+                    <span className="@max-3xs/actions:sr-only">Adicionar </span>novo lote
+                </span>
             </Button>
             {start.isError && (
                 <FormAlert

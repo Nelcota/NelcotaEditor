@@ -46,6 +46,7 @@ export function supportReplyQueryOptions() {
     return queryOptions({
         queryKey: [...SUPPORT_QUERY_KEY, "has-reply"],
         queryFn: () => getHasSupportReply(),
+        retry: 1,
         refetchInterval: REPLY_CHECK_MILLISECONDS,
         refetchIntervalInBackground: false,
     });
