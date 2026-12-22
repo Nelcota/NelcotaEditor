@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
-import { createTestAccount, signUp, useOwnClientAddress } from "./support/accounts";
+import { createTestAccount, openPage, signUp, useOwnClientAddress } from "./support/accounts";
 
 const CLIP_TITLE = "Corte panorâmico";
 const SHARE_TOKEN_BYTES = 24;
@@ -11,7 +11,7 @@ interface SharedClipFixture {
     sharePath: string;
 }
 
-async function seedSharedClip(email: string): Promise<SharedClipFixture> {
+async function seedSharedClip(email: string, hasOriginal = false): Promise<SharedClipFixture> {
     const databaseUrl = process.env.DATABASE_URL ?? "";
 
     if (new URL(databaseUrl).pathname !== "/nelcota_test") {
@@ -38,6 +38,17 @@ async function seedSharedClip(email: string): Promise<SharedClipFixture> {
 
         if (result.rowCount !== 1) {
             throw new Error("Could not create a shared clip for the test account");
+        }
+
+        if (hasOriginal === true) {
+            const words = [{ text: "Entrevista".repeat(12), startSeconds: 0, endSeconds: 1 }];
+            await client.query(
+                `with original as (
+                    update videos set source_path = $2, duration_seconds = 30 where id = $1 returning id
+                )
+                insert into transcripts (video_id, language, words) select id, 'pt', $3 from original`,
+                [videoId, `videos/${videoId}/source.mp4`, JSON.stringify(words)],
+            );
         }
 
         return { videoId, sharePath: `/c/${shareToken}` };
@@ -90,13 +101,50 @@ test("copies a public clip link on a reload and respects its aspect ratio and re
     }
 });
 
+test("keeps playback and transcript controls inside the phone at double text size", async ({
+    page,
+}) => {
+    const account = createTestAccount();
+    await useOwnClientAddress(page);
+    await signUp(page, account);
+    const { videoId } = await seedSharedClip(account.email, true);
+    await page.route(`**/api/videos/${videoId}/source`, (route) =>
+        route.fulfill({
+            path: "media/viral-formats/contrast-example.mp4",
+            contentType: "video/mp4",
+        }),
+    );
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(`/videos/${videoId}?tab=original`, { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+    });
+    const original = page.getByRole("region", { name: "Vídeo original", exact: true });
+    await expect
+        .poll(
+            async () =>
+                await original
+                    .locator("video")
+                    .evaluate((video: HTMLVideoElement) => video.readyState),
+        )
+        .toBeGreaterThan(0);
+    await expect(original.getByRole("button", { name: /Tela cheia/ })).toBeVisible();
+    await expect(original.getByRole("button", { name: "Copiar transcrição" })).toBeVisible();
+    await expect
+        .poll(
+            async () =>
+                await original.evaluate((section) => section.scrollWidth - section.clientWidth),
+        )
+        .toBeLessThanOrEqual(1);
+});
+
 test("keeps trim and style controls available when Studio text doubles", async ({ page }) => {
     const account = createTestAccount();
     await useOwnClientAddress(page);
     await signUp(page, account);
     const { videoId } = await seedSharedClip(account.email);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`/videos/${videoId}?tab=studio`, { waitUntil: "networkidle" });
+    await openPage(page, `/videos/${videoId}?tab=studio`);
     const trim = page.getByRole("tab", { name: "Trecho" });
     const style = page.getByRole("tab", { name: "Estilo" });
     await expect(style).toBeVisible();

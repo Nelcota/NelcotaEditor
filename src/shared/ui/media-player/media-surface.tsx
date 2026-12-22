@@ -27,7 +27,7 @@ function BigPlayButton({ player, size }: { player: MediaPlayer; size: "md" | "sm
             onClick={player.togglePlay}
             className={cn(
                 "absolute top-1/2 left-1/2 z-10 grid -translate-1/2 place-items-center rounded-full border border-white/20 bg-black/65 text-white outline-none transition-[scale,background-color] hover:bg-black/80 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99",
-                size === "md" && "size-18 [&>svg]:size-8",
+                size === "md" && "size-12 [&>svg]:size-5 @sm:size-18 @sm:[&>svg]:size-8",
                 size === "sm" && "size-12 [&>svg]:size-5",
             )}
         >
@@ -114,25 +114,39 @@ export function MediaSurface({
                 className,
             )}
         >
-            <div className="absolute inset-0 [&>video]:size-full">{children}</div>
-            {/* The whole picture plays and pauses on click; keyboard users have the controls. */}
-            <button
-                type="button"
-                tabIndex={-1}
-                aria-hidden="true"
-                className="absolute inset-0 outline-none"
-                onClick={(event) => {
-                    // Safari does not focus a button on click; without focus inside the player,
-                    // its keys (K, F, M, arrows) would go to the page instead.
-                    event.currentTarget.focus({ preventScroll: true });
-                    player.togglePlay();
-                }}
-            />
-            {media.isPlaying === false && <BigPlayButton player={player} size={size} />}
-            {media.isPlaying === true && media.isWaiting === true && (
-                <Spinner className="pointer-events-none absolute top-1/2 left-1/2 size-12 -translate-1/2 text-white" />
-            )}
-            <div className="absolute inset-x-0 bottom-0 z-20 max-h-full overflow-y-auto overscroll-contain bg-black/60 transition-opacity duration-300 group-data-[idle=true]/player:pointer-events-none group-data-[idle=true]/player:opacity-0 has-[:focus-visible]:pointer-events-auto! has-[:focus-visible]:opacity-100!">
+            <div
+                className={cn(
+                    size === "sm" && "absolute inset-0",
+                    size === "md" &&
+                        "relative aspect-video w-full group-[:fullscreen]/player:h-full",
+                )}
+            >
+                <div className="absolute inset-0 [&>video]:size-full">{children}</div>
+                {/* The whole picture plays and pauses on click; keyboard users have the controls. */}
+                <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className="absolute inset-0 outline-none"
+                    onClick={(event) => {
+                        // Safari does not focus a button on click; without focus inside the player,
+                        // its keys (K, F, M, arrows) would go to the page instead.
+                        event.currentTarget.focus({ preventScroll: true });
+                        player.togglePlay();
+                    }}
+                />
+                {media.isPlaying === false && <BigPlayButton player={player} size={size} />}
+                {media.isPlaying === true && media.isWaiting === true && (
+                    <Spinner className="pointer-events-none absolute top-1/2 left-1/2 size-12 -translate-1/2 text-white" />
+                )}
+            </div>
+            <div
+                className={cn(
+                    "absolute inset-x-0 bottom-0 z-20 max-h-full overflow-y-auto overscroll-contain bg-black/60 transition-opacity duration-300 group-data-[idle=true]/player:pointer-events-none group-data-[idle=true]/player:opacity-0 has-[:focus-visible]:pointer-events-auto! has-[:focus-visible]:opacity-100!",
+                    size === "md" &&
+                        "@max-sm:group-[:not(:fullscreen)]/player:relative @max-sm:group-[:not(:fullscreen)]/player:opacity-100! @max-sm:group-[:not(:fullscreen)]/player:pointer-events-auto!",
+                )}
+            >
                 {controls}
             </div>
             <IdleProgress player={player} />

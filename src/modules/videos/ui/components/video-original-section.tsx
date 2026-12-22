@@ -16,7 +16,7 @@ export function VideoOriginalSection({ details }: { details: VideoDetails }): Re
     const studio = useClipStudio(rankedClips);
 
     return (
-        <section aria-label="Vídeo original" className="grid max-w-5xl gap-6">
+        <section aria-label="Vídeo original" className="grid grid-cols-1 max-w-5xl gap-6">
             <OriginalPlayer
                 video={video}
                 playerRef={studio.playerRef}

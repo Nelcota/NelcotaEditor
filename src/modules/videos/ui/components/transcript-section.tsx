@@ -31,7 +31,7 @@ function TranscriptLoadError({
     onRetry: () => Promise<unknown>;
 }) {
     return (
-        <div className="grid justify-items-start gap-3">
+        <div className="grid grid-cols-1 justify-items-start gap-3">
             <FormAlert message={message} />
             <AsyncButton variant="secondary" onAction={onRetry}>
                 <RotateCwIcon aria-hidden="true" />
@@ -82,7 +82,7 @@ function TranscriptContent({ videoId, currentSeconds, onSeek }: TranscriptConten
 /** The section title is the toggle itself, so the heading and the control read as one. */
 function TranscriptToggle({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => void }) {
     return (
-        <div className="grid gap-0.5">
+        <div className="grid grid-cols-1 gap-0.5">
             <h2 id="transcript-title" className="text-lg leading-tight font-semibold">
                 <button
                     type="button"
@@ -117,7 +117,7 @@ export function TranscriptSection({ isInitiallyOpen = false, ...props }: Transcr
         <section
             id="transcricao"
             aria-labelledby="transcript-title"
-            className="grid scroll-mt-6 gap-3 rounded-2xl border bg-popover p-4 sm:p-5"
+            className="grid grid-cols-1 scroll-mt-6 gap-3 rounded-2xl border bg-popover p-2 sm:p-5"
         >
             <TranscriptToggle
                 isOpen={isOpen}

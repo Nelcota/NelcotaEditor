@@ -32,7 +32,12 @@ function TranscriptToolbar({ query, onQueryChange, fullText }: TranscriptToolbar
                 value={query}
                 onValueChange={onQueryChange}
             />
-            <CopyTextButton text={fullText} label="Copiar transcrição" className="sm:ms-auto" />
+            <CopyTextButton
+                text={fullText}
+                label="Copiar transcrição"
+                className="sm:ms-auto @max-3xs/transcript-body:size-10 @max-3xs/transcript-body:px-0"
+                labelClassName="@max-3xs/transcript-body:sr-only"
+            />
         </div>
     );
 }
@@ -55,7 +60,7 @@ export function TranscriptBody({ lines, currentSeconds, onSeek }: TranscriptBody
     }
 
     return (
-        <div className="grid gap-3">
+        <div className="@container/transcript-body grid grid-cols-1 gap-3">
             <TranscriptToolbar query={query} onQueryChange={setQuery} fullText={fullText} />
             {visibleLines.length === 0 && (
                 <p className="text-sm text-muted-foreground">Nenhuma fala com “{query.trim()}”.</p>
