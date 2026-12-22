@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect";
 import { openAsBlob } from "node:fs";
 import OpenAI, { APIConnectionError, APIError, APIUserAbortError, toFile } from "openai";
 import { z } from "zod";
@@ -98,15 +99,17 @@ export async function ensureWhisperModel(signal: AbortSignal): Promise<void> {
 
     // A speaches-only route, so it goes through the SDK's generic POST (same retries and errors).
     // The first download can take minutes, so cancelling the video must stop the wait.
-    try {
-        await client.post(`/models/${environment.WHISPER_MODEL}`, {
-            signal,
-            timeout: MODEL_REQUEST_TIMEOUT_MILLISECONDS,
-            maxRetries: MODEL_REQUEST_MAX_RETRIES,
-        });
-    } catch (error) {
-        throw toUserFacingError(error);
-    }
+    await Effect.runPromise(
+        Effect.tryPromise({
+            try: () =>
+                client.post(`/models/${environment.WHISPER_MODEL}`, {
+                    signal,
+                    timeout: MODEL_REQUEST_TIMEOUT_MILLISECONDS,
+                    maxRetries: MODEL_REQUEST_MAX_RETRIES,
+                }),
+            catch: toUserFacingError,
+        }),
+    );
 }
 
 function toLanguageOption(language: string): { language?: string } {
@@ -198,26 +201,26 @@ export async function transcribeAudioChunk(
     const environment = getEnvironment();
     const client = getWhisperClient();
     const audio = await toFile(await openAsBlob(chunk.absolutePath), "audio.wav");
-    let transcription: unknown = null;
-
-    try {
-        transcription = await client.audio.transcriptions.create(
-            {
-                file: audio,
-                model: environment.WHISPER_MODEL,
-                response_format: "verbose_json",
-                timestamp_granularities: ["word"],
-                ...toLanguageOption(resolveLanguage(videoLanguage)),
-            },
-            {
-                signal,
-                timeout: CHUNK_REQUEST_TIMEOUT_MILLISECONDS,
-                maxRetries: CHUNK_REQUEST_MAX_RETRIES,
-            },
-        );
-    } catch (error) {
-        throw toUserFacingError(error);
-    }
+    const transcription = await Effect.runPromise(
+        Effect.tryPromise({
+            try: () =>
+                client.audio.transcriptions.create(
+                    {
+                        file: audio,
+                        model: environment.WHISPER_MODEL,
+                        response_format: "verbose_json",
+                        timestamp_granularities: ["word"],
+                        ...toLanguageOption(resolveLanguage(videoLanguage)),
+                    },
+                    {
+                        signal,
+                        timeout: CHUNK_REQUEST_TIMEOUT_MILLISECONDS,
+                        maxRetries: CHUNK_REQUEST_MAX_RETRIES,
+                    },
+                ),
+            catch: toUserFacingError,
+        }),
+    );
 
     return toChunkTranscription(transcription, chunk.offsetSeconds);
 }

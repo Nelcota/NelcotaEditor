@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { requestWithDeadline } from "#/shared/server/request-with-deadline.server";
 import { getEnvironment } from "#/shared/server/env.server";
 
 const RESEND_EMAILS_URL = "https://api.resend.com/emails";
@@ -43,25 +45,33 @@ export async function sendEmail(email: OutgoingEmail): Promise<void> {
         throw new RangeError("An email needs a recipient and an idempotency key");
     }
 
-    const response = await fetch(RESEND_EMAILS_URL, {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-            "User-Agent": USER_AGENT,
-            "Idempotency-Key": email.idempotencyKey,
+    const send = requestWithDeadline(
+        RESEND_EMAILS_URL,
+        {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${apiKey}`,
+                "Content-Type": "application/json",
+                "User-Agent": USER_AGENT,
+                "Idempotency-Key": email.idempotencyKey,
+            },
+            body: JSON.stringify({
+                from: environment.EMAIL_FROM,
+                to: [email.to],
+                subject: email.subject,
+                html: email.html,
+                text: email.text,
+            }),
         },
-        body: JSON.stringify({
-            from: environment.EMAIL_FROM,
-            to: [email.to],
-            subject: email.subject,
-            html: email.html,
-            text: email.text,
-        }),
-        signal: AbortSignal.timeout(SEND_TIMEOUT_MILLISECONDS),
-    });
+        SEND_TIMEOUT_MILLISECONDS,
+    );
+    await Effect.runPromise(
+        Effect.flatMap(send, (response) => {
+            if (response.ok === false) {
+                return Effect.fail(new EmailRejectedError(response.status));
+            }
 
-    if (response.ok === false) {
-        throw new EmailRejectedError(response.status);
-    }
+            return Effect.void;
+        }),
+    );
 }

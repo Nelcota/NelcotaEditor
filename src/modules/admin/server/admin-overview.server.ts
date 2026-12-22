@@ -1,3 +1,5 @@
+import { runQueries } from "#/shared/server/run-queries.server";
+import { attempt } from "#/shared/server/attempt.server";
 import { subDays } from "date-fns";
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
@@ -99,24 +101,34 @@ async function countClips(since: Date): Promise<ClipCounts | undefined> {
 
 async function computeAdminOverview(): Promise<AdminOverview> {
     const since = subDays(new Date(), RECENT_DAYS);
-    const [userCounts, videoCounts, clipCounts, recentFailures, topStorageUsers, editorActivation] =
-        await Promise.all([
-            countUsers(since),
-            countVideos(since),
-            countClips(since),
+    const {
+        userCounts,
+        videoCounts,
+        clipCounts,
+        recentFailures,
+        topStorageUsers,
+        editorActivation,
+    } = await runQueries({
+        userCounts: attempt(() => countUsers(since)),
+        videoCounts: attempt(() => countVideos(since)),
+        clipCounts: attempt(() => countClips(since)),
+        recentFailures: attempt(() =>
             selectAdminVideoRows({
                 where: eq(videos.status, "failed"),
                 limit: HIGHLIGHT_ROW_COUNT,
                 offset: 0,
             }),
+        ),
+        topStorageUsers: attempt(() =>
             selectAdminUserRows({
                 where: undefined,
                 orderBy: "storage",
                 limit: HIGHLIGHT_ROW_COUNT,
                 offset: 0,
             }),
-            summarizeEditorActivation(),
-        ]);
+        ),
+        editorActivation: attempt(() => summarizeEditorActivation()),
+    });
 
     if (userCounts === undefined || videoCounts === undefined || clipCounts === undefined) {
         throw new Error("Aggregate queries returned no row");

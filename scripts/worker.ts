@@ -1,3 +1,6 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
+import { poll } from "#/shared/server/poll.server";
 import type { JobWithMetadata } from "pg-boss";
 import { startAuthEmailWorker } from "#/modules/auth/server/auth-email-queue.server";
 import { startStoredBytesBackfill } from "#/modules/processing/server/backfill-stored-bytes.server";
@@ -150,8 +153,12 @@ async function startVideoWork(): Promise<void> {
 
 async function stopVideoWork(): Promise<void> {
     const jobQueue = await getJobQueue();
-    await Promise.all(
-        VIDEO_RUN_QUEUES.map((queueName) => jobQueue.offWork(queueName, { wait: true })),
+    await Effect.runPromise(
+        Effect.forEach(
+            VIDEO_RUN_QUEUES,
+            (name) => attempt(() => jobQueue.offWork(name, { wait: true })),
+            { concurrency: VIDEO_RUN_QUEUES.length, discard: true },
+        ),
     );
 }
 
@@ -160,31 +167,14 @@ const syncVideoWork = createVideoWorkSync({
     stopWork: stopVideoWork,
 });
 
-let isStopping = false;
+function watchVideoWork(): Effect.Effect<never> {
+    const check = Effect.catch(attempt(syncVideoWork), (error) =>
+        Effect.sync(() => {
+            logger.error({ error }, "Could not check the video processing switch");
+        }),
+    );
 
-/** A failed check keeps the current state; the next one tries again. */
-async function syncVideoWorkAndReschedule(): Promise<void> {
-    if (isStopping === true) {
-        return;
-    }
-
-    try {
-        await syncVideoWork();
-    } catch (error) {
-        logger.error({ error }, "Could not check the video processing switch");
-    }
-
-    scheduleVideoWorkSync();
-}
-
-// A timeout after each check instead of an interval: pausing waits for the running videos, and
-// checks must never overlap.
-function scheduleVideoWorkSync(): void {
-    setTimeout(() => {
-        syncVideoWorkAndReschedule().catch((error: unknown) => {
-            logger.error({ error }, "Video processing switch watch stopped");
-        });
-    }, VIDEO_WORK_SWITCH_CHECK_MS);
+    return poll(VIDEO_WORK_SWITCH_CHECK_MS, check);
 }
 
 async function startWorker(): Promise<void> {
@@ -204,7 +194,6 @@ async function startWorker(): Promise<void> {
     await startStoredBytesBackfill();
     await requeueInterruptedVideos();
     await syncVideoWork();
-    scheduleVideoWorkSync();
     await startStuckVideoRecovery();
     await startSupportEmailWorker();
     await startIdleTicketClosing();
@@ -226,9 +215,6 @@ async function startWorker(): Promise<void> {
         },
         "Worker ready",
     );
-
-    process.once("SIGTERM", stopWorker);
-    process.once("SIGINT", stopWorker);
 }
 
 async function stopGracefully(): Promise<void> {
@@ -237,17 +223,31 @@ async function stopGracefully(): Promise<void> {
     process.exit(0);
 }
 
-function stopWorker(): void {
-    // SIGINT and SIGTERM can both arrive; stopping pg-boss twice would race the exit.
-    if (isStopping === true) {
-        return;
-    }
+function waitForShutdown(): Effect.Effect<void> {
+    return Effect.callback((resume) => {
+        const stop = (): void => resume(Effect.void);
+        process.once("SIGTERM", stop);
+        process.once("SIGINT", stop);
 
-    isStopping = true;
-    stopGracefully().catch((error: unknown) => {
-        logger.error({ error }, "Worker did not stop gracefully");
-        process.exit(1);
+        return Effect.sync(() => {
+            process.off("SIGTERM", stop);
+            process.off("SIGINT", stop);
+        });
     });
 }
 
 await startWorker();
+
+// Stop polling as soon as either signal arrives. pg-boss owns the deadline for active jobs.
+const shutdown = new AbortController();
+Effect.runFork(watchVideoWork(), { signal: shutdown.signal });
+await Effect.runPromise(waitForShutdown());
+shutdown.abort();
+await Effect.runPromise(
+    Effect.catch(attempt(stopGracefully), (error) =>
+        Effect.sync(() => {
+            logger.error({ error }, "Worker did not stop gracefully");
+            process.exit(1);
+        }),
+    ),
+);

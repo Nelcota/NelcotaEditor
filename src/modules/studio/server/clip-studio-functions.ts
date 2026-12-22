@@ -1,3 +1,4 @@
+import { runWithConcurrency } from "#/shared/server/run-with-concurrency.server";
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "#/db/database.server";
@@ -139,7 +140,7 @@ async function removeOldOutput(clip: Clip): Promise<void> {
     );
 
     try {
-        await Promise.all(storedPaths.map((storedPath) => storage.deleteFile(storedPath)));
+        await runWithConcurrency(storedPaths, 2, (storedPath) => storage.deleteFile(storedPath));
     } catch (error) {
         logger.error({ clipId: clip.id, error }, "Failed to remove the previous clip file");
     }

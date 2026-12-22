@@ -1,3 +1,5 @@
+import { runQueries } from "#/shared/server/run-queries.server";
+import { attempt } from "#/shared/server/attempt.server";
 import type {
     OverviewFunnel,
     OverviewMetrics,
@@ -116,11 +118,11 @@ export async function summarizeOverview(
     periodDays: number,
 ): Promise<OverviewStats> {
     const window = createPeriodWindow(periodDays, new Date());
-    const [videoRows, clipRows, videoCounts] = await Promise.all([
-        listFinishedVideos(userId, window.previousStart),
-        listReadyClipsSince(userId, window.previousStart),
-        countVideos(userId),
-    ]);
+    const { videoRows, clipRows, videoCounts } = await runQueries({
+        videoRows: attempt(() => listFinishedVideos(userId, window.previousStart)),
+        clipRows: attempt(() => listReadyClipsSince(userId, window.previousStart)),
+        videoCounts: attempt(() => countVideos(userId)),
+    });
     const metrics: OverviewMetrics = {
         ...summarizeVideoMetrics(window, videoRows),
         ...summarizeClipMetrics(window, clipRows),

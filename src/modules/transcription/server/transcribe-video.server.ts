@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { db } from "#/db/database.server";
@@ -34,20 +36,27 @@ async function transcribeAudio(request: TranscriptRequest): Promise<Transcriptio
     const { TRANSCRIPTION_CONCURRENCY: concurrency } = getEnvironment();
     const audioDirectory = path.join(workDirectory, AUDIO_DIRECTORY_NAME);
 
-    try {
+    const transcriptionWork = Effect.gen(function* () {
         const extractStartedAt = performance.now();
-        const chunks = await extractAudioChunks(localSourcePath, audioDirectory, signal);
+        const chunks = yield* attempt(() =>
+            extractAudioChunks(localSourcePath, audioDirectory, signal),
+        );
 
         // Also keeps transcribeChunks from dividing by zero when it reports progress.
         if (chunks.length === 0) {
-            throw new UserFacingError("Não foi possível extrair o áudio do vídeo.");
+            return yield* Effect.fail(
+                new UserFacingError("Não foi possível extrair o áudio do vídeo."),
+            );
         }
 
         const extractDurationMs = Math.round(performance.now() - extractStartedAt);
         const startedAt = performance.now();
-        const transcription = await runWithProgress(
-            (onProgress) => transcribeChunks({ chunks, concurrency, language, signal }, onProgress),
-            saveProgress,
+        const transcription = yield* attempt(() =>
+            runWithProgress(
+                (onProgress) =>
+                    transcribeChunks({ chunks, concurrency, language, signal }, onProgress),
+                saveProgress,
+            ),
         );
         const durationMs = Math.round(performance.now() - startedAt);
         logger.info(
@@ -62,9 +71,13 @@ async function transcribeAudio(request: TranscriptRequest): Promise<Transcriptio
             "Video transcribed",
         );
         return transcription;
-    } finally {
-        await rm(audioDirectory, { recursive: true, force: true });
-    }
+    });
+
+    return Effect.runPromise(
+        Effect.onExit(transcriptionWork, () =>
+            attempt(() => rm(audioDirectory, { recursive: true, force: true })),
+        ),
+    );
 }
 
 /** Returns the word-level transcript, creating it only when it does not exist yet. */

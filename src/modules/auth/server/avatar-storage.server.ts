@@ -1,3 +1,4 @@
+import { runWithConcurrency } from "#/shared/server/run-with-concurrency.server";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "#/db/database.server";
@@ -17,10 +18,8 @@ function toAvatarKey(userId: string, extension: AvatarPhotoExtension): string {
 export async function deleteAvatarPhotos(userId: string): Promise<void> {
     const storage = getFileStorage();
 
-    await Promise.all(
-        AVATAR_PHOTO_EXTENSIONS.map((extension) =>
-            storage.deleteFile(toAvatarKey(userId, extension)),
-        ),
+    await runWithConcurrency(AVATAR_PHOTO_EXTENSIONS, AVATAR_PHOTO_EXTENSIONS.length, (extension) =>
+        storage.deleteFile(toAvatarKey(userId, extension)),
     );
 }
 

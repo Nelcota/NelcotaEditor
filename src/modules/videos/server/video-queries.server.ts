@@ -1,3 +1,5 @@
+import { runQueries } from "#/shared/server/run-queries.server";
+import { attempt } from "#/shared/server/attempt.server";
 import { and, asc, count, desc, eq, notInArray, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { db } from "#/db/database.server";
@@ -193,20 +195,22 @@ export async function listUserVideosPage(
         FILTER_CONDITIONS[filter](),
         matchesSearch(query),
     );
-    const [rows, countRows] = await Promise.all([
-        db
-            .select({
-                ...VIDEO_SUMMARY_COLUMNS,
-                readyClipCount,
-                cursorCreatedAt: cursorTime(videos.createdAt),
-            })
-            .from(videos)
-            .where(and(matching, startAfter(sort, cursor)))
-            .orderBy(...ORDER_BY[sort])
-            // One more than the page: if it comes back, there is a next page.
-            .limit(limit + 1),
-        db.select({ total: count() }).from(videos).where(matching),
-    ]);
+    const { rows, countRows } = await runQueries({
+        rows: attempt(() =>
+            db
+                .select({
+                    ...VIDEO_SUMMARY_COLUMNS,
+                    readyClipCount,
+                    cursorCreatedAt: cursorTime(videos.createdAt),
+                })
+                .from(videos)
+                .where(and(matching, startAfter(sort, cursor)))
+                .orderBy(...ORDER_BY[sort])
+                // One more than the page: if it comes back, there is a next page.
+                .limit(limit + 1),
+        ),
+        countRows: attempt(() => db.select({ total: count() }).from(videos).where(matching)),
+    });
     const pageRows = rows.slice(0, limit);
     const items = pageRows.map((row) => toVideoSummary(row, row.readyClipCount));
     const totalCount = countRows[0]?.total ?? 0;

@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { fromDrizzle } from "pg-boss";
 import { sql } from "drizzle-orm";
@@ -286,11 +288,25 @@ export async function createFormatEdit(
         );
     }
 
-    await assertFormatAvailable(userId, format);
-    await Promise.all([assertPlanReady(userId, request), assertVisualAssets(userId, request)]);
-    await assertStorageRoomLeft(userId);
+    const queue = Effect.gen(function* () {
+        yield* attempt(() => assertFormatAvailable(userId, format));
+        yield* Effect.all(
+            {
+                plan: attempt(() => assertPlanReady(userId, request)),
+                assets: attempt(() => assertVisualAssets(userId, request)),
+            },
+            { concurrency: 2, discard: true },
+        );
+        yield* attempt(() => assertStorageRoomLeft(userId));
+        return yield* attempt(() => insertOrReuseEdit(userId, request));
+    });
 
-    return await db.transaction(async (transaction) => {
+    return Effect.runPromise(queue);
+}
+
+function insertOrReuseEdit(userId: string, request: FormatEditRequest): Promise<QueuedFormatEdit> {
+    const { format, plan } = request;
+    return db.transaction(async (transaction) => {
         const existing = await findQueuedSessionEdit(transaction, userId, request);
 
         if (existing !== null) {

@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect";
 import { McpServer } from "@modelcontextprotocol/server";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -172,35 +173,51 @@ function registerVideoTools(server: McpServer, userId: string): void {
     );
 }
 
-async function queueEditResult(
-    userId: string,
-    request: FormatEditRequest,
-): Promise<CallToolResult> {
-    try {
-        const { editId, status, isNewPlan } = await createFormatEdit(userId, request);
+type EditFailure =
+    | { _tag: "InvalidPlan"; message: string }
+    | { _tag: "Unavailable"; message: string }
+    | { _tag: "Unexpected"; cause: unknown };
 
-        if (isNewPlan === false) {
-            return toJsonResult({
-                editId,
-                status,
-                editsPage: EDITS_PAGE_URL,
-                note: EDIT_ALREADY_IN_PROGRESS_NOTE,
-            });
-        }
-
-        return toJsonResult({ editId, status, editsPage: EDITS_PAGE_URL });
-    } catch (error) {
-        if (error instanceof InvalidEditPlanError) {
-            return toErrorResult(error.message);
-        }
-
-        // Written for the person (a full storage, for one); nothing was queued.
-        if (error instanceof UserFacingError) {
-            return toErrorResult(`Nothing was queued. Tell the person: ${error.message}`);
-        }
-
-        throw error;
+// Only plan feedback and messages explicitly written for the buyer may reach Claude.
+function classifyEditFailure(error: unknown): EditFailure {
+    if (error instanceof InvalidEditPlanError) {
+        return { _tag: "InvalidPlan", message: error.message };
     }
+
+    if (error instanceof UserFacingError) {
+        return { _tag: "Unavailable", message: error.message };
+    }
+
+    return { _tag: "Unexpected", cause: error };
+}
+
+function queueEditResult(userId: string, request: FormatEditRequest): Promise<CallToolResult> {
+    const queued = Effect.tryPromise({
+        try: () => createFormatEdit(userId, request),
+        catch: classifyEditFailure,
+    });
+
+    return Effect.runPromise(
+        queued.pipe(
+            Effect.map(({ editId, status, isNewPlan }) => {
+                const result = { editId, status, editsPage: EDITS_PAGE_URL };
+
+                if (isNewPlan === false) {
+                    return toJsonResult({ ...result, note: EDIT_ALREADY_IN_PROGRESS_NOTE });
+                }
+
+                return toJsonResult(result);
+            }),
+            Effect.catchTags({
+                InvalidPlan: ({ message }) => Effect.succeed(toErrorResult(message)),
+                Unavailable: ({ message }) =>
+                    Effect.succeed(
+                        toErrorResult(`Nothing was queued. Tell the person: ${message}`),
+                    ),
+                Unexpected: ({ cause }) => Effect.fail(cause),
+            }),
+        ),
+    );
 }
 
 function registerEditTools(server: McpServer, userId: string): void {

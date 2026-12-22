@@ -1,4 +1,6 @@
-import { setTimeout as delay } from "node:timers/promises";
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
+import * as Schedule from "effect/Schedule";
 import { releaseRenderingClips } from "#/modules/clips/server/release-rendering-clips.server";
 import { ensureHighlights } from "#/modules/highlights/server/select-highlights.server";
 import { watchForCancellation } from "#/modules/processing/server/cancellation-watch.server";
@@ -59,69 +61,79 @@ async function finishVideo(run: VideoRun, videoId: string): Promise<void> {
  * transcript). Every step skips work that is already saved, so running it again resumes where it
  * stopped.
  */
-async function runStages(video: Video, workDirectory: string, signal: AbortSignal): Promise<void> {
+function runStages(
+    video: Video,
+    workDirectory: string,
+    signal: AbortSignal,
+): Effect.Effect<void, unknown> {
     const videoId = video.id;
     const run = toVideoRun(video);
-    const source = await measureVideoStage({ videoId, name: "source" }, () =>
-        prepareVideoSource(video, { signal, workDirectory }),
-    );
-    const localSourcePath = source.localSourcePath;
-    signal.throwIfAborted();
-    const words = await measureVideoStage({ videoId, name: "transcript" }, () =>
-        ensureTranscript({
-            videoId,
-            localSourcePath,
-            workDirectory,
-            language: video.transcriptionLanguage,
-            signal,
-            saveProgress: saveStageProgress(video, "transcribing"),
-        }),
-    );
+    const checkCancellation = Effect.try({
+        try: () => signal.throwIfAborted(),
+        catch: (error) => error,
+    });
 
-    // A raw video for a format edit stops here: the person's Claude plans its edit from the
-    // transcript, so no highlights or clips are made (and no DeepSeek call is spent).
-    if (video.purpose === "format") {
-        signal.throwIfAborted();
-        await finishVideo(run, videoId);
-        return;
-    }
+    return Effect.gen(function* () {
+        yield* checkCancellation;
+        const source = yield* measureVideoStage({ videoId, name: "source" }, () =>
+            prepareVideoSource(video, { signal, workDirectory }),
+        );
+        const localSourcePath = source.localSourcePath;
+        yield* checkCancellation;
+        const words = yield* measureVideoStage({ videoId, name: "transcript" }, () =>
+            ensureTranscript({
+                videoId,
+                localSourcePath,
+                workDirectory,
+                language: video.transcriptionLanguage,
+                signal,
+                saveProgress: saveStageProgress(video, "transcribing"),
+            }),
+        );
 
-    signal.throwIfAborted();
-    const clips = await measureVideoStage({ videoId, name: "highlights" }, () =>
-        ensureHighlights({
-            video,
-            words,
-            durationSeconds: source.durationSeconds,
-            signal,
-            saveProgress: saveStageProgress(video, "selecting"),
-        }),
-    );
+        // A raw video for a format edit stops here: the person's Claude plans its edit from the
+        // transcript, so no highlights or clips are made (and no DeepSeek call is spent).
+        if (video.purpose === "format") {
+            yield* checkCancellation;
+            yield* attempt(() => finishVideo(run, videoId));
+            return;
+        }
 
-    signal.throwIfAborted();
-    await measureVideoStage({ videoId, name: "clips" }, () =>
-        renderPendingClips({
-            run,
-            userId: video.userId,
-            localSourcePath,
-            workDirectory,
-            clips,
-            words,
-            signal,
-        }),
-    );
-    signal.throwIfAborted();
-    await finishVideo(run, videoId);
+        yield* checkCancellation;
+        const clips = yield* measureVideoStage({ videoId, name: "highlights" }, () =>
+            ensureHighlights({
+                video,
+                words,
+                durationSeconds: source.durationSeconds,
+                signal,
+                saveProgress: saveStageProgress(video, "selecting"),
+            }),
+        );
+
+        yield* checkCancellation;
+        yield* measureVideoStage({ videoId, name: "clips" }, () =>
+            renderPendingClips({
+                run,
+                userId: video.userId,
+                localSourcePath,
+                workDirectory,
+                clips,
+                words,
+                signal,
+            }),
+        );
+        yield* checkCancellation;
+        yield* attempt(() => finishVideo(run, videoId));
+    });
 }
 
-async function runPipeline(video: Video, signal: AbortSignal): Promise<void> {
+function runPipeline(video: Video, signal: AbortSignal): Effect.Effect<void, unknown> {
     const videoId = video.id;
-    const workDirectory = await createVideoWorkspace(videoId);
-
-    try {
-        await runStages(video, workDirectory, signal);
-    } finally {
-        await removeVideoWorkspace(videoId);
-    }
+    return Effect.acquireUseRelease(
+        attempt(() => createVideoWorkspace(videoId)),
+        (directory) => runStages(video, directory, signal),
+        () => attempt(() => removeVideoWorkspace(videoId)),
+    );
 }
 
 /**
@@ -142,80 +154,74 @@ const LOCKED_VIDEO_RETRY_SECONDS = 60;
 const RECORD_STOP_ATTEMPTS = 3;
 const RECORD_STOP_RETRY_DELAY_MILLISECONDS = 2_000;
 
-/** Returns the database error instead of throwing it, so the caller can retry. */
-async function tryWriteStop(run: VideoRun, errorMessage: string | null): Promise<unknown> {
-    try {
-        await finishStoppedVideo(run, errorMessage);
-        return null;
-    } catch (writeError) {
-        return writeError;
-    }
-}
-
-/**
- * Records why the run stopped, retrying a database that is briefly away: without this write the
- * video would look stuck in its last stage. After the last attempt the error propagates, the job
- * fails, and the stuck video recovery queues the video again.
- */
-async function recordStop(run: VideoRun, error: unknown, signal: AbortSignal): Promise<void> {
+// The stop transition is idempotent. A failed write must never retry the render itself.
+function recordStop(
+    run: VideoRun,
+    error: unknown,
+    signal: AbortSignal,
+): Effect.Effect<void, unknown> {
     const videoId = run.videoId;
+    let attempts = 0;
 
     if (signal.aborted === true) {
         logger.info({ videoId }, "Video run stopped");
     }
 
     if (signal.aborted === false) {
-        // The failure is recorded on the video so the user sees it and can retry.
         logger.error({ videoId, error }, "Failed to process video");
     }
 
-    for (let attempt = 1; attempt <= RECORD_STOP_ATTEMPTS; attempt += 1) {
-        let errorMessage: string | null = null;
-
-        if (signal.aborted === false) {
-            errorMessage = toUserMessage(error);
+    const writeStop = attempt(() => {
+        attempts += 1;
+        if (signal.aborted === true) {
+            return finishStoppedVideo(run, null);
         }
 
-        const writeError = await tryWriteStop(run, errorMessage);
-
-        if (writeError === null) {
-            return;
-        }
-
-        logger.error(
-            {
-                videoId,
-                attempt,
-                maxAttempts: RECORD_STOP_ATTEMPTS,
-                error: writeError,
-            },
-            "Could not record the video stop",
-        );
-
-        if (attempt === RECORD_STOP_ATTEMPTS) {
-            throw writeError;
-        }
-
-        await delay(RECORD_STOP_RETRY_DELAY_MILLISECONDS);
-    }
+        return finishStoppedVideo(run, toUserMessage(error));
+    });
+    return writeStop.pipe(
+        Effect.tapError((writeError) =>
+            Effect.sync(() => {
+                logger.error(
+                    {
+                        videoId,
+                        attempt: attempts,
+                        maxAttempts: RECORD_STOP_ATTEMPTS,
+                        error: writeError,
+                    },
+                    "Could not record the video stop",
+                );
+            }),
+        ),
+        Effect.retry({
+            times: RECORD_STOP_ATTEMPTS - 1,
+            schedule: Schedule.spaced(RECORD_STOP_RETRY_DELAY_MILLISECONDS),
+        }),
+    );
 }
 
 async function runAndRecord(video: Video, jobSignal: AbortSignal): Promise<void> {
     const run = toVideoRun(video);
-    const cancellation = watchForCancellation(run);
-    const signal = AbortSignal.any([jobSignal, cancellation.signal]);
+    const videoId = video.id;
+    const processing = Effect.acquireUseRelease(
+        Effect.sync(() => watchForCancellation(run)),
+        (watch) => {
+            const signal = AbortSignal.any([jobSignal, watch.signal]);
+            const reset = attempt(() => {
+                signal.throwIfAborted();
+                return releaseRenderingClips(videoId, "pending");
+            });
 
-    try {
-        signal.throwIfAborted();
-        await releaseRenderingClips(video.id, "pending");
-        await runPipeline(video, signal);
-    } catch (error) {
-        await recordStop(run, error, signal);
-    } finally {
-        await cancellation.stop();
-    }
+            return reset.pipe(
+                Effect.andThen(runPipeline(video, signal)),
+                Effect.catch((error) => recordStop(run, error, signal)),
+            );
+        },
+        (watch) => attempt(watch.stop),
+    );
 
-    await removeFilesOfDeletedVideo(video.id);
+    await Effect.runPromise(processing);
+    await removeFilesOfDeletedVideo(videoId);
     jobSignal.throwIfAborted();
 }
 

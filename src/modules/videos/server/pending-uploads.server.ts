@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
 import { and, count, eq, gt, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { db } from "#/db/database.server";
@@ -176,14 +178,21 @@ export async function removeExpiredUploads(): Promise<void> {
 
     // One at a time: there can be many, and a remote store limits its requests. The rows of the
     // folders already gone are deleted in one statement, even when a later folder fails.
-    try {
-        for (const upload of expired) {
-            await storage.deleteFolder(getVideoDirectory(upload.id));
-            removedIds.push(upload.id);
-        }
-    } finally {
-        await deleteUploadRows(removedIds);
-    }
+    const removeFolders = Effect.forEach(
+        expired,
+        ({ id }) =>
+            attempt(() => storage.deleteFolder(getVideoDirectory(id))).pipe(
+                Effect.tap(() =>
+                    Effect.sync(() => {
+                        removedIds.push(id);
+                    }),
+                ),
+            ),
+        { discard: true },
+    );
+    await Effect.runPromise(
+        Effect.onExit(removeFolders, () => attempt(() => deleteUploadRows(removedIds))),
+    );
 
     if (expired.length > 0) {
         logger.info({ uploadCount: expired.length }, "Expired uploads removed");

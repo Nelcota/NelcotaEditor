@@ -84,4 +84,38 @@ describe("runWithConcurrency", () => {
         await assert.rejects(run, TaskFailedError);
         assert.deepEqual(started, [1, 2]);
     });
+    it("waits for the task still running before rejecting with the first failure", async () => {
+        const events: Array<string> = [];
+
+        const run = runWithConcurrency([1, 2], 2, async (item) => {
+            if (item === 1) {
+                throw new TaskFailedError(item);
+            }
+
+            await delay(30);
+            events.push("slow task finished");
+            return item;
+        });
+        await assert.rejects(run, TaskFailedError);
+        events.push("run rejected");
+
+        assert.deepEqual(events, ["slow task finished", "run rejected"]);
+    });
+
+    it("keeps the first error when another running task fails during cleanup", async () => {
+        const failure = new TaskFailedError(1);
+        const started: Array<number> = [];
+        const run = runWithConcurrency([1, 2, 3], 2, async (item) => {
+            started.push(item);
+            if (item === 1) {
+                throw failure;
+            }
+
+            await delay(10);
+            throw new TaskFailedError(item);
+        });
+
+        await assert.rejects(run, (error: unknown) => error === failure);
+        assert.deepEqual(started, [1, 2]);
+    });
 });

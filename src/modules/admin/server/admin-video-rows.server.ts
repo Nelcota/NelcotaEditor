@@ -1,3 +1,5 @@
+import { runQueries } from "#/shared/server/run-queries.server";
+import { attempt } from "#/shared/server/attempt.server";
 import { and, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { db } from "#/db/database.server";
@@ -117,10 +119,10 @@ async function countAdminVideos(input: AdminVideoListInput): Promise<number> {
 export async function listAdminVideos(input: AdminVideoListInput): Promise<AdminVideoPage> {
     const where = toVideoListCondition(input);
     const offset = (input.page - 1) * ADMIN_PAGE_SIZE;
-    const [rows, totalCount] = await Promise.all([
-        selectAdminVideoRows({ where, limit: ADMIN_PAGE_SIZE, offset }),
-        countAdminVideos(input),
-    ]);
+    const { rows, totalCount } = await runQueries({
+        rows: attempt(() => selectAdminVideoRows({ where, limit: ADMIN_PAGE_SIZE, offset })),
+        totalCount: attempt(() => countAdminVideos(input)),
+    });
 
     return { videos: rows, totalCount };
 }

@@ -1,3 +1,6 @@
+import { runWithConcurrency } from "#/shared/server/run-with-concurrency.server";
+import { runQueries } from "#/shared/server/run-queries.server";
+import { attempt } from "#/shared/server/attempt.server";
 import {
     and,
     asc,
@@ -122,7 +125,10 @@ async function listPreviousBatches(
     // The progress reads the same batches through a subquery, so both run at once.
     const previous = previousBatches.as("previous_batch");
     const previousIds = db.select({ id: previous.id }).from(previous);
-    const [rows, progress] = await Promise.all([previousBatches, listVideoProgress(previousIds)]);
+    const { rows, progress } = await runQueries({
+        rows: attempt(() => previousBatches),
+        progress: attempt(() => listVideoProgress(previousIds)),
+    });
 
     return rows.map((row) => toSummary(row, progress.get(row.id) ?? []));
 }
@@ -237,12 +243,12 @@ export async function listUserEditHistory(userId: string): Promise<EditHistory> 
         .orderBy(desc(editSessions.createdAt))
         .limit(MAX_LISTED_SESSIONS);
     const sessionIds = rows.map((row) => row.id);
-    const [progress, batchEdits, looseEdits, covers] = await Promise.all([
-        listVideoProgress(sessionIds),
-        listBatchEdits(userId, sessionIds),
-        listUserLooseEdits(userId),
-        listBatchCovers(sessionIds),
-    ]);
+    const { progress, batchEdits, looseEdits, covers } = await runQueries({
+        progress: attempt(() => listVideoProgress(sessionIds)),
+        batchEdits: attempt(() => listBatchEdits(userId, sessionIds)),
+        looseEdits: attempt(() => listUserLooseEdits(userId)),
+        covers: attempt(() => listBatchCovers(sessionIds)),
+    });
 
     return {
         batches: rows.map((row) => ({
@@ -349,11 +355,11 @@ export async function findUserEditSession(
 /** The batch row was already read with its owner check; this reads what hangs from it. */
 async function buildEditSessionView(userId: string, session: SessionRow): Promise<EditSessionView> {
     const sessionId = session.id;
-    const [sessionVideos, notes, sessionEdits] = await Promise.all([
-        listSessionVideos(sessionId),
-        listSessionNotes(sessionId),
-        listSessionEdits(userId, sessionId),
-    ]);
+    const { sessionVideos, notes, sessionEdits } = await runQueries({
+        sessionVideos: attempt(() => listSessionVideos(sessionId)),
+        notes: attempt(() => listSessionNotes(sessionId)),
+        sessionEdits: attempt(() => listSessionEdits(userId, sessionId)),
+    });
 
     const statuses = new Map(sessionEdits.map((edit) => [edit.videoId, edit.status]));
     const progress = sessionVideos.map((video) => ({
@@ -394,12 +400,12 @@ export async function findUserEditWorkspace(
         selected = requested;
     }
 
-    const [session, previousBatches, formatNotes, assets] = await Promise.all([
-        buildEditSessionView(userId, selected),
-        listPreviousBatches(userId, selected),
-        listFormatNotes(userId, selected),
-        listFormatAssets(userId, selected.format),
-    ]);
+    const { session, previousBatches, formatNotes, assets } = await runQueries({
+        session: attempt(() => buildEditSessionView(userId, selected)),
+        previousBatches: attempt(() => listPreviousBatches(userId, selected)),
+        formatNotes: attempt(() => listFormatNotes(userId, selected)),
+        assets: attempt(() => listFormatAssets(userId, selected.format)),
+    });
 
     return {
         ...session,
@@ -537,13 +543,13 @@ export async function listQueuedEditSessions(
 
     // One query per kind for every batch at once, instead of a round of queries per batch.
     const sessionIds = rows.map((row) => row.id);
-    const [videosBySession, editsBySession, adjustmentsBySession, assetsByFormat] =
-        await Promise.all([
-            listVideosOfSessions(sessionIds),
-            listBatchEdits(userId, sessionIds),
-            listQueuedAdjustments(userId, sessionIds),
-            listQueuedAssetsByFormat(userId, rows),
-        ]);
+    const { videosBySession, editsBySession, adjustmentsBySession, assetsByFormat } =
+        await runQueries({
+            videosBySession: attempt(() => listVideosOfSessions(sessionIds)),
+            editsBySession: attempt(() => listBatchEdits(userId, sessionIds)),
+            adjustmentsBySession: attempt(() => listQueuedAdjustments(userId, sessionIds)),
+            assetsByFormat: attempt(() => listQueuedAssetsByFormat(userId, rows)),
+        });
 
     return rows.map((row) => ({
         sessionId: row.id,
@@ -626,16 +632,18 @@ function groupBodiesBySession(
     return bodiesBySession;
 }
 
+const ASSET_QUERY_CONCURRENCY = 3;
+
 /** The ready assets of each format the queued batches use, read once per format. */
 async function listQueuedAssetsByFormat(
     userId: string,
     rows: Array<SessionRow>,
 ): Promise<Map<EditFormat, Array<QueuedEditAsset>>> {
     const formats = [...new Set(rows.map((row) => row.format))];
-    const entries = await Promise.all(
-        formats.map(
-            async (format) => [format, await listQueuedFormatAssets(userId, format)] as const,
-        ),
+    const entries = await runWithConcurrency(
+        formats,
+        ASSET_QUERY_CONCURRENCY,
+        async (format) => [format, await listQueuedFormatAssets(userId, format)] as const,
     );
 
     return new Map(entries);

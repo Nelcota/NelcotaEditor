@@ -55,32 +55,18 @@ export async function transcribeChunks(
     const { chunks, concurrency, language } = input;
     const siblingFailure = new AbortController();
     const signal = AbortSignal.any([input.signal, siblingFailure.signal]);
-    const failures: Array<unknown> = [];
     let completedChunks = 0;
-    const results = await runWithConcurrency(
-        chunks,
-        concurrency,
-        async (chunk): Promise<Array<ChunkTranscription>> => {
-            if (failures.length > 0) {
-                return [];
-            }
+    const results = await runWithConcurrency(chunks, concurrency, async (chunk) => {
+        try {
+            const result = await transcribeWithinLimit(chunk, language, signal);
+            completedChunks += 1;
+            onProgress((completedChunks / chunks.length) * PERCENT);
+            return result;
+        } catch (error) {
+            siblingFailure.abort();
+            throw error;
+        }
+    });
 
-            try {
-                const result = await transcribeWithinLimit(chunk, language, signal);
-                completedChunks += 1;
-                onProgress((completedChunks / chunks.length) * PERCENT);
-                return [result];
-            } catch (error) {
-                failures.push(error);
-                siblingFailure.abort();
-                return [];
-            }
-        },
-    );
-
-    if (failures.length > 0) {
-        throw failures[0];
-    }
-
-    return joinChunks(results.flat());
+    return joinChunks(results);
 }

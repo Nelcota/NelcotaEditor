@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { requestWithDeadline } from "#/shared/server/request-with-deadline.server";
 import { z } from "zod";
 import { toYoutubeThumbnailUrl } from "#/modules/videos/model/youtube-preview";
 import type { YoutubePreview } from "#/modules/videos/model/youtube-preview";
@@ -37,33 +39,29 @@ export class InvalidYoutubeVideoIdError extends Error {
 }
 
 /** A timeout or network failure is YouTube being unreachable, which the user can retry. */
-async function requestOembed(videoId: string): Promise<Response> {
+function requestOembed(videoId: string): Effect.Effect<Response, UserFacingError> {
     const watchUrl = `${WATCH_URL}${videoId}`;
     const endpoint = `${OEMBED_ENDPOINT}?format=json&url=${encodeURIComponent(watchUrl)}`;
 
-    try {
-        return await fetch(endpoint, { signal: AbortSignal.timeout(TIMEOUT_MILLISECONDS) });
-    } catch (error) {
-        throw new UserFacingError(UNREACHABLE_MESSAGE, { cause: error });
-    }
+    return Effect.mapError(
+        requestWithDeadline(endpoint, {}, TIMEOUT_MILLISECONDS),
+        (cause) => new UserFacingError(UNREACHABLE_MESSAGE, { cause }),
+    );
 }
 
-async function readOembed(response: Response): Promise<Oembed> {
-    let body: unknown = null;
+function readOembed(response: Response): Effect.Effect<Oembed, UserFacingError> {
+    const body = Effect.tryPromise({
+        try: (): Promise<unknown> => response.json(),
+        catch: (cause) => new UserFacingError(UNEXPECTED_ANSWER_MESSAGE, { cause }),
+    });
+    return Effect.flatMap(body, (value) => {
+        const parsed = oembedSchema.safeParse(value);
+        if (parsed.success === false) {
+            return Effect.fail(new UserFacingError(UNEXPECTED_ANSWER_MESSAGE));
+        }
 
-    try {
-        body = await response.json();
-    } catch (error) {
-        throw new UserFacingError(UNEXPECTED_ANSWER_MESSAGE, { cause: error });
-    }
-
-    const parsed = oembedSchema.safeParse(body);
-
-    if (parsed.success === false) {
-        throw new UserFacingError(UNEXPECTED_ANSWER_MESSAGE);
-    }
-
-    return parsed.data;
+        return Effect.succeed(parsed.data);
+    });
 }
 
 /**
@@ -75,27 +73,31 @@ export async function fetchYoutubePreview(videoId: string): Promise<YoutubePrevi
         throw new InvalidYoutubeVideoIdError(videoId);
     }
 
-    const response = await requestOembed(videoId);
-    const status = response.status;
+    return Effect.runPromise(
+        Effect.gen(function* () {
+            const response = yield* requestOembed(videoId);
+            const status = response.status;
 
-    if (PRIVATE_STATUSES.includes(status) === true) {
-        return { kind: "unavailable", reason: "private" };
-    }
+            if (PRIVATE_STATUSES.includes(status) === true) {
+                return { kind: "unavailable" as const, reason: "private" as const };
+            }
 
-    if (MISSING_STATUSES.includes(status) === true) {
-        return { kind: "unavailable", reason: "not-found" };
-    }
+            if (MISSING_STATUSES.includes(status) === true) {
+                return { kind: "unavailable" as const, reason: "not-found" as const };
+            }
 
-    if (response.ok === false) {
-        throw new UserFacingError(UNREACHABLE_MESSAGE);
-    }
+            if (response.ok === false) {
+                return yield* Effect.fail(new UserFacingError(UNREACHABLE_MESSAGE));
+            }
 
-    const oembed = await readOembed(response);
+            const oembed = yield* readOembed(response);
 
-    return {
-        kind: "found",
-        title: oembed.title,
-        channel: oembed.author_name ?? null,
-        thumbnailUrl: toYoutubeThumbnailUrl(videoId),
-    };
+            return {
+                kind: "found" as const,
+                title: oembed.title,
+                channel: oembed.author_name ?? null,
+                thumbnailUrl: toYoutubeThumbnailUrl(videoId),
+            };
+        }),
+    );
 }

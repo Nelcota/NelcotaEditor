@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
 import { rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
@@ -122,21 +124,26 @@ export async function processEditAsset(assetId: string, signal: AbortSignal): Pr
         return;
     }
 
-    const workDirectory = await createEditAssetWorkspace(assetId);
+    await Effect.runPromise(
+        Effect.acquireUseRelease(
+            attempt(() => createEditAssetWorkspace(assetId)),
+            (workDirectory) => attempt(() => saveAsset(asset, { workDirectory, signal })),
+            (workDirectory) => attempt(() => rm(workDirectory, { recursive: true, force: true })),
+        ),
+    );
+}
 
-    try {
-        const content = await prepareAsset(asset, { workDirectory, signal });
-        const rows = await db
-            .update(editFormatAssets)
-            .set({ ...content, status: "ready" })
-            .where(eq(editFormatAssets.id, assetId))
-            .returning({ id: editFormatAssets.id });
+async function saveAsset(asset: StoredEditFormatAsset, workspace: AssetWorkspace): Promise<void> {
+    const assetId = asset.id;
+    const content = await prepareAsset(asset, workspace);
+    const rows = await db
+        .update(editFormatAssets)
+        .set({ ...content, status: "ready" })
+        .where(eq(editFormatAssets.id, assetId))
+        .returning({ id: editFormatAssets.id });
 
-        if (rows.length === 0) {
-            await getFileStorage().deleteFolder(path.posix.dirname(asset.storageKey));
-        }
-    } finally {
-        await rm(workDirectory, { recursive: true, force: true });
+    if (rows.length === 0) {
+        await getFileStorage().deleteFolder(path.posix.dirname(asset.storageKey));
     }
 }
 

@@ -1,3 +1,6 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
+import { withTemporaryFile } from "#/shared/server/file-storage/with-temporary-file.server";
 import { randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream, openAsBlob } from "node:fs";
 import { link, mkdir, open, rename, rm } from "node:fs/promises";
@@ -62,12 +65,10 @@ async function writeAtomically(
 
     await mkdir(path.dirname(absolutePath), { recursive: true });
 
-    try {
+    await withTemporaryFile(partialPath, async () => {
         await write(partialPath);
         await publish(partialPath, absolutePath);
-    } finally {
-        await rm(partialPath, { force: true });
-    }
+    });
 
     return absolutePath;
 }
@@ -96,19 +97,21 @@ async function writeStreamToFile(
     stream: ReadableStream<Uint8Array>,
     absolutePath: string,
 ): Promise<number> {
-    const fileHandle = await open(absolutePath, "w");
-    let writtenBytes = 0;
-
-    try {
-        for await (const chunk of stream) {
-            await fileHandle.write(chunk);
-            writtenBytes += chunk.byteLength;
-        }
-    } finally {
-        await fileHandle.close();
-    }
-
-    return writtenBytes;
+    return Effect.runPromise(
+        Effect.acquireUseRelease(
+            attempt(() => open(absolutePath, "w")),
+            (fileHandle) =>
+                attempt(async () => {
+                    let writtenBytes = 0;
+                    for await (const chunk of stream) {
+                        await fileHandle.write(chunk);
+                        writtenBytes += chunk.byteLength;
+                    }
+                    return writtenBytes;
+                }),
+            (fileHandle) => attempt(() => fileHandle.close()),
+        ),
+    );
 }
 
 /** Writes chunk by chunk, so multi-gigabyte uploads never sit in memory. */
@@ -161,15 +164,18 @@ async function readFileStart(key: string, options: ReadFileStartOptions): Promis
         throw new RangeError(`Byte count must be a positive integer, got ${byteCount}`);
     }
 
-    const file = await open(resolveStoragePath(key), "r");
-
-    try {
-        const buffer = new Uint8Array(byteCount);
-        const { bytesRead } = await file.read(buffer, 0, byteCount, 0);
-        return buffer.subarray(0, bytesRead);
-    } finally {
-        await file.close();
-    }
+    return Effect.runPromise(
+        Effect.acquireUseRelease(
+            attempt(() => open(resolveStoragePath(key), "r")),
+            (file) =>
+                attempt(async () => {
+                    const buffer = new Uint8Array(byteCount);
+                    const { bytesRead } = await file.read(buffer, 0, byteCount, 0);
+                    return buffer.subarray(0, bytesRead);
+                }),
+            (file) => attempt(() => file.close()),
+        ),
+    );
 }
 
 async function openFileStream(key: string): Promise<ReadableStream<Uint8Array>> {
