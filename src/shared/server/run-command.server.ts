@@ -1,7 +1,7 @@
 import { ExecaError, execa } from "execa";
 
 const STDERR_IN_MESSAGE_LENGTH = 500;
-const URL_PATTERN = /https?:\/\/\S+/g;
+const URL_PATTERN = /https?:\/\/\S+/gi;
 // yt-dlp names the video in its messages: "ERROR: [youtube] dQw4w9WgXcQ: Private video".
 const YOUTUBE_ID_PATTERN = /\[youtube\] [\w-]{11}/g;
 // Same as the processing job expiry: a stalled yt-dlp or ffmpeg must not outlive its job and keep
@@ -15,7 +15,7 @@ const MAX_COMMAND_MILLISECONDS = 6 * 60 * 60 * 1000;
 export class CommandFailedError extends Error {
     constructor(command: string, exitCode: number | null, stderr: string) {
         super(
-            `${command} exited with code ${String(exitCode)}: ${redactLinks(stderr.slice(-STDERR_IN_MESSAGE_LENGTH))}`,
+            `${command} exited with code ${String(exitCode)}: ${redactLinks(stderr).slice(-STDERR_IN_MESSAGE_LENGTH)}`,
         );
         this.name = "CommandFailedError";
     }
@@ -84,9 +84,10 @@ export async function runCommand(
         throw new EmptyCommandError();
     }
 
+    signal?.throwIfAborted();
     const subprocess = execa(command, args, {
-        cwd: workingDirectory,
-        cancelSignal: signal,
+        ...(workingDirectory !== undefined && { cwd: workingDirectory }),
+        ...(signal !== undefined && { cancelSignal: signal }),
         timeout: MAX_COMMAND_MILLISECONDS,
         // On Bun an unread combined stream can keep Execa waiting after the command exits.
         all: onOutputLine !== undefined,
