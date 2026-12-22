@@ -54,7 +54,7 @@ export function VideoFilePicker({ disabled, problem, onFileChosen }: VideoFilePi
                 />
             </label>
             <p className="text-xs text-muted-foreground">
-                YouTube público ou não listado, ou arquivo MP4, MOV, MKV, WEBM, AVI · até{" "}
+                YouTube público ou não listado, ou arquivo MP4, MOV, MKV, WEBM, AVI ou M4V · até{" "}
                 {LIMITS_TEXT}
             </p>
             {/* Always mounted, so a problem found after picking a file is announced. */}

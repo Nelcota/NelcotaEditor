@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { expectNoAccessibilityViolations } from "./support/accessibility";
 import { createTestAccount, openPage, signUp, useOwnClientAddress } from "./support/accounts";
@@ -38,26 +40,42 @@ test("keeps the app layout on the 404 page of a missing video's Studio", async (
     await expectNoAccessibilityViolations(page);
 });
 
-test("uploads a file and opens the new video's page", async ({ page }) => {
+async function reviewUpload(page: Page, buffer: Buffer): Promise<Locator> {
     await openPage(page, "/videos");
     await page.getByRole("link", { name: "Enviar o primeiro vídeo" }).click();
     const dialog = page.getByRole("dialog");
-
     await dialog.getByLabel(/escolha no computador/).setInputFiles({
         name: "entrevista.mp4",
         mimeType: "video/mp4",
-        buffer: Buffer.alloc(2048),
+        buffer,
     });
 
-    const sendButton = dialog.getByRole("button", { name: "Gerar cortes" });
-    const continueButton = dialog.getByRole("button", { name: "Continuar" });
-
-    while ((await sendButton.isVisible()) === false) {
-        await continueButton.click();
+    for (const step of ["Vídeo", "Cortes", "Idioma"]) {
+        await test.step(step, async () => {
+            await dialog.getByRole("button", { name: "Continuar" }).click();
+        });
     }
 
-    await sendButton.click();
+    return dialog;
+}
 
+test("refuses a renamed file and keeps the video form available for correction", async ({
+    page,
+}) => {
+    const dialog = await reviewUpload(page, Buffer.alloc(2048));
+    await dialog.getByRole("button", { name: "Gerar cortes" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("Formato não suportado.");
+    await expect(page).toHaveURL(/\/videos\?newVideo=true$/u);
+    await expect(dialog.getByText("entrevista.mp4", { exact: true }).first()).toBeVisible();
+    await expectNoAccessibilityViolations(page);
+    await dialog.getByRole("button", { name: "Mudar vídeo" }).click();
+    await expect(dialog.getByRole("heading", { name: "Qual vídeo vamos cortar?" })).toBeVisible();
+});
+
+test("uploads a file and opens the new video's page", async ({ page }) => {
+    const buffer = await readFile("media/viral-formats/contrast-example.mp4");
+    const dialog = await reviewUpload(page, buffer);
+    await dialog.getByRole("button", { name: "Gerar cortes" }).click();
     await expect(page).toHaveURL(/\/videos\/[0-9a-f-]{36}$/, { timeout: 15_000 });
     await expect(page.getByRole("heading", { level: 1, name: "entrevista" })).toBeVisible();
 });

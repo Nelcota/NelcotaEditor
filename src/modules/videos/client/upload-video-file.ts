@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { describeFileProblem } from "#/modules/videos/model/describe-file-problem";
 import type { TranscriptionLanguage } from "#/modules/preferences/model/preferences";
 import type { ClipLength } from "#/modules/video-records/model/clip-length";
 import type { StartedVideoUpload } from "#/modules/videos/model/video-upload-input";
@@ -18,7 +19,6 @@ const PERCENT = 100;
 const NETWORK_ERROR_MESSAGE = "A conexão caiu durante o envio. Tente de novo.";
 const UNKNOWN_ERROR_MESSAGE = "Não foi possível enviar o vídeo. Tente de novo.";
 const ABORTED_MESSAGE = "O envio foi interrompido. Tente de novo.";
-const EMPTY_FILE_MESSAGE = "O arquivo escolhido está vazio. Escolha outro arquivo.";
 
 export interface UploadVideoInput {
     file: File;
@@ -167,8 +167,9 @@ export async function uploadVideoFile(
 ): Promise<string> {
     const file = input.file;
 
-    if (file.size === 0) {
-        throw new UploadFailedError(EMPTY_FILE_MESSAGE);
+    const problem = describeFileProblem(file);
+    if (problem !== null) {
+        throw new UploadFailedError(problem);
     }
 
     assertNotCancelled(signal);
@@ -194,8 +195,9 @@ export async function uploadFormatVideoFile(
     onProgress: (percent: number) => void,
     signal: AbortSignal,
 ): Promise<string> {
-    if (file.size === 0) {
-        throw new UploadFailedError(EMPTY_FILE_MESSAGE);
+    const problem = describeFileProblem(file);
+    if (problem !== null) {
+        throw new UploadFailedError(problem);
     }
 
     assertNotCancelled(signal);

@@ -75,7 +75,14 @@ function StepRowContent({ step, index, state }: Omit<StepRowProps, "onSelect">):
                 <span className={cn("text-sm leading-7 font-semibold", TITLE_CLASSES[state])}>
                     {step.title}
                 </span>
-                <span className="-mt-1 text-xs text-muted-foreground">{step.hint}</span>
+                <span
+                    className={cn(
+                        "-mt-1 text-xs text-muted-foreground",
+                        state === "now" && "text-foreground",
+                    )}
+                >
+                    {step.hint}
+                </span>
             </span>
         </>
     );

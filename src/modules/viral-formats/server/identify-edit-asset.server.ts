@@ -1,3 +1,4 @@
+import { matchesVideoHeader } from "#/shared/server/file-storage/video-header.server";
 import { imageSize } from "image-size";
 import type { EditAssetKind } from "#/modules/viral-formats/model/edit-format-asset";
 import { UserFacingError } from "#/shared/server/user-facing-error";
@@ -31,20 +32,27 @@ const ALLOWED_EXTENSIONS = new Set([
  * picker offers; anything else is refused before a byte is stored.
  */
 export function readEditAssetExtension(fileName: string): string {
-    const extension = fileName.split(".").at(-1)?.toLowerCase();
+    const separator = fileName.lastIndexOf(".");
+    const extension = fileName.slice(separator + 1).toLowerCase();
 
-    if (extension === undefined || ALLOWED_EXTENSIONS.has(extension) === false) {
+    if (
+        separator < 1 ||
+        fileName.slice(0, separator).trim().length === 0 ||
+        ALLOWED_EXTENSIONS.has(extension) === false
+    ) {
         throw new UserFacingError(INVALID_ASSET_MESSAGE);
     }
 
     return extension;
 }
 
-function isSafeImage(header: Uint8Array): boolean {
+function isSafeImage(header: Uint8Array, extension: string): boolean {
     try {
         const { type, width, height } = imageSize(header);
         return (
-            (type === "jpg" || type === "png") &&
+            (type === extension || (type === "jpg" && extension === "jpeg")) &&
+            width > 0 &&
+            height > 0 &&
             width <= MAX_IMAGE_DIMENSION &&
             height <= MAX_IMAGE_DIMENSION
         );
@@ -59,7 +67,7 @@ export function identifyEditAssetHeader(header: Uint8Array, fileName: string): A
 
     if (
         (extension === "jpg" || extension === "jpeg" || extension === "png") &&
-        isSafeImage(header)
+        isSafeImage(header, extension)
     ) {
         return { kind: "image", extension };
     }
@@ -74,23 +82,11 @@ export async function identifyEditAsset(file: File): Promise<AssetType> {
 }
 
 function identifyTimedAsset(header: Buffer, extension: string): AssetType {
-    const firstBox = header.toString("ascii", 4, 8);
-
-    if (
-        firstBox === "ftyp" &&
-        (extension === "mp4" || extension === "mov" || extension === "m4a")
-    ) {
-        if (extension === "m4a") {
-            return { kind: "audio", extension };
-        }
-
-        return { kind: "video", extension };
+    if (extension === "m4a" && header.toString("latin1", 4, 8) === "ftyp" && header.length >= 16) {
+        return { kind: "audio", extension };
     }
 
-    if (
-        extension === "webm" &&
-        header.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
-    ) {
+    if (matchesVideoHeader(header, extension)) {
         return { kind: "video", extension };
     }
 

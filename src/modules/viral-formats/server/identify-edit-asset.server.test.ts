@@ -35,4 +35,14 @@ describe("identifyEditAssetHeader", () => {
 
         expect(() => identifyEditAssetHeader(htmlBytes, "logo.png")).toThrow(UserFacingError);
     });
+
+    it("refuses an image served under a different type", () => {
+        expect(() => identifyEditAssetHeader(PNG_HEADER, "logo.jpg")).toThrow(UserFacingError);
+    });
+
+    it("requires the extension separator and a filename", () => {
+        for (const name of ["jpg", ".jpg", "  .png"]) {
+            expect(() => readEditAssetExtension(name)).toThrow(UserFacingError);
+        }
+    });
 });
