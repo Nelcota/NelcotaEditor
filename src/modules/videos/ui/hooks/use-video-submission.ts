@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { TranscriptionLanguage } from "#/modules/preferences/model/preferences";
 import type { ClipLength } from "#/modules/video-records/model/clip-length";
 import { uploadVideoFile } from "#/modules/videos/client/upload-video-file";
@@ -76,6 +76,7 @@ function useUnmountSignal(): () => AbortSignal {
 
 interface VideoSubmission {
     submission: UseMutationResult<string, Error, Submission>;
+    submitVideo: (input: Submission) => void;
     uploadPercent: number | null;
 }
 
@@ -85,7 +86,9 @@ export function useVideoSubmission(): VideoSubmission {
     const queryClient = useQueryClient();
     const [uploadPercent, setUploadPercent] = useState<number | null>(null);
     const readSignal = useUnmountSignal();
+    const mutationKey = ["create-video", useId()];
     const submission = useMutation({
+        mutationKey,
         mutationFn: (input: Submission) =>
             createVideo(input, { onUploadProgress: setUploadPercent, signal: readSignal() }),
         onSuccess: async (videoId) => {
@@ -100,5 +103,14 @@ export function useVideoSubmission(): VideoSubmission {
         onError: () => setUploadPercent(null),
     });
 
-    return { submission, uploadPercent };
+    function submitVideo(input: Submission): void {
+        // The mutation cache updates before React paints the disabled button.
+        if (queryClient.isMutating({ mutationKey }) > 0) {
+            return;
+        }
+
+        submission.mutate(input);
+    }
+
+    return { submission, submitVideo, uploadPercent };
 }

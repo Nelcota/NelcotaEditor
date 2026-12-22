@@ -3,6 +3,7 @@ import { useState } from "react";
 import { SourceProblem } from "#/modules/videos/ui/components/source-problem";
 import { describeYoutubeLinkProblem } from "#/modules/videos/model/youtube-url";
 import { focusWhenShown } from "#/shared/ui/focus-when-shown";
+import { validateOnBlur } from "#/shared/ui/form-validation-logic";
 
 export const YOUTUBE_LINK_INPUT_ID = "new-video-link";
 const LINK_PROBLEM_ID = "new-video-link-problem";
@@ -41,7 +42,7 @@ export function YoutubeLinkInput({
 
     return (
         <div className="grid gap-2">
-            <label htmlFor={YOUTUBE_LINK_INPUT_ID} className="sr-only">
+            <label htmlFor={YOUTUBE_LINK_INPUT_ID} className="text-sm font-medium">
                 Link do YouTube
             </label>
             <div className="flex h-11 items-center gap-2.5 rounded-xl border border-input bg-background px-3.5 focus-within:border-ring focus-within:ring-4 focus-within:ring-ring has-[[aria-invalid=true]]:border-destructive">
@@ -61,7 +62,7 @@ export function YoutubeLinkInput({
                     disabled={disabled}
                     aria-invalid={visibleProblem !== null}
                     aria-describedby={LINK_PROBLEM_ID}
-                    onBlur={() => setIsTouched(true)}
+                    onBlur={validateOnBlur(() => setIsTouched(true))}
                     onPaste={() => setIsTouched(true)}
                     onChange={(event) => onValueChange(event.target.value)}
                     className="w-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"

@@ -31,6 +31,7 @@ import { StepRail } from "#/shared/ui/step-rail";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
 import { useSteps } from "#/shared/ui/use-steps";
 import type { Steps } from "#/shared/ui/use-steps";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 
 const FALLBACK_ERROR_MESSAGE = "Não foi possível adicionar o vídeo. Tente de novo.";
@@ -124,7 +125,7 @@ export function NewVideoWizard({
         title: "",
         language: defaultLanguage,
     };
-    const { submission, uploadPercent } = useVideoSubmission();
+    const { submission, submitVideo, uploadPercent } = useVideoSubmission();
     const [isSubmitAttempted, setIsSubmitAttempted] = useState(false);
     const wizardSteps = useSteps(STEPS);
     // The last send's error is about what the review showed then; going back to change anything
@@ -159,7 +160,7 @@ export function NewVideoWizard({
                 return;
             }
 
-            submission.mutate(value);
+            submitVideo(value);
         },
     });
     const values = useStore(form.store, (state) => state.values);
@@ -193,7 +194,7 @@ export function NewVideoWizard({
 
     const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
         event.preventDefault();
-        await form.handleSubmit();
+        await submitFormOnce(form);
     };
 
     const stepFields = [
@@ -236,7 +237,12 @@ export function NewVideoWizard({
     }
 
     return (
-        <form noValidate onSubmit={(event) => track(submit(event))} className="grid min-h-0">
+        <form
+            method="post"
+            noValidate
+            onSubmit={(event) => track(submit(event))}
+            className="grid min-h-0"
+        >
             <StepDialogFrame
                 kind="dialog"
                 rail={
