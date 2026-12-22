@@ -74,6 +74,28 @@ test("returns to the video menu button after dismissing the title field", async 
     await expect(trigger).toBeFocused();
 });
 
+test("toggles the selected clip details with Enter and Space", async ({ page }) => {
+    const account = createTestAccount();
+    await useOwnClientAddress(page);
+    await signUp(page, account);
+    const { videoId } = await seedSharedClip(account.email);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPage(page, `/videos/${videoId}`);
+
+    const toggle = page
+        .getByRole("list", { name: "Cortes, pela nota do Brilho" })
+        .getByRole("button", { name: CLIP_TITLE });
+    const action = page.getByRole("button", { name: "Copiar link" });
+    await expect(action).toBeVisible();
+    await toggle.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(action).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(action).toBeVisible();
+});
+
 test("copies a public clip link on a reload and respects its aspect ratio and revocation", async ({
     page,
     browser,
