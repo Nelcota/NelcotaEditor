@@ -67,7 +67,7 @@ export function AuthEntryLayout({
         >
             <div className="grid w-full min-w-0 max-w-md grid-cols-1 justify-items-center gap-6 sm:gap-8">
                 <header className="min-w-0">
-                    <BrandLogo className="max-w-full flex-wrap justify-center gap-3 whitespace-normal sm:text-2xl" />
+                    <BrandLogo className="max-w-full flex-wrap justify-center gap-3 text-center whitespace-normal sm:text-2xl" />
                 </header>
                 {hasFormatStrip === true && <FormatPosterStrip />}
                 <section
@@ -77,7 +77,7 @@ export function AuthEntryLayout({
                     <div className="grid gap-3 text-center">
                         <h1
                             id="auth-entry-title"
-                            className="text-center text-title font-extrabold tracking-title text-balance"
+                            className="text-center text-title @max-3xs/auth:text-xl font-extrabold tracking-title text-balance"
                         >
                             {title}
                         </h1>

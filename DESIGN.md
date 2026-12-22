@@ -306,6 +306,9 @@ The Studio uses its own container width for both the timeline and the trim tab. 
 above the timeline handles trimming. Below that width, the trim tab sits beside captions and
 style. Changing text size can switch the layout without resizing the window.
 
+Below 18rem the phone bar keeps the five icons and their accessible names. The original video
+places playback controls below the picture in narrow containers so they stay usable at 200%.
+
 Based on the 8-point grid (Material, IBM Carbon), WCAG 2.5.8 target size and line-length research
 (45–75 characters per line).
 
