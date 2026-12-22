@@ -11,7 +11,7 @@ import { Button } from "#/shared/ui/button";
 import { cn } from "#/shared/ui/cn";
 import { Dialog, DialogClose, DialogContent } from "#/shared/ui/dialog";
 import { FormAlert } from "#/shared/ui/form-alert";
-import { toErrorMessages } from "#/shared/ui/form-errors";
+import { fieldMessages } from "#/shared/ui/form-errors";
 import { LossList } from "#/shared/ui/loss-list";
 import { StepBackButton } from "#/shared/ui/step-back-button";
 import {
@@ -22,9 +22,10 @@ import {
 import { StepRail } from "#/shared/ui/step-rail";
 import { TextField } from "#/shared/ui/text-field";
 import { useSteps } from "#/shared/ui/use-steps";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 import { focusWhenShown } from "#/shared/ui/focus-when-shown";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 
 const STEPS = [
     {
@@ -42,6 +43,7 @@ const STEPS = [
 ] as const;
 
 const CONFIRM_INDEX = 1;
+const PASSWORD_INPUT_ID = "delete-account-password";
 
 const ACCOUNT_LOSSES = [
     { label: "Vídeos e cortes", detail: "todos" },
@@ -59,6 +61,7 @@ function useDeleteAccountForm() {
         defaultValues: { password: "" },
         validationLogic: FORM_VALIDATION_LOGIC,
         validators: { onDynamic: deleteAccountSchema },
+        onSubmitInvalid: () => document.getElementById(PASSWORD_INPUT_ID)?.focus(),
         onSubmit: async ({ value }) => {
             setErrorMessage(null);
             const failure = await runAuthRequest(() =>
@@ -138,11 +141,16 @@ function DeleteAccountSteps(): ReactNode {
             return;
         }
 
-        await form.handleSubmit();
+        await submitFormOnce(form);
     };
 
     return (
-        <form noValidate onSubmit={(event) => track(submit(event))} className="grid min-h-0">
+        <form
+            method="post"
+            noValidate
+            onSubmit={(event) => track(submit(event))}
+            className="grid min-h-0"
+        >
             <StepDialogFrame
                 kind="dialog"
                 rail={
@@ -176,15 +184,18 @@ function DeleteAccountSteps(): ReactNode {
                     <form.Field name="password">
                         {(field) => (
                             <TextField
-                                id="delete-account-password"
+                                id={PASSWORD_INPUT_ID}
                                 label="Senha"
                                 type="password"
                                 autoComplete="current-password"
                                 ref={focusWhenShown}
                                 value={field.state.value}
-                                onBlur={field.handleBlur}
+                                onBlur={validateOnBlur(field.handleBlur)}
                                 onValueChange={field.handleChange}
-                                errors={toErrorMessages(field.state.meta.errors)}
+                                errors={fieldMessages(
+                                    field.state,
+                                    deleteAccountSchema.shape.password,
+                                )}
                             />
                         )}
                     </form.Field>

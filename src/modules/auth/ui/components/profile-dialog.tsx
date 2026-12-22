@@ -15,7 +15,8 @@ import { cn } from "#/shared/ui/cn";
 import { Dialog, DialogContent } from "#/shared/ui/dialog";
 import { focusWhenShown } from "#/shared/ui/focus-when-shown";
 import { FormAlert } from "#/shared/ui/form-alert";
-import { toErrorMessages } from "#/shared/ui/form-errors";
+import { fieldMessages } from "#/shared/ui/form-errors";
+import { toErrorMessage } from "#/shared/ui/to-error-message";
 import { StepBackButton } from "#/shared/ui/step-back-button";
 import {
     STEP_DIALOG_CONTENT_CLASS,
@@ -25,8 +26,9 @@ import {
 import { StepRail } from "#/shared/ui/step-rail";
 import { TextField } from "#/shared/ui/text-field";
 import { useSteps } from "#/shared/ui/use-steps";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 
 const appRoute = getRouteApi("/_app");
 const SAVE_FAILED_MESSAGE = "Não foi possível salvar o nome. Tente novamente.";
@@ -46,19 +48,12 @@ const STEPS = [
     },
 ] as const;
 
+const PROFILE_NAME_ID = "profile-name";
 const NAME_STEP_INDEX = 1;
 
 export type ProfileStep = "photo" | "name";
 
 const STEP_INDEXES: Record<ProfileStep, number> = { photo: 0, name: NAME_STEP_INDEX };
-
-function toErrorMessage(error: unknown): string {
-    if (error instanceof Error) {
-        return error.message;
-    }
-
-    return SAVE_FAILED_MESSAGE;
-}
 
 /** The name form: saves through the server, then reloads the signed-in user to show it. */
 function useProfileNameForm(onDone: () => void) {
@@ -71,13 +66,14 @@ function useProfileNameForm(onDone: () => void) {
         defaultValues: { name: user.name },
         validationLogic: FORM_VALIDATION_LOGIC,
         validators: { onDynamic: profileNameSchema },
+        onSubmitInvalid: () => document.getElementById(PROFILE_NAME_ID)?.focus(),
         onSubmit: async ({ value }) => {
             setErrorMessage(null);
 
             try {
                 await renameUser({ data: value });
             } catch (error) {
-                setErrorMessage(toErrorMessage(error));
+                setErrorMessage(toErrorMessage(error, SAVE_FAILED_MESSAGE));
                 return;
             }
 
@@ -121,11 +117,16 @@ function ProfileSteps({ initialStep, onDone }: ProfileStepsProps): ReactNode {
             return;
         }
 
-        await form.handleSubmit();
+        await submitFormOnce(form);
     };
 
     return (
-        <form noValidate onSubmit={(event) => track(submit(event))} className="grid min-h-0">
+        <form
+            method="post"
+            noValidate
+            onSubmit={(event) => track(submit(event))}
+            className="grid min-h-0"
+        >
             <StepDialogFrame
                 kind="dialog"
                 rail={
@@ -160,14 +161,14 @@ function ProfileSteps({ initialStep, onDone }: ProfileStepsProps): ReactNode {
                         {(field) => (
                             <TextField
                                 ref={focusWhenShown}
-                                id="profile-name"
+                                id={PROFILE_NAME_ID}
                                 label="Nome"
                                 autoComplete="name"
                                 autoCapitalize="words"
                                 value={field.state.value}
-                                onBlur={field.handleBlur}
+                                onBlur={validateOnBlur(field.handleBlur)}
                                 onValueChange={field.handleChange}
-                                errors={toErrorMessages(field.state.meta.errors)}
+                                errors={fieldMessages(field.state, profileNameSchema.shape.name)}
                             />
                         )}
                     </form.Field>

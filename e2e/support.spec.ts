@@ -30,6 +30,51 @@ test("starts a conversation about an area and reads it back", async ({ page }) =
     await expectNoAccessibilityViolations(page);
 });
 
+test("keeps the reply after a failed request and accepts a single retry", async ({ page }) => {
+    await useOwnClientAddress(page);
+    await signUp(page, createTestAccount());
+    await openPage(page, "/support/new?topic=clips");
+    await page.getByLabel("Assunto").fill("Preciso de ajuda");
+    await page.getByLabel("Mensagem").fill("Como faço um corte?");
+    await page.getByLabel("Assunto").press("Enter");
+    const reply = page.getByLabel("Responder", { exact: true });
+    const draft = "Consegui enviar o vídeo.";
+    await reply.fill(draft);
+
+    const requests = "**/_serverFn/**";
+    let attempts = 0;
+    await page.route(requests, async (route) => {
+        const request = route.request();
+        if (request.method() !== "POST" || request.postData()?.includes(draft) !== true) {
+            await route.continue();
+            return;
+        }
+
+        attempts += 1;
+        await route.fulfill({ status: 500, json: { message: "internal error" } });
+    });
+
+    const form = page.locator("form").filter({ has: reply });
+    await form.evaluate((element) => {
+        if (element instanceof HTMLFormElement === false) {
+            throw new Error("Missing reply form");
+        }
+
+        element.requestSubmit();
+        element.requestSubmit();
+    });
+    await expect(form.getByRole("alert")).toContainText("Não foi possível enviar a resposta");
+    await expect(reply).toHaveValue(draft);
+    await expect(reply).toBeEditable();
+    expect(attempts).toBe(1);
+
+    await page.unroute(requests);
+    await form.getByRole("button", { name: "Responder" }).click();
+    await expect(page.getByText(draft, { exact: true })).toBeVisible();
+    await expect(reply).toHaveValue("");
+    await expect(form.getByRole("alert")).toHaveCount(0);
+});
+
 test("reaches the contact form from sign-in without an account", async ({ page }) => {
     await useOwnClientAddress(page);
     await openPage(page, "/sign-in");

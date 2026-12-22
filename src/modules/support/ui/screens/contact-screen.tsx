@@ -8,14 +8,15 @@ import { sendContactMessage } from "#/modules/support/server/contact-functions";
 import { Button } from "#/shared/ui/button";
 import { CaptchaField } from "#/shared/ui/captcha-field";
 import { FormAlert } from "#/shared/ui/form-alert";
-import { toErrorMessages } from "#/shared/ui/form-errors";
+import { fieldMessages } from "#/shared/ui/form-errors";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 import { HoneypotField } from "#/shared/ui/honeypot-field";
 import { TextAreaField } from "#/shared/ui/text-area-field";
 import { TextField } from "#/shared/ui/text-field";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
 import { CAPTCHA_PENDING_MESSAGE, useCaptcha } from "#/shared/ui/use-captcha";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 
 const FIELD_NAMES = ["email", "message"] as const;
@@ -67,11 +68,12 @@ function ContactForm({
 
     return (
         <form
+            method="post"
             noValidate
             className="grid gap-4"
             onSubmit={(event) => {
                 event.preventDefault();
-                track(form.handleSubmit());
+                track(submitFormOnce(form));
             }}
         >
             <form.Field name="email">
@@ -84,9 +86,9 @@ function ContactForm({
                         spellCheck={false}
                         autoCapitalize="none"
                         value={field.state.value}
-                        onBlur={field.handleBlur}
+                        onBlur={validateOnBlur(field.handleBlur)}
                         onValueChange={field.handleChange}
-                        errors={toErrorMessages(field.state.meta.errors)}
+                        errors={fieldMessages(field.state, contactFormSchema.shape.email)}
                     />
                 )}
             </form.Field>
@@ -96,9 +98,9 @@ function ContactForm({
                         id="message"
                         label="Mensagem"
                         value={field.state.value}
-                        onBlur={field.handleBlur}
+                        onBlur={validateOnBlur(field.handleBlur)}
                         onValueChange={field.handleChange}
-                        errors={toErrorMessages(field.state.meta.errors)}
+                        errors={fieldMessages(field.state, contactFormSchema.shape.message)}
                     />
                 )}
             </form.Field>

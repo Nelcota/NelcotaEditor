@@ -12,10 +12,11 @@ import { Alert } from "#/shared/ui/alert";
 import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { focusFirstInvalidField } from "#/shared/ui/focus-first-invalid-field";
-import { toErrorMessages } from "#/shared/ui/form-errors";
+import { fieldMessages } from "#/shared/ui/form-errors";
 import { TextField } from "#/shared/ui/text-field";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 
 const FIELD_NAMES = ["email"] as const;
 /** The email's link opens Better Auth, which forwards a valid token to this screen. */
@@ -90,11 +91,12 @@ export function ForgotPasswordScreen({ captchaSiteKey }: ForgotPasswordScreenPro
     return (
         <AuthEntryLayout {...ENTRY_TEXT}>
             <form
+                method="post"
                 noValidate
                 className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    track(form.handleSubmit());
+                    track(submitFormOnce(form));
                 }}
             >
                 <form.Field name="email">
@@ -108,9 +110,9 @@ export function ForgotPasswordScreen({ captchaSiteKey }: ForgotPasswordScreenPro
                             autoCapitalize="none"
                             enterKeyHint="send"
                             value={field.state.value}
-                            onBlur={field.handleBlur}
+                            onBlur={validateOnBlur(field.handleBlur)}
                             onValueChange={field.handleChange}
-                            errors={toErrorMessages(field.state.meta.errors)}
+                            errors={fieldMessages(field.state, forgotPasswordSchema.shape.email)}
                         />
                     )}
                 </form.Field>

@@ -11,8 +11,8 @@ import { cn } from "#/shared/ui/cn";
 import { Dialog, DialogClose, DialogContent } from "#/shared/ui/dialog";
 import { focusWhenShown } from "#/shared/ui/focus-when-shown";
 import { FormAlert } from "#/shared/ui/form-alert";
-import { toErrorMessages } from "#/shared/ui/form-errors";
-import { FORM_VALIDATION_LOGIC } from "#/shared/ui/form-validation-logic";
+import { fieldMessages } from "#/shared/ui/form-errors";
+import { FORM_VALIDATION_LOGIC, validateOnBlur } from "#/shared/ui/form-validation-logic";
 import {
     STEP_DIALOG_CONTENT_CLASS,
     STEP_DIALOG_SINGLE_CLASS,
@@ -20,6 +20,7 @@ import {
 } from "#/shared/ui/step-dialog-frame";
 import { TextField } from "#/shared/ui/text-field";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
+import { submitFormOnce } from "#/shared/ui/submit-form-once";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 
 const FALLBACK_ERROR_MESSAGE =
@@ -71,11 +72,12 @@ function RenameEditForm({ edit, onDone }: RenameEditFormProps): ReactNode {
 
     return (
         <form
+            method="post"
             noValidate
             className="grid min-h-0"
             onSubmit={(event) => {
                 event.preventDefault();
-                track(form.handleSubmit());
+                track(submitFormOnce(form));
             }}
         >
             <StepDialogFrame
@@ -115,9 +117,9 @@ function RenameEditForm({ edit, onDone }: RenameEditFormProps): ReactNode {
                             label="Nome"
                             autoComplete="off"
                             value={field.state.value}
-                            onBlur={field.handleBlur}
+                            onBlur={validateOnBlur(field.handleBlur)}
                             onValueChange={field.handleChange}
-                            errors={toErrorMessages(field.state.meta.errors)}
+                            errors={fieldMessages(field.state, renameEditFormSchema.shape.title)}
                         />
                     )}
                 </form.Field>
