@@ -43,12 +43,12 @@ export function StatusBadge({ tone, label }: StatusBadgeProps): ReactNode {
     return (
         <span
             className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium",
+                "inline-flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium",
                 style.className,
             )}
         >
             <Icon className="size-4" aria-hidden="true" />
-            {label}
+            <span className="min-w-0 wrap-anywhere">{label}</span>
         </span>
     );
 }

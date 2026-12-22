@@ -25,10 +25,10 @@ const DESCRIPTIONS: Record<StepDialogKind, ComponentType<TextSlotProps>> = {
 
 /**
  * The classes every stepped dialog's content takes: no padding of its own (the frame pads each
- * part), the popover fill, and the close button 20px in (24px from `sm` up).
+ * part), the popover fill, and the close button aligned with the heading.
  */
 export const STEP_DIALOG_CONTENT_CLASS =
-    "gap-0 overflow-hidden bg-popover p-0 [--dialog-padding:--spacing(5)] sm:[--dialog-padding:--spacing(6)]";
+    "@container/dialog max-w-[calc(100%-1rem)] grid-cols-1 gap-0 overflow-y-auto overscroll-contain bg-popover p-0 wrap-anywhere [--dialog-padding:--spacing(4)]";
 
 /** A dialog with a rail: wide enough for the rail and a two-column field, and a steady height. */
 export const STEP_DIALOG_WIDE_CLASS =
@@ -106,7 +106,7 @@ function FrameHeader(props: FrameHeaderProps): ReactNode {
             ref={headerRef}
             tabIndex={-1}
             className={cn(
-                "grid gap-1 px-5 pt-5 pe-16 outline-none sm:px-7 sm:pt-6 sm:pe-16",
+                "grid grid-cols-1 gap-1 px-3 pt-4 pe-14 @max-xs/dialog:pt-14 @max-xs/dialog:pe-3 outline-none @sm/dialog:px-6 @sm/dialog:pe-16",
                 hasContent === false && "pb-5 sm:pb-6",
             )}
         >
@@ -140,18 +140,21 @@ export function StepDialogFrame(props: StepDialogFrameProps): ReactNode {
 
     return (
         <div
-            className={cn("grid min-h-0", rail !== null && "sm:grid-cols-[15.5rem_minmax(0,1fr)]")}
+            className={cn(
+                "grid min-h-0 min-w-0 grid-cols-1",
+                rail !== null && "@2xl/dialog:grid-cols-[15.5rem_minmax(0,1fr)]",
+            )}
         >
             {rail}
-            <div className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto]">
+            <div className="grid min-h-0 min-w-0 grid-cols-1 grid-rows-[auto_1fr_auto] @2xl/dialog:grid-rows-[auto_minmax(10rem,1fr)_auto]">
                 <FrameHeader {...props} hasContent={hasContent} headerRef={headerRef} />
                 {hasContent === true && (
-                    <div className="grid min-h-0 content-start gap-5 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+                    <div className="@container/fields grid min-w-0 grid-cols-1 content-start gap-5 px-3 py-4 @sm/dialog:px-6 @2xl/dialog:min-h-0 @2xl/dialog:overflow-y-auto">
                         {children}
                     </div>
                 )}
                 {hasContent === false && <div aria-hidden="true" />}
-                <footer className="flex items-center gap-3 border-t px-5 py-4 sm:px-7">
+                <footer className="flex min-w-0 flex-wrap items-center gap-3 border-t px-3 py-4 @sm/dialog:px-6 @max-xs/dialog:flex-col @max-xs/dialog:items-stretch @max-xs/dialog:[&>*]:ms-0 @max-xs/dialog:[&>*]:flex-auto">
                     {footer}
                 </footer>
             </div>

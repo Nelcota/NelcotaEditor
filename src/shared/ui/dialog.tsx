@@ -26,15 +26,43 @@ function DialogOverlay({
 function DialogContent({
     className,
     children,
+    onOpenAutoFocus,
+    onCloseAutoFocus,
     ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+    // Controlled dialogs can open from a button outside the Radix trigger tree.
+    const opener = React.useRef<HTMLElement | null>(null);
+
+    function rememberOpener(event: Event): void {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active !== document.body) {
+            opener.current = active;
+        }
+
+        onOpenAutoFocus?.(event);
+    }
+
+    function restoreFocus(event: Event): void {
+        onCloseAutoFocus?.(event);
+        const target = opener.current;
+        opener.current = null;
+        if (event.defaultPrevented || target?.isConnected !== true || target.matches(":disabled")) {
+            return;
+        }
+
+        event.preventDefault();
+        target.focus();
+    }
+
     return (
         <DialogPrimitive.Portal>
             <DialogOverlay />
             <DialogPrimitive.Content
                 data-slot="dialog-content"
+                onOpenAutoFocus={rememberOpener}
+                onCloseAutoFocus={restoreFocus}
                 className={cn(
-                    "fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-5 overflow-y-auto overscroll-contain rounded-xl border border-card-border bg-popover p-(--dialog-padding) [--dialog-padding:--spacing(6)] outline-none ease-out data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-99 data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 sm:max-w-xl",
+                    "fixed top-[50%] left-[50%] z-50 grid grid-cols-1 wrap-anywhere max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-5 overflow-y-auto overscroll-contain rounded-xl border border-card-border bg-popover p-(--dialog-padding) [--dialog-padding:--spacing(6)] outline-none ease-out data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-99 data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 sm:max-w-xl",
                     className,
                 )}
                 {...props}

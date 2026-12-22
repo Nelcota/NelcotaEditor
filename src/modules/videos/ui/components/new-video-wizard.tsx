@@ -90,7 +90,7 @@ function WizardFooter({ isFirst, isReview, isBusy, onBack }: WizardFooterProps):
             <Button
                 type="submit"
                 size="lg"
-                className="ms-auto font-medium max-sm:flex-1 sm:min-w-40"
+                className="ms-auto font-medium max-sm:flex-1 @sm/dialog:min-w-40"
                 disabled={isBusy}
                 aria-busy={isBusy}
             >

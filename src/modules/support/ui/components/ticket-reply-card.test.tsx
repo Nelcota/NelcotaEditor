@@ -29,7 +29,7 @@ describe("TicketReplyCard", () => {
     it("shows the error of an empty answer on submit and focuses the field", async () => {
         const { user, onSend, field } = renderCard();
 
-        await user.click(screen.getByRole("button", { name: "Enviar resposta" }));
+        await user.click(screen.getByRole("button", { name: "Responder" }));
 
         expect(await screen.findByText(EMPTY_MESSAGE_ERROR)).toBeDefined();
         expect(document.activeElement).toBe(field);
@@ -38,7 +38,7 @@ describe("TicketReplyCard", () => {
 
     it("clears the error as soon as the answer is typed after a refused submit", async () => {
         const { user, field } = renderCard();
-        await user.click(screen.getByRole("button", { name: "Enviar resposta" }));
+        await user.click(screen.getByRole("button", { name: "Responder" }));
         await screen.findByText(EMPTY_MESSAGE_ERROR);
 
         await user.type(field, "Obrigado");
@@ -49,7 +49,7 @@ describe("TicketReplyCard", () => {
 
     it("keeps the error of an empty answer when the field loses focus", async () => {
         const { user } = renderCard();
-        await user.click(screen.getByRole("button", { name: "Enviar resposta" }));
+        await user.click(screen.getByRole("button", { name: "Responder" }));
         await screen.findByText(EMPTY_MESSAGE_ERROR);
 
         await user.tab();

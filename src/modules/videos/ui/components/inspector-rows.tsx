@@ -3,9 +3,8 @@ import type { ReactNode } from "react";
 import type { IconComponent } from "#/shared/ui/icon-component";
 import { cn } from "#/shared/ui/cn";
 
-// Rows: 16px in on both sides, a 20px icon, the label 12px after it. Every row in a card is 56px.
 const ROW_CLASS =
-    "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start text-base outline-none [&>svg:first-child]:size-5 [&>svg:first-child]:shrink-0";
+    "flex min-h-14 w-full flex-wrap items-center gap-2 px-2 @sm/rows:px-4 py-2 text-start text-base outline-none [&>svg:first-child]:size-5 [&>svg:first-child]:shrink-0";
 
 const ACTION_ROW_CLASS =
     "transition-[background-color,scale] hover:bg-foreground/[0.03] motion-safe:not-disabled:active:scale-99 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
@@ -24,9 +23,9 @@ export function InspectorRowContent({ icon, label, value, hasChevron = false }: 
     return (
         <>
             <Icon aria-hidden="true" />
-            <span className="min-w-0 flex-1 font-medium">{label}</span>
+            <span className="min-w-0 grow basis-20 font-medium">{label}</span>
             {value !== undefined && (
-                <span className="min-w-0 truncate text-sm text-muted-foreground tabular-nums">
+                <span className="min-w-0 max-w-full text-sm wrap-anywhere text-muted-foreground tabular-nums">
                     {value}
                 </span>
             )}
@@ -88,7 +87,7 @@ export function InspectorGroup({ title, children }: InspectorGroupProps): ReactN
     return (
         <section aria-label={title} className="grid gap-2">
             <h3 className="px-1 text-sm text-muted-foreground">{title}</h3>
-            <ul className="divide-y overflow-hidden rounded-2xl border bg-background">
+            <ul className="@container/rows divide-y rounded-2xl border bg-background">
                 {children}
             </ul>
         </section>

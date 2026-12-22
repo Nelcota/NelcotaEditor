@@ -24,10 +24,10 @@ export function BestClipCard({ item }: { item: LibraryClip }) {
     const clip = item.clip;
 
     return (
-        <li className="grid snap-start content-start gap-2">
+        <li className="grid min-w-0 grid-cols-1 snap-start content-start gap-2">
             <BestClipMedia title={clip.title} fileUrl={clip.fileUrl} />
-            <div className="grid gap-1">
-                <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground tabular-nums">
+            <div className="grid grid-cols-1 gap-1">
+                <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground tabular-nums">
                     <ScoreChip
                         score={clip.score}
                         scale={SCORE_SCALE}
@@ -36,14 +36,14 @@ export function BestClipCard({ item }: { item: LibraryClip }) {
                     />
                     {formatClock(clip.endSeconds - clip.startSeconds)}
                 </p>
-                <p title={clip.title} className="line-clamp-2 text-sm leading-snug font-medium">
+                <p title={clip.title} className="wrap-anywhere text-sm leading-snug font-medium">
                     {clip.title}
                 </p>
                 <Link
                     to="/videos/$videoId"
                     params={{ videoId: item.videoId }}
                     title={item.videoTitle}
-                    className={cn(textLinkClass, "block truncate text-xs")}
+                    className={cn(textLinkClass, "block wrap-anywhere text-xs")}
                 >
                     {item.videoTitle}
                 </Link>

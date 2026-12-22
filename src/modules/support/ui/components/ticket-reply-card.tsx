@@ -49,7 +49,7 @@ function useReplyForm(onSend: TicketReplyCardProps["onSend"]) {
     return { form, errorMessage };
 }
 
-/** The answer box as one card: the label on top, a borderless text area, the hint and Enviar. */
+/** The answer box as one card: the label on top, a borderless text area, the hint and the reply action. */
 export function TicketReplyCard({ hint, onSend }: TicketReplyCardProps): ReactNode {
     const track = useTrackPromise();
     const hintId = useId();
@@ -59,7 +59,7 @@ export function TicketReplyCard({ hint, onSend }: TicketReplyCardProps): ReactNo
     return (
         <form
             noValidate
-            className="grid gap-3 rounded-2xl border border-card-border bg-card p-4 sm:p-5 transition-[border-color,box-shadow] focus-within:border-primary/60 focus-within:ring-4 focus-within:ring-ring/30"
+            className="grid grid-cols-1 gap-3 rounded-2xl border border-card-border bg-card p-3 @sm:p-5 transition-[border-color,box-shadow] focus-within:border-primary/60 focus-within:ring-4 focus-within:ring-ring/30"
             onSubmit={(event) => {
                 event.preventDefault();
                 track(form.handleSubmit());
@@ -84,7 +84,7 @@ export function TicketReplyCard({ hint, onSend }: TicketReplyCardProps): ReactNo
                                 onChange={(event) => field.handleChange(event.target.value)}
                                 aria-invalid={hasErrors}
                                 aria-describedby={`${hintId} ${errorId}`}
-                                className="min-h-20 w-full resize-y bg-transparent text-base outline-none"
+                                className="min-h-20 w-full min-w-0 resize-y bg-transparent text-base outline-none"
                             />
                             <p id={errorId} className="text-sm text-destructive">
                                 {errors.join(" ")}
@@ -100,8 +100,13 @@ export function TicketReplyCard({ hint, onSend }: TicketReplyCardProps): ReactNo
                 </p>
                 <form.Subscribe selector={(state) => state.isSubmitting}>
                     {(isSubmitting) => (
-                        <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
-                            Enviar resposta
+                        <Button
+                            className="px-2 @sm:px-4"
+                            type="submit"
+                            disabled={isSubmitting}
+                            aria-busy={isSubmitting}
+                        >
+                            Responder
                         </Button>
                     )}
                 </form.Subscribe>

@@ -19,7 +19,7 @@ interface ToolbarSelectProps<Value extends string> {
 
 /** The reference's "Filtros" and "Colunas" buttons: a filled box with blue text and icon. */
 const TRIGGER_CLASS =
-    "h-10 w-full rounded-xl border-transparent bg-card font-semibold text-primary-ink hover:border-input/40 hover:bg-accent sm:w-auto";
+    "min-h-10 w-full rounded-xl border-transparent bg-card font-semibold text-primary-ink hover:border-input/40 hover:bg-accent sm:w-auto";
 
 /** A filter, order or view choice beside a list's search box, the same on every list. */
 export function ToolbarSelect<Value extends string>(props: ToolbarSelectProps<Value>): ReactNode {

@@ -63,7 +63,7 @@ export function ReplyForm({
     return (
         <form
             noValidate
-            className="grid max-w-3xl gap-3"
+            className="grid grid-cols-1 max-w-3xl gap-3"
             onSubmit={(event) => {
                 event.preventDefault();
                 track(form.handleSubmit());

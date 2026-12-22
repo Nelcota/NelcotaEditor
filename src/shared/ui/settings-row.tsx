@@ -29,13 +29,13 @@ export function SettingsRow({
     return (
         <div
             className={cn(
-                "flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 sm:gap-x-6 sm:px-6",
+                "flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 px-3 py-4 @sm/settings:px-5 @lg/settings:gap-x-6 @lg/settings:px-6",
                 className,
             )}
         >
-            <div className="flex min-w-40 flex-[1_1_12rem] items-center gap-4">
+            <div className="flex min-w-0 max-w-full flex-[1_1_12rem] flex-wrap items-center gap-4">
                 {art}
-                <div className="grid min-w-0 grid-cols-1 gap-1">
+                <div className="grid min-w-0 flex-[1_1_8rem] grid-cols-1 gap-1">
                     <span id={labelId} className="text-base font-semibold">
                         {label}
                     </span>
@@ -44,7 +44,9 @@ export function SettingsRow({
                     )}
                 </div>
             </div>
-            {children !== undefined && <div className="flex shrink-0 items-center">{children}</div>}
+            {children !== undefined && (
+                <div className="flex min-w-0 max-w-full flex-wrap items-center">{children}</div>
+            )}
         </div>
     );
 }

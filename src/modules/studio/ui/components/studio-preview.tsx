@@ -61,7 +61,7 @@ function PreviewControls({ draft, playback }: Pick<StudioPreviewProps, "draft" |
     }
 
     return (
-        <div className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-black/60 p-2 text-white">
+        <div className="absolute inset-x-0 bottom-0 z-20 flex flex-wrap items-center gap-2 bg-black/60 p-2 text-white">
             <ControlButton label={label} icon={Icon} size="md" onClick={playback.togglePlay} />
             <span className="text-xs font-semibold tabular-nums">
                 {formatClock(playedSeconds)} / {formatClock(lengthSeconds)}
@@ -74,7 +74,7 @@ function PreviewControls({ draft, playback }: Pick<StudioPreviewProps, "draft" |
                 step={1 / TENTHS_PER_SECOND}
                 value={currentSeconds}
                 onChange={(event) => playback.seek(Number(event.target.value))}
-                className="range-media min-w-0 flex-1 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-ring"
+                className="range-media min-w-0 grow basis-20 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-ring"
             />
         </div>
     );

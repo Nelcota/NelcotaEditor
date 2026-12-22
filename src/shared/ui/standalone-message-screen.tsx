@@ -41,7 +41,7 @@ function MessageBody({
     hasBrand,
 }: MessageBodyProps): ReactNode {
     return (
-        <div className="grid max-w-md justify-items-center gap-4 text-center">
+        <div className="grid min-w-0 max-w-md grid-cols-1 wrap-anywhere justify-items-center gap-4 text-center">
             {hasBrand === true && <BrandMark className="h-14" />}
             {/* Focused only from code, to announce the page; it is not a stop for Tab. */}
             <h1
@@ -52,7 +52,7 @@ function MessageBody({
                 {title}
             </h1>
             <p className="text-muted-foreground">{description}</p>
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
+            <div className="mt-2 flex max-w-full flex-wrap justify-center gap-2">
                 {actions}
                 {returnLink ?? <HomeLink />}
             </div>
@@ -69,14 +69,14 @@ export function StandaloneMessageScreen(props: StandaloneMessageScreenProps): Re
 
     if (isInsideAppPanel === true) {
         return (
-            <div className="grid place-items-center py-12">
+            <div className="grid grid-cols-1 place-items-center py-12">
                 <MessageBody {...props} hasBrand={false} />
             </div>
         );
     }
 
     return (
-        <main className="grid min-h-dvh place-items-center px-4 py-12">
+        <main className="grid min-h-dvh grid-cols-1 place-items-center px-4 py-12">
             <MessageBody {...props} hasBrand={true} />
         </main>
     );

@@ -121,7 +121,10 @@ function combineProgress(
  * Polls the videos still in progress while any is, at the pace their stage calls for, and keeps
  * every list current. Returns the latest numbers, a finished video's last stage included.
  */
-export function useVideoProgressWatch(): Array<VideoProgress> {
+export function useVideoProgressWatch(): {
+    progress: Array<VideoProgress>;
+    hasSyncIssue: boolean;
+} {
     const queryClient = useQueryClient();
     const workingQuery = useQuery(workingVideosQueryOptions());
     const watched = workingQuery.data ?? [];
@@ -143,5 +146,12 @@ export function useVideoProgressWatch(): Array<VideoProgress> {
         refetchInterval: pollWhileProcessing(watched.map((video) => video.status)),
     });
 
-    return combineProgress(progressQuery.data ?? [], watched);
+    return {
+        progress: combineProgress(progressQuery.data ?? [], watched),
+        hasSyncIssue:
+            workingQuery.failureCount > 0 ||
+            workingQuery.isPaused === true ||
+            (watchedIds.length > 0 &&
+                (progressQuery.failureCount > 0 || progressQuery.isPaused === true)),
+    };
 }

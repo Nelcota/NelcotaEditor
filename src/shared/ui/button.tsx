@@ -5,7 +5,7 @@ import { Slot } from "radix-ui";
 import { Spinner } from "#/shared/ui/spinner";
 
 const buttonVariants = cva(
-    "group inline-flex shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale,opacity,filter] outline-none motion-safe:not-disabled:not-aria-disabled:active:scale-99 aria-busy:cursor-progress focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-busy:disabled:opacity-100 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+    "group inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-xl text-center text-sm font-medium wrap-anywhere whitespace-normal transition-[color,background-color,border-color,box-shadow,scale,opacity,filter] outline-none motion-safe:not-disabled:not-aria-disabled:active:scale-99 aria-busy:cursor-progress focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-busy:disabled:opacity-100 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
     {
         variants: {
             variant: {
@@ -22,10 +22,10 @@ const buttonVariants = cva(
                 link: "text-primary-ink underline-offset-4 not-disabled:hover:underline",
             },
             size: {
-                default: "h-10 px-4 py-2 has-[>svg]:px-3.5",
-                xs: "h-6 gap-1 rounded-lg px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-                sm: "h-8 gap-1.5 rounded-lg px-3 has-[>svg]:px-2.5",
-                lg: "h-11 rounded-xl px-6 has-[>svg]:px-4",
+                default: "min-h-10 px-4 py-2 has-[>svg]:px-3.5",
+                xs: "min-h-6 gap-1 rounded-lg px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+                sm: "min-h-8 gap-1.5 rounded-lg px-3 has-[>svg]:px-2.5",
+                lg: "min-h-11 rounded-xl px-6 py-2 has-[>svg]:px-4",
                 icon: "size-10",
                 "icon-xs": "size-6 rounded-lg [&_svg:not([class*='size-'])]:size-3",
                 // 44px on touch screens, the minimum comfortable finger target.
@@ -48,7 +48,7 @@ const buttonVariants = cva(
  */
 const textLinkClass = cn(
     buttonVariants({ variant: "link", size: "text" }),
-    "underline decoration-primary-ink/40 not-disabled:hover:decoration-primary-ink",
+    "inline text-start underline decoration-primary-ink/40 not-disabled:hover:decoration-primary-ink",
 );
 
 type ButtonProps = React.ComponentProps<"button"> &

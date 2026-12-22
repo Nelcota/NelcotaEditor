@@ -55,7 +55,7 @@ function NameField({ video, onRename }: { video: VideoSummary; onRename: () => v
                 aria-label={`Renomear: ${video.title}`}
                 className="min-h-12 rounded-xl border bg-background px-4 py-3 text-start text-base leading-snug [overflow-wrap:anywhere] outline-none transition-[border-color,box-shadow,scale] hover:border-ring/50 focus-visible:ring-4 focus-visible:ring-ring motion-safe:not-disabled:active:scale-99 disabled:cursor-default disabled:hover:border-border"
             >
-                {video.title}
+                <span className="block wrap-anywhere">{video.title}</span>
             </button>
         </div>
     );
@@ -156,7 +156,7 @@ export function VideoInspector({ details }: VideoInspectorProps): ReactNode {
     const isWorking = isVideoWorking(video.status);
 
     return (
-        <div className="grid gap-6">
+        <div className="grid grid-cols-1 gap-6">
             <InspectorIdentity video={video} />
             <NameField video={video} onRename={() => setOpenDialog("rename")} />
             <InspectorGroup title="Cortes">

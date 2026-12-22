@@ -77,11 +77,11 @@ export function VideoHeader({ video, isInspectorShown }: VideoHeaderProps): Reac
 
     return (
         <header className="grid gap-2">
-            <div className="flex items-start gap-4">
-                <div className="grid min-w-0 flex-1 gap-1.5">
+            <div className="flex flex-wrap items-start gap-4">
+                <div className="grid min-w-0 grow basis-44 grid-cols-1 gap-1.5">
                     <h1
                         className={cn(
-                            "line-clamp-2 text-title font-semibold tracking-title text-balance [overflow-wrap:anywhere]",
+                            "text-title font-semibold tracking-title text-balance [overflow-wrap:anywhere]",
                             isInspectorShown === true && "lg:sr-only",
                         )}
                     >

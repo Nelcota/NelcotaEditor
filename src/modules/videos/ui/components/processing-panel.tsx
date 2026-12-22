@@ -70,7 +70,7 @@ function StepCrew({ status, state }: StepCrewProps): ReactNode {
 
 function ProcessingSteps({ status }: { status: VideoStatus }): ReactNode {
     return (
-        <ol className="processing-crew grid grid-cols-2 gap-x-3 gap-y-5 @3xl:grid-cols-4 @3xl:gap-x-6">
+        <ol className="processing-crew grid grid-cols-1 @3xs:grid-cols-2 gap-x-3 gap-y-5 @3xl:grid-cols-4 @3xl:gap-x-6">
             {PROCESSING_STEPS.map((step) => {
                 const state = stepState(step.status, status);
 
@@ -95,7 +95,7 @@ export function ProcessingPanel({ video }: { video: VideoSummary }): ReactNode {
     return (
         <section
             aria-label="Processamento do vídeo"
-            className="@container grid gap-6 rounded-2xl border bg-popover p-4 sm:p-6"
+            className="@container grid grid-cols-1 gap-6 rounded-2xl border bg-popover p-3 sm:p-6"
         >
             <ProcessingStatus video={video} />
             <ProcessingSteps status={status} />

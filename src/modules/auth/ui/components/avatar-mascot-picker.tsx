@@ -27,11 +27,11 @@ export function AvatarMascotPicker({
     };
 
     return (
-        <fieldset aria-busy={isBusy}>
+        <fieldset className="min-w-0" aria-busy={isBusy}>
             <legend className="float-left mb-4 w-full text-sm font-medium">
                 Ou escolha um mascote
             </legend>
-            <div className="clear-both grid grid-cols-5 gap-3">
+            <div className="clear-both grid grid-cols-3 gap-2 @xs/fields:grid-cols-5 @sm/fields:gap-3">
                 {MASCOT_INDEXES.map((index) => (
                     <button
                         key={index}

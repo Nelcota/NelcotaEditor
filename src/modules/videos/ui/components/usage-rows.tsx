@@ -112,7 +112,7 @@ function StorageRow({ usage }: { usage: UsageSummary }): ReactNode {
         <SettingsRow label="Espaço" description={describeStorage(usedPercent, usedLabel)}>
             <div
                 aria-hidden="true"
-                className="h-1.5 w-48 overflow-hidden rounded-full bg-foreground/10"
+                className="h-1.5 w-48 max-w-full overflow-hidden rounded-full bg-foreground/10"
             >
                 <div
                     className={cn(

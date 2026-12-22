@@ -6,7 +6,8 @@ import { CopyTextButton } from "#/shared/ui/copy-text-button";
 import { Spinner } from "#/shared/ui/spinner";
 import { OpenClaudeConnectorForm } from "#/modules/viral-formats/ui/components/open-claude-connector-form";
 
-const STRONG_CLASS = "font-semibold text-foreground";
+const STRONG_CLASS =
+    "inline-block max-w-full align-bottom font-semibold text-foreground wrap-anywhere";
 
 /**
  * How to add Editor Oculto to Claude as a custom connector. Claude's link opens its connector form
@@ -19,13 +20,13 @@ export function ClaudeConnectSteps({ mcpUrl }: { mcpUrl: string }): ReactNode {
             <div className="grid gap-2">
                 <p className="text-sm font-medium">Endereço do Editor Oculto</p>
                 <div className="flex flex-wrap items-center gap-2">
-                    <code className="min-h-10 min-w-56 flex-1 rounded-xl border border-input bg-background px-3 py-2 font-mono text-sm [overflow-wrap:anywhere]">
+                    <code className="min-h-10 min-w-0 grow basis-56 rounded-xl border border-input bg-background px-3 py-2 font-mono text-sm [overflow-wrap:anywhere]">
                         {mcpUrl}
                     </code>
                     <CopyTextButton text={mcpUrl} label="Copiar endereço" />
                 </div>
             </div>
-            <ol className="grid list-inside list-decimal gap-2.5 text-muted-foreground marker:font-bold marker:text-primary-ink">
+            <ol className="grid list-outside list-decimal gap-2.5 ps-5 leading-relaxed text-muted-foreground marker:font-bold marker:text-primary-ink">
                 <li>
                     Confira se você tem o <span className={STRONG_CLASS}>Claude Pro</span> ativo. A
                     aula no{" "}

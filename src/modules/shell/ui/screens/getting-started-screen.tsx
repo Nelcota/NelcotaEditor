@@ -28,16 +28,15 @@ export function GettingStartedScreen(): ReactNode {
                     onDone={() => finish(shown)}
                 />
             )}
-            <p className="text-meta text-muted-foreground">
-                Já tem tudo configurado?{" "}
+            <p className="flex flex-wrap items-baseline gap-x-1 gap-y-1 text-meta text-muted-foreground">
+                <span>Já tem tudo configurado?</span>
                 <Link to="/formats" className={textLinkClass}>
                     Ir para os formatos
-                </Link>{" "}
-                ou{" "}
+                </Link>
+                <span>ou</span>
                 <Link to="/clips-getting-started" className={textLinkClass}>
                     fazer cortes
                 </Link>
-                .
             </p>
         </div>
     );

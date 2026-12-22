@@ -17,7 +17,7 @@ import {
     formatTicketNumber,
     toThreadMessages,
 } from "#/modules/support/model/ticket-display";
-import { Button, textLinkClass } from "#/shared/ui/button";
+import { Button } from "#/shared/ui/button";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { formatDate } from "#/shared/ui/format";
 import { MessageThread } from "#/shared/ui/message-thread";
@@ -34,14 +34,14 @@ function TicketContext({ ticket }: { ticket: StaffTicketDetails }): ReactNode {
     const { customer, contactEmail, video } = ticket;
 
     return (
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-2xl border p-4 text-sm sm:p-5">
+        <dl className="grid grid-cols-1 @sm:grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-2xl border p-4 text-sm sm:p-5">
             <dt className="text-muted-foreground">Conta</dt>
             <dd className="[overflow-wrap:anywhere]">
                 {customer !== null && (
                     <Link
                         to="/admin/users/$userId"
                         params={{ userId: customer.id }}
-                        className={textLinkClass}
+                        className="block min-h-6 w-fit max-w-full rounded-sm text-primary-ink underline underline-offset-4 hover:decoration-2 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
                     >
                         {customer.name}
                     </Link>
@@ -100,7 +100,10 @@ function AdminTicketConversation({ ticket }: { ticket: StaffTicketDetails }): Re
     const status = describeTicketStatus(ticket.status);
 
     return (
-        <section aria-labelledby="ticket-title" className="grid content-start gap-5">
+        <section
+            aria-labelledby="ticket-title"
+            className="grid grid-cols-1 content-start gap-5 wrap-anywhere"
+        >
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <h2 id="ticket-title" className="text-lg font-semibold text-balance">
                     {ticket.subject}
@@ -114,6 +117,7 @@ function AdminTicketConversation({ ticket }: { ticket: StaffTicketDetails }): Re
             <MessageThread messages={toThreadMessages(ticket.messages, "staff")} />
             <ReplyForm
                 messageSchema={messageBodySchema}
+                submitLabel="Responder"
                 label={`Responder como ${adminFirstName}`}
                 onSend={async (message) => {
                     await replyToSupportTicket({ data: { ticketId, message } });

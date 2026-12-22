@@ -49,7 +49,7 @@ export function SupportInboxScreen({ pane, isPaneOpen }: SupportInboxScreenProps
                     </Link>
                 </Button>
             </header>
-            <div className="grid min-w-0 gap-6 @3xl/support:grid-cols-[20rem_minmax(0,1fr)] @3xl/support:rounded-2xl @3xl/support:border @3xl/support:border-card-border @3xl/support:p-6">
+            <div className="grid min-w-0 grid-cols-1 gap-6 @3xl/support:grid-cols-[20rem_minmax(0,1fr)] @3xl/support:rounded-2xl @3xl/support:border @3xl/support:border-card-border @3xl/support:p-6">
                 <div
                     className={cn(
                         "@3xl/support:border-e @3xl/support:border-border @3xl/support:pe-3",

@@ -44,7 +44,7 @@ function useIsStudioPage(): boolean {
 }
 
 const SKIP_LINK_CLASS =
-    "sr-only rounded-xl bg-primary-solid font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:px-4 focus:py-2 focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+    "fixed start-3 top-0 z-50 -translate-y-full rounded-xl bg-primary-solid font-medium text-primary-foreground px-4 py-2 focus:translate-y-3 focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /** The Studio's window: only the banners and the page, which scrolls on its own from md. */
 function FocusLayout({ impersonationBanner }: { impersonationBanner: ReactNode }): ReactNode {
@@ -57,7 +57,7 @@ function FocusLayout({ impersonationBanner }: { impersonationBanner: ReactNode }
             <main
                 id="main"
                 tabIndex={-1}
-                className="relative flex min-h-0 min-w-0 flex-1 flex-col outline-none md:overflow-y-auto"
+                className="relative flex min-h-0 min-w-0 flex-1 flex-col wrap-anywhere outline-none md:overflow-y-auto"
             >
                 <Outlet />
             </main>
@@ -163,7 +163,7 @@ export function AppLayout({
                         id="main"
                         tabIndex={-1}
                         className={cn(
-                            "relative grid min-h-0 min-w-0 flex-1 content-start grid-cols-[minmax(0,1fr)] outline-none md:overflow-y-auto",
+                            "relative grid min-h-0 min-w-0 flex-1 content-start wrap-anywhere grid-cols-[minmax(0,1fr)] outline-none md:overflow-y-auto",
                             // Pages sit centred in the panel: in a column of at most 72rem, each
                             // at its own width, so wide screens keep no empty strip on one side.
                             isVideoPage === false &&

@@ -60,7 +60,7 @@ test("resets a forgotten password through the emailed link", async ({ page, brow
     await openPage(freshPage, await readEmailedLink(account.email, "reset-password"));
     await expectNoAccessibilityViolations(freshPage);
     await freshPage.getByLabel("Nova senha", { exact: true }).fill(newPassword);
-    await freshPage.getByRole("button", { name: "Salvar nova senha" }).click();
+    await freshPage.getByRole("button", { name: "Salvar senha" }).click();
     await expect(freshPage.getByRole("status")).toContainText("Senha alterada");
     await freshPage.getByLabel("Email").fill(account.email);
     await freshPage.getByLabel("Senha", { exact: true }).fill(newPassword);

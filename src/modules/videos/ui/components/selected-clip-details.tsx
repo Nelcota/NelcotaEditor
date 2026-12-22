@@ -9,13 +9,11 @@ import { OpenInStudioLink } from "#/modules/videos/ui/components/open-in-studio-
 /** The score and why the moment was picked, next to each other. */
 function ClipReason({ clip }: { clip: ClipView }) {
     return (
-        <p className="max-w-prose text-sm">
+        <p className="grid min-w-0 max-w-prose gap-1 text-sm">
             <span className="font-medium">
                 Nota {clip.score}/{SCORE_SCALE}
             </span>
-            {clip.reason.length > 0 && (
-                <span className="text-muted-foreground">: {clip.reason}</span>
-            )}
+            {clip.reason.length > 0 && <span className="text-muted-foreground">{clip.reason}</span>}
         </p>
     );
 }
@@ -54,7 +52,7 @@ function ClipActions({ videoId, clip, canRetry }: SelectedClipDetailsProps) {
 /** Under the open row: why Brilho chose the clip and what to do with it. */
 export function SelectedClipDetails({ videoId, clip, canRetry }: SelectedClipDetailsProps) {
     return (
-        <div aria-live="polite" className="grid gap-4">
+        <div aria-live="polite" className="grid min-w-0 grid-cols-1 gap-4">
             <ClipReason clip={clip} />
             <div className="flex flex-wrap gap-2">
                 <ClipActions videoId={videoId} clip={clip} canRetry={canRetry} />

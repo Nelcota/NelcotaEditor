@@ -120,12 +120,12 @@ export function AvatarPhotoPanel(props: AvatarPhotoPanelProps): ReactNode {
     };
 
     return (
-        <div className="grid content-start gap-4 sm:border-r sm:pr-8">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-4 @xl/fields:border-r @xl/fields:pr-8">
             <p className="text-sm font-medium">Sua foto</p>
             <UserAvatar
                 name={user.name}
                 avatar={toAvatar(user.image)}
-                className="size-32 text-2xl"
+                className="aspect-square h-auto w-32 max-w-full text-2xl"
             />
             <div className="grid gap-2">
                 <div className="grid gap-2">

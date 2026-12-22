@@ -60,7 +60,7 @@ function StatGroup({ stats }: { stats: OverviewStats }): ReactNode {
     }
 
     return (
-        <dl className="flex w-fit divide-x divide-border rounded-xl bg-card">
+        <dl className="flex w-fit max-w-full flex-wrap divide-x divide-border rounded-xl bg-card">
             <Stat value={formatInteger(metrics.clipsReady.current ?? 0)} label="cortes" />
             <Stat value={scoreValue} label="nota média" />
             <Stat value={formatInteger(metrics.videosSent.current ?? 0)} label="vídeos" />
@@ -79,7 +79,7 @@ function ClipRanking({ clips }: { clips: Array<LibraryClip> }): ReactNode {
     }
 
     return (
-        <ol className="grid content-start gap-3">
+        <ol className="@container/results grid grid-cols-1 content-start gap-3">
             {rankClips(clips).map((libraryClip) => {
                 const clip = libraryClip.clip;
                 const score = Math.min(MAX_SCORE, Math.max(0, clip.score));
@@ -87,7 +87,7 @@ function ClipRanking({ clips }: { clips: Array<LibraryClip> }): ReactNode {
                 return (
                     <li
                         key={clip.id}
-                        className="grid grid-cols-[1.75rem_minmax(0,1fr)_minmax(3rem,7rem)_2.5rem] items-center gap-3 text-sm"
+                        className="grid grid-cols-[1.75rem_minmax(0,1fr)] @md/results:grid-cols-[1.75rem_minmax(0,1fr)_minmax(3rem,5rem)_minmax(2.5rem,auto)] items-center gap-3 text-sm"
                     >
                         <span className="grid size-7 place-items-center rounded-full bg-secondary">
                             <Mascot
@@ -104,7 +104,9 @@ function ClipRanking({ clips }: { clips: Array<LibraryClip> }): ReactNode {
                                 style={{ width: `${score}%` }}
                             />
                         </span>
-                        <span className="text-end font-semibold tabular-nums">{score}</span>
+                        <span className="min-w-0 max-w-24 justify-self-end text-end font-semibold tabular-nums">
+                            {score}
+                        </span>
                     </li>
                 );
             })}
@@ -145,10 +147,10 @@ export function ResultsCard({ stats }: { stats: OverviewStats }): ReactNode {
     }
 
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             <section
                 aria-labelledby="results-title"
-                className="grid gap-4 rounded-2xl border p-4 sm:p-5"
+                className="grid grid-cols-1 gap-4 rounded-2xl border p-4 sm:p-5"
             >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
@@ -162,7 +164,7 @@ export function ResultsCard({ stats }: { stats: OverviewStats }): ReactNode {
                     </div>
                     <StatGroup stats={stats} />
                 </div>
-                <div className="grid gap-4 @3xl:grid-cols-2 @3xl:gap-8">
+                <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @3xl:gap-8">
                     <div>
                         <h3 className="sr-only">Melhores cortes por nota</h3>
                         <ClipRanking clips={stats.bestClips} />

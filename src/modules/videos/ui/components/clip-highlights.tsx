@@ -13,9 +13,9 @@ function HighlightCard({ item, rank }: { item: LibraryClip; rank: number }): Rea
     const durationSeconds = Math.round(clip.endSeconds - clip.startSeconds);
 
     return (
-        <li className="grid min-w-0 content-start gap-3">
-            <p className="flex items-baseline gap-3 text-sm text-muted-foreground tabular-nums">
-                <span className="text-4xl font-extrabold text-primary-ink">
+        <li className="grid min-w-0 grid-cols-1 content-start gap-3">
+            <p className="flex flex-wrap items-baseline gap-2 text-sm text-muted-foreground tabular-nums">
+                <span className="min-w-0 max-w-full text-4xl font-extrabold text-primary-ink">
                     <span className="sr-only">Posição </span>
                     {rank}
                 </span>
@@ -58,7 +58,7 @@ export function ClipHighlights({ items }: { items: Array<LibraryClip> }): ReactN
             <h2 id="clip-highlights-title" className="text-lg font-bold">
                 Maiores notas
             </h2>
-            <ol className="grid gap-8 sm:grid-cols-3 sm:gap-6">
+            <ol className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-6">
                 {items.map((item, index) => (
                     <HighlightCard key={item.clip.id} item={item} rank={index + 1} />
                 ))}

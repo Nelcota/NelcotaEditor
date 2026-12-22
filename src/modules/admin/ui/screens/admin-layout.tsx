@@ -27,7 +27,7 @@ const ADMIN_TABS: ReadonlyArray<AdminTab> = [
 ];
 
 const TAB_CLASS =
-    "-mb-px flex min-h-11 items-center gap-2 border-b-2 border-transparent text-sm font-semibold text-muted-foreground outline-none transition-[color,border-color,box-shadow,scale] hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99 aria-[current=page]:border-foreground aria-[current=page]:text-foreground [&>svg]:size-5";
+    "-mb-px flex min-h-11 max-w-full items-center gap-2 border-b-2 border-transparent text-sm font-semibold text-muted-foreground outline-none transition-[color,border-color,box-shadow,scale] hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99 aria-[current=page]:border-foreground aria-[current=page]:text-foreground [&>svg]:size-5";
 
 function AdminNav(): ReactNode {
     return (
@@ -35,7 +35,7 @@ function AdminNav(): ReactNode {
             aria-label="Seções do admin"
             // Tabs without side padding, like the video page tabs: the first label starts on the
             // page's text line and the underline spans exactly the label.
-            className="flex gap-6 overflow-x-auto overflow-y-hidden border-b"
+            className="flex flex-wrap gap-x-5 gap-y-1 border-b"
         >
             {ADMIN_TABS.map((tab) => {
                 const Icon = tab.icon;

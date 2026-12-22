@@ -31,11 +31,11 @@ function describeAccountRoles(overview: AdminOverview): string {
 
 function Stat({ label, value, note, isAlert = false }: StatProps): ReactNode {
     return (
-        <div className="grid content-start gap-1 rounded-2xl border bg-popover p-4 sm:p-5">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-1 rounded-2xl border bg-popover p-4 sm:p-5">
             <p className="text-sm font-medium text-muted-foreground">{label}</p>
             <p
                 className={cn(
-                    "text-2xl font-semibold tracking-title whitespace-nowrap tabular-nums",
+                    "text-2xl font-semibold tracking-title wrap-anywhere tabular-nums",
                     isAlert === true && "text-destructive",
                 )}
             >
@@ -50,7 +50,7 @@ function TotalsGrid({ overview }: { overview: AdminOverview }): ReactNode {
     const recent = `nos últimos ${overview.recentDays} dias`;
 
     return (
-        <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 @xs:grid-cols-2 @2xl:grid-cols-4">
             <Stat
                 label="Contas"
                 value={formatCount(overview.userCount)}
@@ -77,7 +77,7 @@ function TotalsGrid({ overview }: { overview: AdminOverview }): ReactNode {
 
 function PipelineGrid({ overview }: { overview: AdminOverview }): ReactNode {
     return (
-        <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 @xs:grid-cols-2 @2xl:grid-cols-4">
             <Stat
                 label="Na fila"
                 value={formatCount(overview.queuedVideoCount)}
@@ -112,7 +112,7 @@ interface PanelProps {
 function Panel({ title, link, children }: PanelProps): ReactNode {
     return (
         <section className="grid content-start gap-4">
-            <div className="flex items-baseline justify-between gap-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-4">
                 <h2 className="text-lg font-semibold">{title}</h2>
                 {link}
             </div>

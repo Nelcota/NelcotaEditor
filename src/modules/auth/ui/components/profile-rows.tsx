@@ -91,12 +91,12 @@ export function ProfileRows(): ReactNode {
             <SettingsRow
                 art={<AvatarButton onClick={() => setOpenDialog("photo")} />}
                 label={
-                    <span title={user.name} className="block truncate text-lg">
+                    <span title={user.name} className="block text-lg wrap-anywhere">
                         {user.name}
                     </span>
                 }
                 description={
-                    <span title={user.email} className="block truncate">
+                    <span title={user.email} className="block wrap-anywhere">
                         {user.email}
                     </span>
                 }

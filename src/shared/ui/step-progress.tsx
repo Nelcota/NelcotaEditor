@@ -36,7 +36,7 @@ export function StepSegments({ current, total }: StepProgressProps): ReactNode {
     const indexes = Array.from({ length: Math.max(0, total) }, (_, index) => index + 1);
 
     return (
-        <div aria-hidden="true" className="flex gap-1 sm:hidden">
+        <div aria-hidden="true" className="flex gap-1 @2xl/dialog:hidden">
             {indexes.map((stepNumber) => (
                 <span
                     key={stepNumber}

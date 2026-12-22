@@ -196,11 +196,12 @@ export function SignUpScreen({
                         <Button
                             type="submit"
                             size="lg"
+                            className="@max-3xs/auth:px-2 @max-3xs/auth:has-[>svg]:px-2"
                             isLoading={isSubmitting}
                             loadingLabel="Criando conta…"
                         >
                             Criar conta
-                            <ArrowRightIcon aria-hidden="true" />
+                            <ArrowRightIcon aria-hidden="true" className="hidden @3xs/auth:block" />
                         </Button>
                     )}
                 </form.Subscribe>

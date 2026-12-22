@@ -29,10 +29,10 @@ function VideoChip({ video }: { video: TicketVideo }): ReactNode {
         <Link
             to="/videos/$videoId"
             params={{ videoId: video.id }}
-            className="inline-flex items-center gap-1.5 justify-self-start rounded-lg bg-secondary px-2.5 py-0.5 text-xs font-semibold text-muted-foreground outline-none transition-[color,background-color,scale] hover:bg-accent hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99 [&>svg]:size-4"
+            className="inline-flex min-w-0 max-w-full items-center gap-1.5 justify-self-start rounded-lg bg-secondary px-2.5 py-0.5 text-xs font-semibold text-muted-foreground outline-none transition-[color,background-color,scale] hover:bg-accent hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99 [&>svg]:size-4"
         >
             <SquarePlayIcon aria-hidden="true" />
-            {video.title}
+            <span className="min-w-0 wrap-anywhere">{video.title}</span>
         </Link>
     );
 }
@@ -56,7 +56,7 @@ function TimelineEntry({ message, ownInitials, video, isOpening }: TimelineEntry
     }
 
     return (
-        <li className="relative grid gap-2 ps-12 pb-7 last:pb-0">
+        <li className="relative grid grid-cols-1 gap-2 ps-12 pb-7 last:pb-0">
             <span
                 aria-hidden="true"
                 className={cn(
@@ -98,7 +98,7 @@ export function TicketTimeline({ messages, video }: TicketTimelineProps): ReactN
     const firstMessageId = messages[0]?.id;
 
     return (
-        <ol className="relative grid before:absolute before:inset-y-2 before:start-4 before:w-px before:bg-border">
+        <ol className="relative grid grid-cols-1 before:absolute before:inset-y-2 before:start-4 before:w-px before:bg-border">
             {messages.map((message) => (
                 <TimelineEntry
                     key={message.id}

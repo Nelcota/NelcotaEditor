@@ -52,7 +52,7 @@ export function AvatarStep(): ReactNode {
     }
 
     return (
-        <div className="grid gap-8 md:grid-cols-[12rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-8 @xl/fields:grid-cols-[12rem_minmax(0,1fr)]">
             <AvatarPhotoPanel
                 user={user}
                 hasAvatar={avatar.kind !== "initials"}

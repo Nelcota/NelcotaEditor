@@ -1,5 +1,5 @@
 import ChevronDownIcon from "~icons/lucide/chevron-down";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { SCORE_LABEL, SCORE_SCALE } from "#/modules/videos/model/clip-score";
 import { STAGE_CREW } from "#/modules/videos/model/stage-crew";
@@ -17,9 +17,18 @@ import { ScoreChip } from "#/shared/ui/score-chip";
 /** The open line: the clip plays at its own shape beside where it came from and the rest of its actions. */
 function ClipLineDetails({ item, id }: { item: LibraryClip; id: string }): ReactNode {
     const clip = item.clip;
+    const details = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        details.current?.scrollIntoView({ block: "nearest" });
+    }, []);
 
     return (
-        <div id={id} className="grid gap-4 pb-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:ps-13">
+        <div
+            ref={details}
+            id={id}
+            className="grid grid-cols-1 gap-4 pb-4 @xl/line:grid-cols-[12rem_minmax(0,1fr)] @xl/line:ps-13"
+        >
             <div className="w-full max-w-48">
                 <ClipPreview clip={clip} />
             </div>
@@ -47,8 +56,8 @@ export function ClipLine({ item }: { item: LibraryClip }): ReactNode {
     const durationSeconds = Math.round(clip.endSeconds - clip.startSeconds);
 
     return (
-        <li className="grid">
-            <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 py-2.5 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto_auto]">
+        <li className="@container/line grid grid-cols-1">
+            <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3 py-2.5 @xs/line:grid-cols-[2.5rem_minmax(0,1fr)_auto] @2xl/line:grid-cols-[2.5rem_minmax(0,1fr)_auto_auto]">
                 <VideoMascot videoId={item.videoId} className="size-10" />
                 <div className="grid min-w-0 gap-0.5">
                     <h3 title={clip.title} className="truncate text-sm font-semibold">
@@ -58,7 +67,7 @@ export function ClipLine({ item }: { item: LibraryClip }): ReactNode {
                         {item.videoTitle} · {formatShortDate(item.createdAt)}
                     </p>
                 </div>
-                <p className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums max-sm:hidden">
+                <p className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums @max-2xl/line:hidden">
                     <ScoreChip
                         score={clip.score}
                         scale={SCORE_SCALE}
@@ -67,7 +76,7 @@ export function ClipLine({ item }: { item: LibraryClip }): ReactNode {
                     />
                     {formatClock(durationSeconds)}
                 </p>
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5 @max-xs/line:col-span-full">
                     <Button
                         variant="ghost"
                         className="group"
@@ -85,8 +94,8 @@ export function ClipLine({ item }: { item: LibraryClip }): ReactNode {
                         href={clip.downloadUrl}
                         label="Baixar"
                         emphasis="secondary"
-                        className="max-sm:w-10 max-sm:px-0"
-                        labelClassName="max-sm:sr-only"
+                        className="@max-2xl/line:w-10 @max-2xl/line:px-0"
+                        labelClassName="@max-2xl/line:sr-only"
                     />
                 </div>
             </div>

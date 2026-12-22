@@ -108,7 +108,7 @@ function VideoResults({ search, onSearchChange }: ResultsProps): ReactNode {
     }
 
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             <AdminVideoList videos={result.videos} showOwner={true} />
             <AdminPager page={page} totalCount={result.totalCount} onPageChange={goToPage} />
         </div>
@@ -125,7 +125,7 @@ export function AdminVideosScreen(props: AdminVideosScreenProps): ReactNode {
     const searchDraft = useSearchDraft(query, handleSearch);
 
     return (
-        <section aria-label="Vídeos de todas as contas" className="grid gap-4">
+        <section aria-label="Vídeos de todas as contas" className="grid grid-cols-1 gap-4">
             <div className="flex flex-wrap items-center gap-2">
                 <SearchField
                     label="Buscar vídeos por título, nome ou email do dono"

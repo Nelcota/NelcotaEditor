@@ -22,7 +22,7 @@ function LessonCaption({ lesson }: { lesson: Lesson }): ReactNode {
     const durationLabel = lesson.durationLabel;
 
     return (
-        <div className="flex items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="grid gap-1">
                 <span className="text-xs font-bold tracking-eyebrow text-primary-ink uppercase">
                     {lesson.eyebrow}
@@ -69,14 +69,14 @@ export function LessonPlayer({ lesson, onFinished }: LessonPlayerProps): ReactNo
     }
 
     return (
-        <div className="grid gap-2">
-            <div className="flex flex-col gap-6 rounded-2xl border border-card-border bg-card px-5 pt-10 pb-4 sm:aspect-video sm:pt-4">
+        <div className="grid grid-cols-1 gap-2">
+            <div className="@container/lesson flex min-w-0 flex-col gap-6 rounded-2xl border border-card-border bg-card px-2 pt-8 pb-4 sm:px-5 sm:aspect-video sm:pt-4">
                 <div className="grid flex-1 place-items-center">
                     <button
                         type="button"
                         onClick={startLesson}
                         aria-label={`Assistir à aula: ${lesson.title}`}
-                        className="grid size-21 place-items-center rounded-full bg-primary-solid text-primary-foreground ring-12 ring-primary-solid/12 outline-none transition-[background-color,scale] hover:bg-primary-solid-hover focus-visible:ring-ring motion-safe:active:scale-99"
+                        className="grid aspect-square w-14 max-w-full place-items-center @3xs/lesson:w-21 rounded-full bg-primary-solid text-primary-foreground ring-6 @3xs/lesson:ring-12 ring-primary-solid/12 outline-none transition-[background-color,scale] hover:bg-primary-solid-hover focus-visible:ring-ring motion-safe:active:scale-99"
                     >
                         <PlayIcon
                             aria-hidden="true"

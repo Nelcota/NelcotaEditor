@@ -52,14 +52,14 @@ export function LibraryToolbar(props: LibraryToolbarProps): ReactNode {
         props;
 
     return (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="@container/library flex min-w-0 flex-wrap items-center gap-2">
             <SearchField
                 label="Buscar vídeo pelo título"
                 placeholder="Pesquisar"
                 value={query}
                 onValueChange={onQueryChange}
             />
-            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <div className="grid w-full min-w-0 grid-cols-1 gap-2 @xs/library:grid-cols-2 @xl/library:flex @xl/library:w-auto @xl/library:flex-wrap">
                 <ToolbarSelect
                     label="Filtrar por situação"
                     icon={ListFilterIcon}

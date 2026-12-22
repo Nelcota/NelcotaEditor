@@ -25,8 +25,8 @@ function CompactValue({ definition, metric }: CompactMetricProps): ReactNode {
     }
 
     return (
-        <p className="flex items-baseline gap-1">
-            <strong className="text-title font-bold tracking-title whitespace-nowrap tabular-nums">
+        <p className="flex flex-wrap items-baseline gap-1">
+            <strong className="text-title font-bold tracking-title min-w-0 wrap-anywhere tabular-nums">
                 {definition.format(value)}
             </strong>
             {definition.unit !== null && (
@@ -46,7 +46,7 @@ export function CompactMetric({ definition, metric }: CompactMetricProps): React
     });
 
     return (
-        <div className="grid content-start gap-1">
+        <div className="grid grid-cols-1 content-start gap-1">
             <p className="flex items-center gap-1 text-sm font-medium text-muted-foreground">
                 {definition.label}
                 <MetricHelp label={definition.label} help={definition.help} />

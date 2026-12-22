@@ -63,21 +63,21 @@ export function AuthEntryLayout({
     return (
         <main
             ref={layout}
-            className="auth-entry grid min-h-dvh items-start justify-items-center bg-frame px-6 py-6 text-foreground sm:items-center sm:py-10"
+            className="auth-entry grid min-h-dvh grid-cols-1 wrap-anywhere items-start justify-items-center bg-frame px-3 py-6 sm:px-6 text-foreground sm:items-center sm:py-10"
         >
-            <div className="grid w-full max-w-md justify-items-center gap-6 sm:gap-8">
+            <div className="grid w-full min-w-0 max-w-md grid-cols-1 justify-items-center gap-6 sm:gap-8">
                 <header className="min-w-0">
-                    <BrandLogo className="gap-3 whitespace-normal sm:text-2xl" />
+                    <BrandLogo className="max-w-full flex-wrap justify-center gap-3 text-center whitespace-normal sm:text-2xl" />
                 </header>
                 {hasFormatStrip === true && <FormatPosterStrip />}
                 <section
                     aria-labelledby="auth-entry-title"
-                    className="grid w-full min-w-0 gap-6 rounded-2xl border border-card-border bg-card p-4 sm:p-6"
+                    className="@container/auth grid w-full min-w-0 grid-cols-1 gap-6 rounded-2xl border border-card-border bg-card px-3 py-4 sm:p-6"
                 >
                     <div className="grid gap-3 text-center">
                         <h1
                             id="auth-entry-title"
-                            className="text-center text-title font-extrabold tracking-title text-balance"
+                            className="text-center text-title @max-3xs/auth:text-xl font-extrabold tracking-title text-balance"
                         >
                             {title}
                         </h1>

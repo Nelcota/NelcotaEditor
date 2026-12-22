@@ -25,7 +25,7 @@ export function AdminSupportScreen({ filter, onFilterChange }: AdminSupportScree
     const track = useTrackPromise();
 
     return (
-        <div className="grid gap-4">
+        <div className="@container/support grid grid-cols-1 gap-4">
             <div className="flex flex-wrap gap-2">
                 <ToolbarSelect
                     label="Filtrar tickets por situação"
@@ -35,7 +35,7 @@ export function AdminSupportScreen({ filter, onFilterChange }: AdminSupportScree
                     onValueChange={(next) => track(onFilterChange(next))}
                 />
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @4xl/support:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
                 <AdminTicketQueue filter={filter} />
                 <Outlet />
             </div>

@@ -53,11 +53,11 @@ export function VideoPageTabs({ details, search }: VideoPageTabsProps): ReactNod
                 <TabsList
                     variant="line"
                     // Under sm the three labels only fit a 320px screen without their icons.
-                    className="h-auto w-full justify-start gap-6 border-b px-0 pb-0 max-sm:gap-5 max-sm:[&_[role=tab]>svg]:hidden"
+                    className="h-auto w-full flex-wrap justify-start gap-x-4 gap-y-1 border-b px-0 pb-0 max-sm:[&_[role=tab]>svg]:hidden"
                 >
                     <TabsTrigger
                         value="clips"
-                        className="h-11 flex-none px-0 text-base font-semibold"
+                        className="h-auto min-h-11 max-w-full flex-none px-0 text-base whitespace-normal font-semibold"
                     >
                         <ScissorsIcon aria-hidden="true" />
                         Cortes
@@ -67,14 +67,14 @@ export function VideoPageTabs({ details, search }: VideoPageTabsProps): ReactNod
                     </TabsTrigger>
                     <TabsTrigger
                         value="original"
-                        className="h-11 flex-none px-0 text-base font-semibold"
+                        className="h-auto min-h-11 max-w-full flex-none px-0 text-base whitespace-normal font-semibold"
                     >
                         <SquarePlayIcon aria-hidden="true" />
                         Original
                     </TabsTrigger>
                     <TabsTrigger
                         value="studio"
-                        className="h-11 flex-none px-0 text-base font-semibold"
+                        className="h-auto min-h-11 max-w-full flex-none px-0 text-base whitespace-normal font-semibold"
                     >
                         <PencilIcon aria-hidden="true" />
                         Studio

@@ -121,6 +121,7 @@ export function ForgotPasswordScreen({ captchaSiteKey }: ForgotPasswordScreenPro
                         <Button
                             type="submit"
                             size="lg"
+                            className="px-2 sm:px-6"
                             disabled={isSubmitting}
                             aria-busy={isSubmitting}
                         >

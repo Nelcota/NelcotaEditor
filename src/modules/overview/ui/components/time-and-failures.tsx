@@ -69,7 +69,7 @@ function TileValue({
     }
 
     return (
-        <p className="text-title font-bold tracking-title whitespace-nowrap tabular-nums">
+        <p className="text-title font-bold tracking-title min-w-0 wrap-anywhere tabular-nums">
             {definition.format(value)}
         </p>
     );

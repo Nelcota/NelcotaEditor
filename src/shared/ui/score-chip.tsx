@@ -13,13 +13,13 @@ interface ScoreChipProps {
 export function ScoreChip({ score, scale, label, mascotIndex }: ScoreChipProps): ReactNode {
     return (
         <span
-            className="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 ps-1 pe-2.5 text-xs font-semibold whitespace-nowrap tabular-nums"
+            className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-muted py-0.5 ps-1 pe-2.5 text-xs font-semibold wrap-anywhere tabular-nums"
             title={`${label}: ${score} de ${scale}`}
         >
             <Mascot index={mascotIndex} className="size-5" />
             <span className="sr-only">{label}</span>
             {/* One item, so the chip's gap never splits the score from its scale. */}
-            <span>
+            <span className="min-w-0">
                 {score}
                 <span className="font-medium text-muted-foreground">/{scale}</span>
             </span>

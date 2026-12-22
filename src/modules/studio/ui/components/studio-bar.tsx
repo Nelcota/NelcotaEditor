@@ -52,7 +52,7 @@ function SaveState({ editor }: { editor: StudioEditor }): ReactNode {
         <span
             role="status"
             className={cn(
-                "inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground",
+                "inline-flex items-center gap-1.5 text-sm text-muted-foreground",
                 status === "failed" && "text-destructive",
             )}
         >
@@ -78,7 +78,7 @@ function ChangeCount({ changeCount }: { changeCount: number }): ReactNode {
     }
 
     return (
-        <span className="inline-flex items-center gap-2 text-sm font-medium whitespace-nowrap before:size-2 before:rounded-full before:bg-primary @max-3xl/studio:hidden">
+        <span className="inline-flex items-center gap-2 text-sm font-medium before:size-2 before:rounded-full before:bg-primary @max-3xl/studio:hidden">
             {changeCount} {pluralize(changeCount, "alteração", "alterações")}
             <span className="sr-only">
                 {pluralize(changeCount, "não renderizada", "não renderizadas")}
@@ -135,7 +135,7 @@ export function StudioBar(props: StudioBarProps): ReactNode {
     const { editor, isRendering } = props;
 
     return (
-        <header className="flex min-h-15 flex-wrap items-center gap-x-2 border-b bg-background px-2 @2xl/studio:gap-x-3 @2xl/studio:px-4 @3xl/studio:flex-nowrap">
+        <header className="flex min-h-15 flex-wrap items-center gap-x-2 gap-y-2 py-2 border-b bg-background px-2 @2xl/studio:gap-x-3 @2xl/studio:px-4">
             <StudioBackLink videoId={props.videoId} clipId={props.clipId} />
             <span aria-hidden="true" className="h-6 w-px bg-border max-sm:hidden" />
             <StudioClipSwitcher
