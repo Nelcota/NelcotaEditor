@@ -58,7 +58,8 @@ function RequestToCopy({ request }: { request: string }): ReactNode {
                 label="Copiar pedido"
                 variant="default"
                 size="lg"
-                className="w-full"
+                className="h-auto min-h-11 w-full py-2 whitespace-normal @max-3xs/actions:flex-col @max-3xs/actions:gap-1 @max-3xs/actions:has-[>svg]:px-1"
+                labelClassName="min-w-0 max-w-full items-center"
             />
         </div>
     );
@@ -165,7 +166,7 @@ export function SessionActions({
     return (
         <section
             aria-labelledby="session-actions"
-            className="grid min-w-0 content-start gap-5 rounded-2xl border border-card-border bg-card p-4 sm:p-5"
+            className="@container/actions grid min-w-0 grid-cols-1 content-start gap-5 rounded-2xl border border-card-border bg-card p-4 sm:p-5 @max-3xs/session:px-2"
         >
             {showHandoff && <QueuedForEditor headingRef={headingRef} session={session} />}
             {isQueued && showHandoff === false && <SessionEditTracking session={session} />}

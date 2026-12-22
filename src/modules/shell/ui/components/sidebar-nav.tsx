@@ -32,7 +32,7 @@ function SectionLink({ section, pathname, trailing }: SectionLinkProps): ReactNo
                 className={SIDEBAR_ITEM_CLASS}
             >
                 <Icon aria-hidden="true" />
-                <span className="flex-1 truncate">{section.label}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere">{section.label}</span>
                 {trailing}
             </Link>
         </li>

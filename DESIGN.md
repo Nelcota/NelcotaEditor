@@ -93,6 +93,11 @@ The video and Claude panels share their top and bottom edges when they are besid
 stack in narrow containers. On desktop, the workspace scrolls within the main pane only when its
 content exceeds the available height. The main pane does not pass overscroll to the browser.
 
+With enlarged text, the sidebar controls and breadcrumbs can take a second row. Phone tabs grow
+with their labels. The batch grid switches to a single column below 16rem of usable width. The
+actions panel stacks the copy icon above its label and pairs a plus with “Novo lote” at narrow
+widths. Failed refreshes keep the last batch on screen with a retry next to the message.
+
 The batch badge
 distinguishes a request still to be sent, receipt by Claude, rendering, a complete batch and videos
 that need attention. Each result offers a download in its own video card. While the editor works through a sent batch, its panel counts ready, running and failed edits beside a split bar and offers every finished edit in one zip. A failed render can be

@@ -25,14 +25,14 @@ export function AppSidebar({
     hasUnreadReply,
 }: AppSidebarProps): ReactNode {
     return (
-        <div className="flex h-full min-h-0 flex-col gap-2 py-4">
-            <div className="flex h-12 shrink-0 items-center gap-1 ps-5 pe-2.5">
+        <div className="@container/sidebar flex h-full min-h-0 flex-col gap-2 py-4">
+            <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-end gap-1 ps-5 pe-2.5">
                 <Link
                     to="/getting-started"
                     aria-label="Editor Oculto, ir para o início"
-                    className="me-auto flex h-11 items-center rounded-xl pe-2 outline-none transition-[opacity,scale] hover:opacity-85 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99"
+                    className="me-auto flex min-h-11 min-w-0 max-w-full items-center rounded-xl outline-none transition-[opacity,scale] hover:opacity-85 focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-99 @max-2xs/sidebar:basis-full"
                 >
-                    <BrandLogo className="gap-2.5 text-logo" />
+                    <BrandLogo className="min-w-0 gap-2.5 text-logo wrap-anywhere whitespace-normal @max-3xs/sidebar:flex-wrap" />
                 </Link>
                 <ActivityBell />
                 <HintTooltip label={HIDE_LABEL}>

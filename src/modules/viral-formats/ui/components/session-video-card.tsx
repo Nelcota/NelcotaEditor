@@ -113,12 +113,12 @@ export function SessionVideoCard({ video, edit, deletion }: SessionVideoCardProp
                     <FilmIcon aria-hidden="true" className="size-7 text-muted-foreground" />
                 )}
             </div>
-            <div className="grid min-w-0 gap-0.5">
+            <div className="grid min-w-0 grid-cols-1 gap-0.5">
                 <p
                     ref={titleRef}
                     tabIndex={-1}
                     title={video.title}
-                    className="line-clamp-3 rounded-sm text-sm font-bold wrap-anywhere focus-visible:ring-4 focus-visible:ring-ring"
+                    className="rounded-sm text-sm font-bold wrap-anywhere focus-visible:ring-4 focus-visible:ring-ring"
                 >
                     {video.title}
                 </p>

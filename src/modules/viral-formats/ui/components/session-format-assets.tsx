@@ -12,6 +12,7 @@ import type { EditFormatAsset } from "#/modules/viral-formats/model/edit-format-
 import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
 import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
 import { buttonVariants } from "#/shared/ui/button";
+import { cn } from "#/shared/ui/cn";
 import { FormAlert } from "#/shared/ui/form-alert";
 import { toErrorMessage } from "#/shared/ui/to-error-message";
 
@@ -39,7 +40,10 @@ export function SessionFormatAssets(props: SessionFormatAssetsProps): ReactNode 
     });
 
     return (
-        <div className="grid gap-2 border-t border-border pt-4" aria-busy={upload.isPending}>
+        <div
+            className="grid min-w-0 grid-cols-1 gap-2 border-t border-border pt-4"
+            aria-busy={upload.isPending}
+        >
             <h3 className="text-sm font-semibold">Arquivos de contexto</h3>
             <p id="format-asset-hint" className="text-xs text-muted-foreground">
                 Até {MAX_EDIT_ASSET_MEGABYTES} MB por arquivo. Envie áudios de até{" "}
@@ -49,15 +53,13 @@ export function SessionFormatAssets(props: SessionFormatAssetsProps): ReactNode 
             <div className="group relative max-w-full justify-self-start rounded-xl has-[input:focus-visible]:ring-4 has-[input:focus-visible]:ring-ring forced-colors:has-[input:focus-visible]:outline-2 forced-colors:has-[input:focus-visible]:outline-offset-2 forced-colors:has-[input:focus-visible]:outline-[CanvasText]">
                 <label
                     htmlFor="format-asset"
-                    className={buttonVariants({
-                        variant: "outline",
-                        size: "lg",
-                        className:
-                            "group-has-[input:enabled:hover]:bg-accent group-has-[input:disabled]:text-muted-foreground",
-                    })}
+                    className={cn(
+                        buttonVariants({ variant: "outline", size: "lg" }),
+                        "h-auto min-h-11 max-w-full flex-wrap py-2 text-center whitespace-normal group-has-[input:enabled:hover]:bg-accent group-has-[input:disabled]:text-muted-foreground @max-3xs/actions:has-[>svg]:px-1",
+                    )}
                 >
                     <PaperclipIcon aria-hidden="true" />
-                    Anexar arquivo
+                    <span>Anexar arquivo</span>
                 </label>
                 <input
                     id="format-asset"

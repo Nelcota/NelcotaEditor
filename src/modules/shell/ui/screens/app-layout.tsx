@@ -44,7 +44,7 @@ function useIsStudioPage(): boolean {
 }
 
 const SKIP_LINK_CLASS =
-    "sr-only rounded-xl bg-primary-solid px-4 py-2 font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+    "sr-only rounded-xl bg-primary-solid font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:px-4 focus:py-2 focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /** The Studio's window: only the banners and the page, which scrolls on its own from md. */
 function FocusLayout({ impersonationBanner }: { impersonationBanner: ReactNode }): ReactNode {
@@ -125,8 +125,8 @@ export function AppLayout({
             </a>
             <div
                 className={cn(
-                    "flex min-h-dvh flex-col bg-frame md:grid md:h-dvh md:grid-cols-[288px_minmax(0,1fr)] md:pe-2",
-                    isSidebarHidden === true && "md:grid-cols-[68px_minmax(0,1fr)]",
+                    "flex min-h-dvh flex-col bg-frame md:grid md:h-dvh md:grid-cols-[min(18rem,40vw)_minmax(0,1fr)] md:pe-2",
+                    isSidebarHidden === true && "md:grid-cols-[4.25rem_minmax(0,1fr)]",
                 )}
             >
                 {isSidebarHidden === true && (
