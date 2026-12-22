@@ -1,3 +1,23 @@
+import { MixedScheduler } from "effect/Scheduler";
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
+import * as Semaphore from "effect/Semaphore";
+import * as Cause from "effect/Cause";
+import * as Exit from "effect/Exit";
+
+// Hand the permit to queued work before the caller can submit another task.
+const scheduler = new MixedScheduler("sync", (resume) => {
+    let isCancelled = false;
+    queueMicrotask(() => {
+        if (isCancelled === false) {
+            resume();
+        }
+    });
+    return () => {
+        isCancelled = true;
+    };
+});
+
 interface ConcurrencyLimit {
     run<Result>(signal: AbortSignal, task: () => Promise<Result>): Promise<Result>;
 }
@@ -7,61 +27,30 @@ export function createConcurrencyLimit(limit: number): ConcurrencyLimit {
         throw new RangeError(`Concurrency limit must be a positive integer, got ${limit}`);
     }
 
-    const waiting = new Set<() => void>();
-    let running = 0;
-
-    function waitForSlot(signal: AbortSignal): Promise<void> {
-        return new Promise<void>((resolve, reject) => {
-            const onAbort = (): void => {
-                waiting.delete(grant);
-                reject(signal.reason);
-            };
-            const grant = (): void => {
-                signal.removeEventListener("abort", onAbort);
-                resolve();
-            };
-
-            waiting.add(grant);
-            signal.addEventListener("abort", onAbort, { once: true });
-        });
-    }
-
-    function releaseSlot(): void {
-        const next = waiting.values().next().value;
-
-        if (next !== undefined) {
-            // Hand off the slot before another caller can take it.
-            waiting.delete(next);
-            next();
-            return;
-        }
-
-        running -= 1;
-    }
-
-    function takeSlot(signal: AbortSignal): Promise<void> | null {
-        if (running === limit) {
-            return waitForSlot(signal);
-        }
-
-        running += 1;
-        return null;
-    }
+    const slots = Semaphore.makeUnsafe(limit);
 
     async function run<Result>(signal: AbortSignal, task: () => Promise<Result>): Promise<Result> {
         signal.throwIfAborted();
-        const slot = takeSlot(signal);
-
-        if (slot !== null) {
-            await slot;
-        }
-
-        try {
+        // Waiting is interruptible. An active process owns its slot until it actually exits.
+        const work = attempt(() => {
             signal.throwIfAborted();
-            return await task();
-        } finally {
-            releaseSlot();
+            return task();
+        });
+        const exit = await Effect.runPromiseExit(slots.withPermit(Effect.uninterruptible(work)), {
+            signal,
+            scheduler,
+        });
+
+        if (Exit.isSuccess(exit)) {
+            return exit.value;
         }
+
+        const cause = exit.cause;
+        if (Cause.hasInterruptsOnly(cause)) {
+            signal.throwIfAborted();
+        }
+
+        throw Cause.squash(cause);
     }
 
     return { run };

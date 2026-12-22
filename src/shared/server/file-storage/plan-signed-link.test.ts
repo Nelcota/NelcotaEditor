@@ -67,4 +67,30 @@ describe("planSignedLink", () => {
             planSignedLink({ nowMilliseconds: NOON, lifetimeSeconds: 600, windowSeconds: 0 }),
         ).toThrow(RangeError);
     });
+
+    it("rejects a fresh link past the maximum lifetime", () => {
+        expect(() =>
+            planSignedLink({
+                nowMilliseconds: NOON,
+                lifetimeSeconds: 7 * 24 * HOUR_SECONDS + 1,
+                windowSeconds: undefined,
+            }),
+        ).toThrow(RangeError);
+    });
+
+    it("never returns an invalid date or a non-finite cache duration", () => {
+        for (const nowMilliseconds of [
+            Number.NaN,
+            Number.POSITIVE_INFINITY,
+            Number.MAX_SAFE_INTEGER,
+        ]) {
+            expect(() =>
+                planSignedLink({
+                    nowMilliseconds,
+                    lifetimeSeconds: 600,
+                    windowSeconds: HOUR_SECONDS,
+                }),
+            ).toThrow(RangeError);
+        }
+    });
 });

@@ -116,6 +116,7 @@ export type EditWorkspaceSummary = Pick<EditSessionSummary, "id" | "title" | "fo
 
 export interface EditWorkspace extends EditSessionView {
     workspaceId: string;
+    batchTitle: string;
     previousBatches: Array<EditSessionSummary>;
     formatNotes: Array<SessionNote>;
     assets: Array<EditFormatAsset>;

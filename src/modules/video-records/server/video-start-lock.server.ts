@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
 import { sql } from "drizzle-orm";
 import type { db } from "#/db/database.server";
 
@@ -24,11 +26,14 @@ export async function withVideoStartsHeld<Result>(
     work: () => Promise<Result>,
 ): Promise<Result> {
     const lockKey = buildVideoStartLockKey(userId);
-    await database.execute(sql`select pg_advisory_lock(hashtext(${lockKey}))`);
-
-    try {
-        return await work();
-    } finally {
-        await database.execute(sql`select pg_advisory_unlock(hashtext(${lockKey}))`);
-    }
+    return Effect.runPromise(
+        Effect.acquireUseRelease(
+            attempt(() => database.execute(sql`select pg_advisory_lock(hashtext(${lockKey}))`)),
+            () => attempt(work),
+            () =>
+                attempt(async () => {
+                    await database.execute(sql`select pg_advisory_unlock(hashtext(${lockKey}))`);
+                }),
+        ),
+    );
 }

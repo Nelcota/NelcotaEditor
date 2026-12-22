@@ -6,6 +6,7 @@ import type { StatusTone } from "#/shared/ui/status-badge";
 
 const STAGE_TONES: Readonly<Record<EditSessionStage, StatusTone>> = {
     draft: "waiting",
+    preparing: "working",
     send: "waiting",
     received: "waiting",
     editing: "working",

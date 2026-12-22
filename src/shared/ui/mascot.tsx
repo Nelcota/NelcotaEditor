@@ -28,7 +28,7 @@ function toSpriteStyle(index: number): CSSProperties {
 
 interface MascotProps {
     index: number;
-    className?: string;
+    className?: string | undefined;
     /** Extra inline style, e.g. an animation delay; the sprite crop always wins. */
     style?: CSSProperties;
 }

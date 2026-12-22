@@ -1,0 +1,1 @@
+Use style "ranking-v2" for a request for V2, monochrome or white badges. Keep the same timing and positions as Ranking. White badges, black numbers and outlined white text replace the yellow styling. Keep the headline short enough for two lines. Avoid extra inserts over the board.

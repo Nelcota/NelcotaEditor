@@ -14,7 +14,14 @@ const registeredClientSchema = z.object({ client_id: z.string() });
 const tokenSchema = z.object({ access_token: z.string().min(1) });
 const batchSchema = z
     .array(
-        z.object({ sessionId: z.uuid(), videos: z.array(z.object({ videoId: z.uuid() })).min(1) }),
+        z.object({
+            sessionId: z.uuid(),
+            skill: z.object({
+                tool: z.string().trim().min(1),
+                instructions: z.string().min(1),
+            }),
+            videos: z.array(z.object({ videoId: z.uuid(), isTranscribed: z.literal(true) })).min(1),
+        }),
     )
     .min(1);
 const queuedEditSchema = z.object({ editId: z.uuid() });
@@ -143,8 +150,15 @@ test("signs a signed-out person in before asking for consent", async ({
     await signedOut.close();
 });
 
-const EDITABLE_FORMATS = ["Contraste", "Dinâmico gamificado", "Ranking", "Yap", "Legenda Dinâmica"];
-const FORMATS_TESTED_FROM_LESSONS = new Set(["Yap", "Legenda Dinâmica"]);
+const EDITABLE_FORMATS = {
+    Contraste: "create_contrast_edit",
+    "Dinâmico gamificado": "create_gamified_edit",
+    Ranking: "create_ranking_edit",
+    Yap: "create_yap_edit",
+    "Legenda Dinâmica": "create_dynamic_captions_edit",
+    "Tela dividida": "create_split_screen_edit",
+};
+const FORMATS_TESTED_FROM_LESSONS = new Set(["Yap", "Legenda Dinâmica", "Tela dividida"]);
 const PREPARE_REQUEST_LABEL = "Preparar pedido para o seu editor";
 const UPLOAD_FIXTURE = "media/viral-formats/contrast-example.mp4";
 
@@ -203,13 +217,19 @@ async function runEditFixture(task: string, id: string): Promise<void> {
 async function verifyRetryAndDownload(page: Page, editId: string): Promise<void> {
     await expect(page.getByText("Editando", { exact: true })).toBeVisible();
     await runEditFixture("fail-render", editId);
-    await page.reload({ waitUntil: "networkidle" });
-    await expect(page.getByText("Precisa de atenção", { exact: true })).toBeVisible();
+    await expect(page.getByText("Precisa de atenção", { exact: true })).toBeVisible({
+        timeout: 15_000,
+    });
+    await expect(
+        page.getByText("Tente de novo no vídeo com erro ou reenvie o pedido ao seu editor."),
+    ).toBeVisible();
+    await expect(page.getByText(/Ele está editando/u)).toHaveCount(0);
     await page.getByRole("button", { name: "Tentar de novo: Contraste de teste" }).click();
     await expect(page.getByText("Editando", { exact: true })).toBeVisible();
     await runEditFixture("retry-render", editId);
-    await page.reload({ waitUntil: "networkidle" });
-    await expect(page.getByText("Pronto para baixar", { exact: true })).toBeVisible();
+    await expect(page.getByText("Pronto para baixar", { exact: true })).toBeVisible({
+        timeout: 15_000,
+    });
     await expect(page.getByText("1 de 1 pronta")).toBeVisible();
     const [archive] = await Promise.all([
         page.waitForEvent("download"),
@@ -229,13 +249,26 @@ async function verifyRetryAndDownload(page: Page, editId: string): Promise<void>
     await runEditFixture("verify-milestones", editId);
 }
 
-async function finishContrastBatch(
+async function checkBatchSkill(
     page: Page,
     request: APIRequestContext,
-    connection: { url: string; token: string },
+    connection: { url: string; token: string; format: string; tool: string; sessionId: string },
 ): Promise<void> {
+    if (connection.format === "Contraste") {
+        const missingBatch = await callClaudeTool(request, connection, {
+            name: "list_edit_queue",
+            arguments: { batch: "Contraste #2" },
+        });
+        expect(missingBatch).toEqual([]);
+        await page.reload();
+        await expect(page.getByText("Envie o pedido no seu editor", { exact: true })).toBeVisible();
+    }
+
     const [batch] = batchSchema.parse(
-        await callClaudeTool(request, connection, { name: "list_edit_queue", arguments: {} }),
+        await callClaudeTool(request, connection, {
+            name: "list_edit_queue",
+            arguments: { batch: `${connection.format} #1` },
+        }),
     );
     const video = batch?.videos[0];
 
@@ -243,17 +276,29 @@ async function finishContrastBatch(
         throw new Error("Claude did not receive the uploaded video");
     }
 
+    expect(batch.sessionId).toBe(connection.sessionId);
+    expect(batch.skill.tool).toBe(connection.tool);
+    if (connection.format !== "Contraste") {
+        return;
+    }
+
     await page.reload();
     await expect(page.getByText("Recebido pelo seu editor", { exact: true })).toBeVisible();
-    await runEditFixture("finish-transcription", video.videoId);
+    const takes = [{ start: 0, end: 1 }];
+    const preview = await callClaudeTool(request, connection, {
+        name: "get_video_transcript",
+        arguments: { videoId: video.videoId, takes },
+    });
+    expect(preview).toEqual({ duration: 1, words: [{ text: "Exemplo", start: 0, end: 0.5 }] });
+
     const { editId } = queuedEditSchema.parse(
         await callClaudeTool(request, connection, {
-            name: "create_contrast_edit",
+            name: batch.skill.tool,
             arguments: {
                 sessionId: batch.sessionId,
                 videoId: video.videoId,
                 title: "Contraste de teste",
-                takes: [{ start: 0, end: 1 }],
+                takes,
                 topic: "Exemplo",
                 comparisons: [{ start: 0, end: 1, label: "Primeira opção", verdict: "good" }],
             },
@@ -354,7 +399,7 @@ async function openLessonWorkspace(page: Page, format: string): Promise<void> {
     await lesson.getByRole("button", { name: "Usar formato" }).click();
 }
 
-for (const format of EDITABLE_FORMATS) {
+for (const [format, tool] of Object.entries(EDITABLE_FORMATS)) {
     test(`opens a ${format} batch and sends its uploaded video to Claude`, async ({
         page,
         request,
@@ -423,20 +468,20 @@ for (const format of EDITABLE_FORMATS) {
         await expect(page.getByLabel("Adicionar vídeos")).toBeVisible();
         await expect(page.getByText("Depois, copie o pedido e envie no seu editor.")).toBeVisible();
         await prepareRequest.click();
+        await expect(page.getByText("Preparando os vídeos", { exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Copiar pedido" })).toHaveCount(0);
+        const firstBatchId = z.uuid().parse(new URL(page.url()).pathname.split("/").at(-1));
+        await runEditFixture("finish-transcription", firstBatchId);
+        await expect(
+            page.getByText(
+                `Edite o lote “${format} #1” do Editor Oculto com o estilo e os ajustes salvos.`,
+            ),
+        ).toBeVisible();
         await expect(page.getByRole("button", { name: "Copiar pedido" })).toBeVisible();
         await expect(
             page.getByText("Cole na conversa deste formato no seu editor e envie."),
         ).toBeVisible();
         await expect(page.getByText("Envie o pedido no seu editor", { exact: true })).toBeVisible();
-
-        if (format === "Contraste") {
-            const token = await exchangeClaudeToken(
-                request,
-                authorization,
-                z.string().parse(callbacks[0]),
-            );
-            await finishContrastBatch(page, request, { url: `${origin}/api/mcp`, token });
-        }
 
         if (format === "Dinâmico gamificado") {
             await expect(
@@ -445,7 +490,7 @@ for (const format of EDITABLE_FORMATS) {
             await page.getByLabel("Anexar arquivo").setInputFiles(UPLOAD_FIXTURE);
             await expect(page.getByText("contrast-example.mp4", { exact: true })).toBeVisible();
             await expect(page.getByText("Use legendas amarelas.")).toBeVisible();
-            await page.reload({ waitUntil: "networkidle" });
+            await page.reload();
             await expect(page.getByText("Use legendas amarelas.")).toBeVisible();
             const workspaceUrl = page.url();
             await page.getByRole("button", { name: "Adicionar novo lote" }).click();
@@ -465,6 +510,19 @@ for (const format of EDITABLE_FORMATS) {
             );
             await expectNoAccessibilityViolations(page);
         }
+
+        const token = await exchangeClaudeToken(
+            request,
+            authorization,
+            z.string().parse(callbacks[0]),
+        );
+        await checkBatchSkill(page, request, {
+            url: `${origin}/api/mcp`,
+            token,
+            format,
+            tool,
+            sessionId: firstBatchId,
+        });
     });
 }
 

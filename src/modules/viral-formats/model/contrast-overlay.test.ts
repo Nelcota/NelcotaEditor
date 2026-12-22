@@ -18,6 +18,20 @@ const PLAN = {
 };
 
 describe("Contraste overlays", () => {
+    it("uses the two spoken answers and can mark both for one case", () => {
+        const overlay = buildContrastOverlay(
+            contrastPlanSchema.parse({
+                ...PLAN,
+                answers: { good: "VIRALIZA", bad: "VENDE" },
+                comparisons: [{ start: 0, end: 2, label: "Tutorial", verdict: "both" }],
+            }),
+        );
+        expect(overlay).toMatch(/,Good[^\n]*VIRALIZA/u);
+        expect(overlay).toMatch(/,Bad[^\n]*VENDE/u);
+        expect(overlay).not.toContain("BOM");
+        expect(overlay).not.toContain("RUIM");
+    });
+
     it("uses the edited clock for the topic and each verdict", () => {
         const overlay = buildContrastOverlay(contrastPlanSchema.parse(PLAN));
 

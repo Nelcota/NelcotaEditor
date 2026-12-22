@@ -1,4 +1,4 @@
-import { runLanesToTheEnd } from "#/modules/processing/server/run-lanes-to-the-end.server";
+import { runWithConcurrency } from "#/shared/server/run-with-concurrency.server";
 
 /** Enough to overlap the slow start of each transfer without crowding the worker's link. */
 const PARALLEL_DOWNLOADS = 3;
@@ -15,7 +15,7 @@ export async function runParallelDownloads<Item>(
     const siblingFailure = new AbortController();
     const downloadSignal = AbortSignal.any([signal, siblingFailure.signal]);
 
-    await runLanesToTheEnd(items, PARALLEL_DOWNLOADS, async (item): Promise<void> => {
+    await runWithConcurrency(items, PARALLEL_DOWNLOADS, async (item): Promise<void> => {
         try {
             await download(item, downloadSignal);
         } catch (error) {

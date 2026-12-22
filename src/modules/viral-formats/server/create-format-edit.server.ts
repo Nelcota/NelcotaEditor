@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { fromDrizzle } from "pg-boss";
 import { sql } from "drizzle-orm";
@@ -11,8 +13,11 @@ import { EDIT_SESSION_REQUEST_LABEL } from "#/modules/viral-formats/model/edit-s
 import type { EditStatus } from "#/modules/viral-formats/model/edit-status";
 import type { GamifiedPlan } from "#/modules/viral-formats/model/gamified-plan";
 import type { HackingPlan } from "#/modules/viral-formats/model/hacking-plan";
-import { measureCutSeconds } from "#/modules/viral-formats/model/presenter-plan";
-import type { PresenterPlan } from "#/modules/viral-formats/model/presenter-plan";
+import {
+    DURATION_TOLERANCE_SECONDS,
+    findTakeTimingIssue,
+    measureCutSeconds,
+} from "#/modules/viral-formats/model/presenter-plan";
 import type { RankingPlan } from "#/modules/viral-formats/model/ranking-plan";
 import { listSplitScreenSourceIds } from "#/modules/viral-formats/model/split-screen-plan";
 import type { SplitScreenPlan } from "#/modules/viral-formats/model/split-screen-plan";
@@ -25,9 +30,6 @@ import {
     editSessions,
     edits,
 } from "#/modules/viral-formats/viral-formats.schema";
-
-/** Transcripts round times; a take may end a hair past the measured duration. */
-const DURATION_TOLERANCE_SECONDS = 0.05;
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -72,27 +74,20 @@ function requireUsableVideo(
         throw new InvalidEditPlanError(`Video ${videoId} was not found.`);
     }
 
-    if (video.sourcePath === null || video.durationSeconds === null) {
+    const { sourcePath, durationSeconds } = video;
+    if (
+        sourcePath === null ||
+        sourcePath.trim().length === 0 ||
+        durationSeconds === null ||
+        Number.isFinite(durationSeconds) === false ||
+        durationSeconds <= 0
+    ) {
         throw new InvalidEditPlanError(
             `Video ${videoId} is not ready yet. Try again once it is processed.`,
         );
     }
 
-    return { ...video, durationSeconds: video.durationSeconds };
-}
-
-function assertTakesInside(plan: PresenterPlan, durationSeconds: number): void {
-    const lateTake = plan.takes.find(
-        (take) =>
-            take.start >= durationSeconds ||
-            take.end > durationSeconds + DURATION_TOLERANCE_SECONDS,
-    );
-
-    if (lateTake !== undefined) {
-        throw new InvalidEditPlanError(
-            `A take ends at ${lateTake.end}s, after the video ends at ${durationSeconds.toFixed(2)}s.`,
-        );
-    }
+    return { ...video, durationSeconds };
 }
 
 function assertExamplesInside(plan: SplitScreenPlan, planVideos: Map<string, PlanVideo>): void {
@@ -188,11 +183,25 @@ async function assertVisualAssets(userId: string, request: FormatEditRequest): P
     const { format, plan } = request;
     const visualAssets = plan.visualAssets ?? [];
 
-    if (visualAssets.length === 0) {
+    const ids = new Set(visualAssets.map((asset) => asset.assetId));
+
+    if (format === "ranking") {
+        const cardIds = plan.items.map((item) => item.assetId).filter((id) => id !== undefined);
+        for (const id of cardIds) {
+            ids.add(id);
+        }
+    }
+
+    if (format === "split-screen") {
+        for (const panel of plan.panels.filter((entry) => entry.kind === "asset")) {
+            ids.add(panel.assetId);
+        }
+    }
+
+    if (ids.size === 0) {
         return;
     }
 
-    const ids = new Set(visualAssets.map((asset) => asset.assetId));
     const rows = await db
         .select({ kind: editFormatAssets.kind })
         .from(editFormatAssets)
@@ -237,7 +246,11 @@ async function assertPlanReady(userId: string, request: FormatEditRequest): Prom
 
     const planVideos = await findPlanVideos(userId, videoIds);
     const rawVideo = requireUsableVideo(planVideos, plan.videoId);
-    assertTakesInside(plan, rawVideo.durationSeconds);
+    const timingIssue = findTakeTimingIssue(plan.takes, rawVideo.durationSeconds);
+    if (timingIssue !== null) {
+        throw new InvalidEditPlanError(timingIssue);
+    }
+
     if (format === "split-screen") {
         assertExamplesInside(plan, planVideos);
     }
@@ -272,11 +285,25 @@ export async function createFormatEdit(
         );
     }
 
-    await assertFormatAvailable(userId, format);
-    await Promise.all([assertPlanReady(userId, request), assertVisualAssets(userId, request)]);
-    await assertStorageRoomLeft(userId);
+    const queue = Effect.gen(function* () {
+        yield* attempt(() => assertFormatAvailable(userId, format));
+        yield* Effect.all(
+            {
+                plan: attempt(() => assertPlanReady(userId, request)),
+                assets: attempt(() => assertVisualAssets(userId, request)),
+            },
+            { concurrency: 2, discard: true },
+        );
+        yield* attempt(() => assertStorageRoomLeft(userId));
+        return yield* attempt(() => insertOrReuseEdit(userId, request));
+    });
 
-    return await db.transaction(async (transaction) => {
+    return Effect.runPromise(queue);
+}
+
+function insertOrReuseEdit(userId: string, request: FormatEditRequest): Promise<QueuedFormatEdit> {
+    const { format, plan } = request;
+    return db.transaction(async (transaction) => {
         const existing = await findQueuedSessionEdit(transaction, userId, request);
 
         if (existing !== null) {

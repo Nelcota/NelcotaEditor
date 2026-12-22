@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { requestWithDeadline } from "#/shared/server/request-with-deadline.server";
 import { z } from "zod";
 import {
     AsaasRequestError,
@@ -28,34 +30,41 @@ function readApiKey(): string {
     return apiKey;
 }
 
-async function callAsaas(operation: string, path: string, init: RequestInit): Promise<Response> {
-    const response = await fetch(new URL(path, getEnvironment().ASAAS_API_URL), {
-        ...init,
-        headers: {
-            "Content-Type": "application/json",
-            "User-Agent": USER_AGENT,
-            access_token: readApiKey(),
+function callAsaas(
+    operation: string,
+    path: string,
+    init: RequestInit,
+): Effect.Effect<Response, unknown> {
+    const request = requestWithDeadline(
+        new URL(path, getEnvironment().ASAAS_API_URL),
+        {
+            ...init,
+            headers: {
+                "Content-Type": "application/json",
+                "User-Agent": USER_AGENT,
+                access_token: readApiKey(),
+            },
         },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS),
+        REQUEST_TIMEOUT_MILLISECONDS,
+    );
+    return Effect.flatMap(request, (response) => {
+        if (response.ok === false) {
+            return Effect.fail(new AsaasRequestError(operation, response.status));
+        }
+
+        return Effect.succeed(response);
     });
-
-    if (response.ok === false) {
-        throw new AsaasRequestError(operation, response.status);
-    }
-
-    return response;
 }
 
 async function stopAsaasRenewal(operation: string, path: string, method: string): Promise<void> {
-    try {
-        await callAsaas(operation, path, { method });
-    } catch (error) {
-        if (error instanceof AsaasRequestError && error.status === HTTP_NOT_FOUND) {
-            return;
-        }
-
-        throw error;
-    }
+    await Effect.runPromise(
+        callAsaas(operation, path, { method }).pipe(
+            Effect.catchIf(
+                (error) => error instanceof AsaasRequestError && error.status === HTTP_NOT_FOUND,
+                () => Effect.void,
+            ),
+        ),
+    );
 }
 
 /** Stops future charges; charges already paid stay paid. */
@@ -69,10 +78,17 @@ export async function deleteAsaasSubscription(subscriptionId: string): Promise<v
 
 export async function findAsaasCheckoutSubscription(checkoutId: string): Promise<string | null> {
     const query = new URLSearchParams({ checkoutSession: checkoutId });
-    const response = await callAsaas("list checkout payments", `/v3/payments?${query}`, {
-        method: "GET",
-    });
-    const payments = checkoutPaymentsSchema.parse(await response.json()).data;
+    const response = await Effect.runPromise(
+        callAsaas("list checkout payments", `/v3/payments?${query}`, {
+            method: "GET",
+        }),
+    );
+    const result = checkoutPaymentsSchema.safeParse(await response.json());
+    if (result.success === false) {
+        throw result.error;
+    }
+
+    const payments = result.data.data;
     return (
         payments.find((payment) => typeof payment.subscription === "string")?.subscription ?? null
     );

@@ -15,14 +15,19 @@ const YELLOW = "&H0000E5FF";
 const GREEN = "&H00437A14";
 const RED = "&H00322BA8";
 const GRAPHITE = "&H00333333";
-const TOPIC_SIZE = 40;
-const VERDICT_SIZE = 60;
+const TOPIC_SIZE = 56;
+const OPTION_SIZE = 40;
+const VERDICT_SIZE = 72;
+const VERDICT_WIDTH = 380;
 const BOX_PADDING = 14;
 
 const VERDICT_STYLES = {
-    good: { good: "Good", bad: "Inactive", label: "BOM" },
-    bad: { good: "Inactive", bad: "Bad", label: "RUIM" },
+    good: { good: "Good", bad: "Inactive" },
+    bad: { good: "Inactive", bad: "Bad" },
+    both: { good: "Good", bad: "Bad" },
 };
+const DEFAULT_ANSWERS = { good: "BOM", bad: "RUIM" };
+const PULSE = "\\fscx92\\fscy92\\t(0,90,\\fscx106\\fscy106)\\t(90,160,\\fscx100\\fscy100)";
 
 function boxStyle(name: string, fontSize: number, colours: { text: string; box: string }): string {
     const { text, box } = colours;
@@ -34,7 +39,7 @@ const STYLES = [
     boxStyle("Good", VERDICT_SIZE, { text: WHITE, box: GREEN }),
     boxStyle("Bad", VERDICT_SIZE, { text: WHITE, box: RED }),
     boxStyle("Inactive", VERDICT_SIZE, { text: WHITE, box: GRAPHITE }),
-    boxStyle("Option", TOPIC_SIZE, { text: INK, box: WHITE }),
+    boxStyle("Option", OPTION_SIZE, { text: INK, box: WHITE }),
 ];
 
 function dialogue(
@@ -44,18 +49,36 @@ function dialogue(
 ): string {
     const { x, y } = position;
     const { style, text } = overlay;
-    return `Dialogue: 0,${toAssTime(interval.start)},${toAssTime(interval.end)},${style},,0,0,0,,{\\q0\\an5\\pos(${x},${y})}${text}`;
+    let motion = "";
+    if (style === "Good" || style === "Bad") {
+        motion = PULSE;
+    }
+
+    if (y === VERDICT_Y) {
+        const size = Math.min(VERDICT_SIZE, Math.floor(VERDICT_WIDTH / text.length));
+        motion += `\\fs${size}`;
+    }
+
+    return `Dialogue: 0,${toAssTime(interval.start)},${toAssTime(interval.end)},${style},,0,0,0,,{\\q0\\an5\\pos(${x},${y})${motion}}${text}`;
 }
 
-function comparisonEvents(comparison: ContrastPlan["comparisons"][number]): Array<string> {
+function comparisonEvents(
+    comparison: ContrastPlan["comparisons"][number],
+    answers: typeof DEFAULT_ANSWERS,
+): Array<string> {
     const styles = VERDICT_STYLES[comparison.verdict];
+    const labels = { ...answers, both: `${answers.good} + ${answers.bad}` };
     return [
-        dialogue(comparison, { x: GOOD_X, y: VERDICT_Y }, { style: styles.good, text: "BOM" }),
-        dialogue(comparison, { x: BAD_X, y: VERDICT_Y }, { style: styles.bad, text: "RUIM" }),
+        dialogue(
+            comparison,
+            { x: GOOD_X, y: VERDICT_Y },
+            { style: styles.good, text: answers.good },
+        ),
+        dialogue(comparison, { x: BAD_X, y: VERDICT_Y }, { style: styles.bad, text: answers.bad }),
         dialogue(
             comparison,
             { x: CENTRE_X, y: OPTION_Y },
-            { style: "Option", text: `${styles.label} · ${comparison.label}` },
+            { style: "Option", text: `${labels[comparison.verdict]} · ${comparison.label}` },
         ),
     ];
 }
@@ -67,5 +90,9 @@ export function buildContrastOverlay(plan: ContrastPlan): string {
         { x: CENTRE_X, y: TOPIC_Y },
         { style: "Topic", text: plan.topic },
     );
-    return buildAssOverlay(STYLES, [heading, ...plan.comparisons.flatMap(comparisonEvents)]);
+    const answers = plan.answers ?? DEFAULT_ANSWERS;
+    return buildAssOverlay(STYLES, [
+        heading,
+        ...plan.comparisons.flatMap((comparison) => comparisonEvents(comparison, answers)),
+    ]);
 }

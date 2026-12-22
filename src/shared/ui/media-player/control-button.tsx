@@ -14,7 +14,7 @@ interface ControlButtonProps {
     label: string;
     icon: IconComponent;
     onClick: () => void;
-    size?: ControlSize;
+    size?: ControlSize | undefined;
     isDisabled?: boolean;
     className?: string;
 }

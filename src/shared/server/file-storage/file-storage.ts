@@ -19,7 +19,7 @@ export interface ServedFile {
      * always means the same stored file; a link still cuts off at most window plus lifetime after
      * it was handed out. Unset: a fresh link per request that no cache keeps.
      */
-    stableLinkWindowSeconds?: number;
+    stableLinkWindowSeconds?: number | undefined;
     /** Keep authorization at the application boundary, even for remote storage. */
     shouldProxy?: boolean;
 }

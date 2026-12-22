@@ -4,6 +4,9 @@ import { z } from "zod";
 import { db } from "#/db/database.server";
 import { presenterPlanSchema } from "#/modules/viral-formats/model/presenter-plan";
 import type { EditVisualAsset } from "#/modules/viral-formats/model/presenter-plan";
+import { rankingPlanSchema } from "#/modules/viral-formats/model/ranking-plan";
+import { rankingCards } from "#/modules/viral-formats/model/ranking-grid";
+import type { CardPlacement } from "#/modules/viral-formats/model/ranking-grid";
 import { editAssetFileInput } from "#/modules/viral-formats/server/edit-asset-file-input.server";
 import {
     runFormatFfmpeg,
@@ -19,6 +22,7 @@ import { localFileInput } from "#/shared/server/local-media-input.server";
 const INSERT_WIDTH = 912;
 const INSERT_HEIGHT = 540;
 const INSERT_TOP = 96;
+const CONTRAST_CARD = { x: 540, y: 1250, size: 192 };
 
 const visualPlanSchema = z.object({ visualAssets: presenterPlanSchema.shape.visualAssets });
 
@@ -28,25 +32,41 @@ interface VisualRenderInput {
     signal: AbortSignal;
 }
 
-function toVisualFilter(asset: EditVisualAsset, index: number): string {
+function toVisualFilter(asset: EditVisualAsset | CardPlacement, index: number): string {
     const start = toRenderSeconds(asset.start);
     const end = toRenderSeconds(asset.end);
-    const scale = `scale=${INSERT_WIDTH}:${INSERT_HEIGHT}:force_original_aspect_ratio=decrease:force_divisible_by=2`;
+    let scale = `scale=${INSERT_WIDTH}:${INSERT_HEIGHT}:force_original_aspect_ratio=decrease:force_divisible_by=2`;
+    let position = `x=(W-w)/2:y=${INSERT_TOP}`;
+    if ("size" in asset) {
+        const { size, x, y } = asset;
+        scale = `scale=${size}:${size}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:white`;
+        position = `x=${x}-w/2:y=${y}-h/2`;
+    }
+
     const prepare = `[${index + 1}:v]${scale},setsar=1,setpts=PTS-STARTPTS+${start}/TB[asset${index}]`;
     const previous = `[base${index}]`;
-    const overlay = `overlay=x=(W-w)/2:y=${INSERT_TOP}:enable='gte(t,${start})*lt(t,${end})'`;
+    const overlay = `overlay=${position}:enable='gte(t,${start})*lt(t,${end})'`;
 
     return `${prepare};${previous}[asset${index}]${overlay}[base${index + 1}]`;
 }
 
-async function loadVisualInputs(
+export async function loadVisualInputs(
     edit: Edit,
-    visualAssets: Array<EditVisualAsset>,
-    input: VisualRenderInput,
-): Promise<Array<string>> {
-    const ids = [...new Set(visualAssets.map((entry) => entry.assetId))];
+    references: ReadonlyArray<{ assetId: string }>,
+    input: Pick<VisualRenderInput, "signal" | "workDirectory">,
+): Promise<Map<string, Array<string>>> {
+    const ids = [...new Set(references.map((entry) => entry.assetId))];
+    const argumentsById = new Map<string, Array<string>>();
+    if (ids.length === 0) {
+        return argumentsById;
+    }
+
     const rows = await db
-        .select()
+        .select({
+            id: editFormatAssets.id,
+            storageKey: editFormatAssets.storageKey,
+            kind: editFormatAssets.kind,
+        })
         .from(editFormatAssets)
         .where(
             and(
@@ -58,7 +78,6 @@ async function loadVisualInputs(
         );
     const byId = new Map(rows.map((row) => [row.id, row]));
     const storage = getFileStorage();
-    const argumentsById = new Map<string, Array<string>>();
     const { workDirectory, signal } = input;
     const assets = ids.map((id) => {
         const asset = byId.get(id);
@@ -78,18 +97,37 @@ async function loadVisualInputs(
         argumentsById.set(asset.id, editAssetFileInput(localPath, asset.kind));
     });
 
-    return visualAssets.flatMap(({ assetId }) => argumentsById.get(assetId) ?? []);
+    return argumentsById;
+}
+
+function getPlacements(edit: Edit): Array<EditVisualAsset | CardPlacement> {
+    if (edit.format === "ranking") {
+        const plan = rankingPlanSchema.parse(edit.plan);
+        if (plan.style === "ranking" || plan.style === "ranking-v2") {
+            return rankingCards(plan);
+        }
+
+        return plan.visualAssets ?? [];
+    }
+
+    const { visualAssets = [] } = visualPlanSchema.parse(edit.plan);
+    if (edit.format === "this-or-that") {
+        return visualAssets.map((asset) => ({ ...asset, ...CONTRAST_CARD }));
+    }
+
+    return visualAssets;
 }
 
 export async function renderEditVisuals(edit: Edit, input: VisualRenderInput): Promise<string> {
-    const { visualAssets = [] } = visualPlanSchema.parse(edit.plan);
+    const visualAssets = getPlacements(edit);
     const { outputPath, workDirectory } = input;
 
     if (visualAssets.length === 0) {
         return outputPath;
     }
 
-    const visualInputs = await loadVisualInputs(edit, visualAssets, input);
+    const argumentsById = await loadVisualInputs(edit, visualAssets, input);
+    const visualInputs = visualAssets.flatMap(({ assetId }) => argumentsById.get(assetId) ?? []);
     const output = path.join(workDirectory, "output-with-assets.mp4");
     const filters = ["[0:v]setpts=PTS-STARTPTS[base0]", ...visualAssets.map(toVisualFilter)];
 

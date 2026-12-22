@@ -9,11 +9,21 @@ import { ADMIN_ROLE, user } from "#/modules/auth/auth.schema";
 import { MCP_RESOURCE, auth } from "#/modules/auth/server/auth.server";
 import { getClientIpHeaders } from "#/modules/auth/server/client-ip.server";
 import { disconnectClaude } from "#/modules/auth/server/claude-connection.server";
+import {
+    HUBLA_INVOICE_REFUNDED,
+    HUBLA_PAYMENT_SUCCEEDED,
+} from "#/modules/billing/model/hubla-event";
+import { applyHublaPurchase } from "#/modules/billing/server/hubla-purchases.server";
 import { handleMcpRequest } from "#/modules/mcp/server/handle-mcp-request.server";
 import { transcripts } from "#/modules/transcription/transcription.schema";
 import { videos } from "#/modules/video-records/video-records.schema";
 import * as environmentModule from "#/shared/server/env.server";
-import { edits } from "#/modules/viral-formats/viral-formats.schema";
+import {
+    edits,
+    editSessions,
+    editSessionVideos,
+} from "#/modules/viral-formats/viral-formats.schema";
+import { MAX_QUEUED_SESSIONS_FOR_CLAUDE } from "#/modules/viral-formats/model/edit-session";
 
 // Runs against the test database from .env.test: bun run test:integration
 
@@ -354,7 +364,75 @@ describe("connecting Claude", () => {
     });
 });
 
+async function queueRankings(userId: string, count: number): Promise<Array<string>> {
+    const batches = Array.from({ length: count }, (_entry, index) => ({
+        userId,
+        id: randomUUID(),
+        format: "ranking" as const,
+        status: "queued" as const,
+        number: index + 1,
+    }));
+    const links = batches.map(({ id }) => ({ sessionId: id, videoId: randomUUID() }));
+    await db.transaction(async (transaction) => {
+        await transaction.insert(editSessions).values(batches);
+        await transaction.insert(videos).values(
+            links.map(({ videoId }) => ({
+                id: videoId,
+                userId,
+                title: "Ferramentas",
+                source: "upload" as const,
+                purpose: "format" as const,
+                requestedClipCount: 0,
+                status: "done" as const,
+            })),
+        );
+        await transaction.insert(editSessionVideos).values(links);
+    });
+
+    return batches.map(({ id }) => id);
+}
+
 describe("handleMcpRequest", () => {
+    it("loads the requested skill beyond the first queue page and acknowledges only that batch", async () => {
+        const person = await signIn();
+        const stranger = await signIn();
+        const number = MAX_QUEUED_SESSIONS_FOR_CLAUDE + 1;
+        const batchIds = await queueRankings(person.userId, number);
+        const selection = { batch: `Ranking #${number}` };
+        const otherToken = await connectClaude(stranger);
+        const hidden = await readToolText(await callTool(otherToken, "list_edit_queue", selection));
+        expect(JSON.parse(hidden.text)).toEqual([]);
+
+        const token = await connectClaude(person);
+        const overview = await readToolText(await callTool(token, "list_edit_queue", {}));
+        expect(JSON.parse(overview.text)).toHaveLength(MAX_QUEUED_SESSIONS_FOR_CLAUDE);
+        const answer = await readToolText(await callTool(token, "list_edit_queue", selection));
+        expect(JSON.parse(answer.text)).toEqual([
+            expect.objectContaining({
+                sessionId: batchIds.at(-1),
+                skill: expect.objectContaining({
+                    tool: "create_ranking_edit",
+                    instructions: expect.stringContaining("ranking-v2"),
+                }),
+            }),
+        ]);
+        const rows = await db
+            .select()
+            .from(editSessions)
+            .where(eq(editSessions.userId, person.userId));
+        expect(
+            rows.filter((row) => row.claudeReceivedAt !== null).map((row) => row.number),
+        ).toEqual([number]);
+    });
+
+    it("does not fall back to the full queue for an invalid batch reference", async () => {
+        const token = await connectClaude(await signIn());
+        const answer = await readToolText(
+            await callTool(token, "list_edit_queue", { batch: "Ranking #0" }),
+        );
+        expect(answer.isError).toBe(true);
+    });
+
     it("answers a call without a token with the sign-in challenge", async () => {
         const response = await callTool(null, "list_my_videos", {});
 
@@ -373,6 +451,48 @@ describe("handleMcpRequest", () => {
 
         expect(text).toContain("Podcast da Ana");
         expect(text).not.toContain("Vídeo de outra pessoa");
+    });
+
+    it("checks the purchase on every skill request, including after a refund", async () => {
+        const person = await signIn();
+        const token = await connectClaude(person);
+        const productId = randomUUID();
+        const products = [{ id: productId }];
+        const id = randomUUID();
+        const settings = environmentModule.getEnvironment();
+        vi.spyOn(environmentModule, "getEnvironment").mockReturnValue({
+            ...settings,
+            HUBLA_PRODUCT_ID: productId,
+            HUBLA_WEBHOOK_TOKEN: "test-hubla-webhook-token",
+        });
+        const [sessionId] = await queueRankings(person.userId, 1);
+        const selection = { batch: "Ranking #1" };
+        expect((await callTool(token, "list_edit_queue", selection)).status).toBe(HTTP_FORBIDDEN);
+        await applyHublaPurchase(
+            {
+                type: HUBLA_PAYMENT_SUCCEEDED,
+                version: "2.0.0",
+                event: {
+                    products,
+                    invoice: { id, status: "paid", payer: { email: person.email } },
+                },
+            },
+            productId,
+        );
+        const result = await readToolText(await callTool(token, "list_edit_queue", selection));
+        expect(result.isError).toBe(false);
+        expect(JSON.parse(result.text)).toMatchObject([
+            { sessionId, skill: { tool: "create_ranking_edit" } },
+        ]);
+        await applyHublaPurchase(
+            {
+                type: HUBLA_INVOICE_REFUNDED,
+                version: "2.0.0",
+                event: { products, invoice: { id, status: "refunded" } },
+            },
+            productId,
+        );
+        expect((await callTool(token, "list_edit_queue", selection)).status).toBe(HTTP_FORBIDDEN);
     });
 
     it("lets the same connected account use the editor after receiving trial access", async () => {
@@ -398,6 +518,55 @@ describe("handleMcpRequest", () => {
         const answer = await readToolText(await callTool(accessToken, "list_my_videos", {}));
         expect(answer.isError).toBe(false);
         expect(answer.text).toContain("Vídeo de teste");
+    });
+
+    it("previews only the kept words at their exact edited times", async () => {
+        const person = await signIn();
+        const token = await connectClaude(person);
+        const videoId = await createVideo(person.userId, "Comparação");
+        await db.update(videos).set({ durationSeconds: 6 }).where(eq(videos.id, videoId));
+        await db.insert(transcripts).values({
+            videoId,
+            words: [
+                { text: "Olá", startSeconds: 1, endSeconds: 1.5 },
+                { text: "Repetir", startSeconds: 3, endSeconds: 3.5 },
+                { text: "Mundo", startSeconds: 5, endSeconds: 5.5 },
+            ],
+        });
+        const answer = await readToolText(
+            await callTool(token, "get_video_transcript", {
+                videoId,
+                takes: [
+                    { start: 1, end: 2 },
+                    { start: 5, end: 6 },
+                ],
+            }),
+        );
+        expect(JSON.parse(answer.text)).toEqual({
+            duration: 2,
+            words: [
+                { text: "Olá", start: 0, end: 0.5 },
+                { text: "Mundo", start: 1, end: 1.5 },
+            ],
+        });
+    });
+
+    it("keeps raw words but refuses a preview without a duration or beyond the source", async () => {
+        const person = await signIn();
+        const token = await connectClaude(person);
+        const videoId = await createVideo(person.userId, "Short video");
+        const words = [{ text: "Oi", startSeconds: 0, endSeconds: 0.5 }];
+        await db.insert(transcripts).values({ videoId, words });
+        const preview = { videoId, takes: [{ start: 0, end: 2 }] };
+        const raw = await readToolText(await callTool(token, "get_video_transcript", { videoId }));
+        expect(JSON.parse(raw.text)).toEqual(words);
+
+        const missing = await readToolText(await callTool(token, "get_video_transcript", preview));
+        expect(missing.isError).toBe(true);
+        await db.update(videos).set({ durationSeconds: 1 }).where(eq(videos.id, videoId));
+        const tooLong = await readToolText(await callTool(token, "get_video_transcript", preview));
+        expect(tooLong.isError).toBe(true);
+        expect(tooLong.text).toContain("after the video ends");
     });
 
     it("refuses another person's transcript as if the video did not exist", async () => {

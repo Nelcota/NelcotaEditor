@@ -1,5 +1,8 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
+import { withTemporaryFile } from "#/shared/server/file-storage/with-temporary-file.server";
 import { createReadStream } from "node:fs";
-import { mkdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
     DeleteObjectCommand,
@@ -157,25 +160,31 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
     ): Promise<number> {
         assertValidKey(key);
         const fileStats = await stat(localPath);
-        const body = createReadStream(localPath);
 
         // On abort the SDK only ends the request and never touches the body, which would keep the
         // file open (and its disk space held after the workspace is removed) until a restart.
-        try {
-            // R2 refuses a body without a length, so the size goes with it.
-            await client.send(
-                new PutObjectCommand({
-                    Bucket: bucket,
-                    Key: key,
-                    Body: body,
-                    ContentLength: fileStats.size,
-                    ContentType: contentTypeForKey(key),
-                }),
-                { abortSignal: transferSignal(options) },
-            );
-        } finally {
-            body.destroy();
-        }
+        await Effect.runPromise(
+            Effect.acquireUseRelease(
+                Effect.sync(() => createReadStream(localPath)),
+                (body) =>
+                    attempt(() =>
+                        client.send(
+                            new PutObjectCommand({
+                                Bucket: bucket,
+                                Key: key,
+                                Body: body,
+                                ContentLength: fileStats.size,
+                                ContentType: contentTypeForKey(key),
+                            }),
+                            { abortSignal: transferSignal(options) },
+                        ),
+                    ),
+                (body) =>
+                    Effect.sync(() => {
+                        body.destroy();
+                    }),
+            ),
+        );
 
         return fileStats.size;
     }
@@ -205,12 +214,10 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
         const spoolPath = path.join(spoolDirectory, crypto.randomUUID());
         await mkdir(spoolDirectory, { recursive: true });
 
-        try {
+        return withTemporaryFile(spoolPath, async () => {
             await writeFile(spoolPath, stream);
-            return await storeLocalFile(key, spoolPath);
-        } finally {
-            await rm(spoolPath, { force: true });
-        }
+            return storeLocalFile(key, spoolPath);
+        });
     }
 
     async function getLocalFile(
@@ -403,7 +410,10 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
                 ResponseContentDisposition: headers.get("Content-Disposition") ?? undefined,
                 ResponseCacheControl: headers.get("Cache-Control") ?? undefined,
             }),
-            { expiresIn: plan.expiresInSeconds, signingDate: plan.signingDate },
+            {
+                expiresIn: plan.expiresInSeconds,
+                ...(plan.signingDate !== undefined && { signingDate: plan.signingDate }),
+            },
         );
 
         return new Response(null, {

@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { FRAME_HEIGHT, FRAME_WIDTH } from "#/modules/viral-formats/model/ass-overlay";
+import { measureCutSeconds } from "#/modules/viral-formats/model/presenter-plan";
 import type { TranscriptWord } from "#/modules/transcription/model/transcript-word";
 import {
     BOTTOM_PANEL_HEIGHT,
@@ -30,9 +31,10 @@ interface SplitScreenRenderInput extends PresenterRenderInput {
     plan: SplitScreenPlan;
     words: ReadonlyArray<TranscriptWord>;
     examplePaths: ReadonlyMap<string, string>;
+    panelInputs: ReadonlyMap<string, Array<string>>;
 }
 
-type ExamplePiece = Extract<SplitScreenPiece, { kind: "example" }>;
+type ExamplePiece = Exclude<SplitScreenPiece, { kind: "fullscreen" }>;
 
 /** How far down the presenter's frame the bottom panel starts, so the eyes land where they should. */
 function toBottomPanelTop(eyeLine: number): number {
@@ -45,13 +47,17 @@ function toBottomPanelTop(eyeLine: number): number {
 /** The example on top, cropped to fill the panel, over the presenter below; no sound. */
 function buildSplitArgs(
     piece: ExamplePiece,
-    examplePath: string,
+    source: Array<string>,
     input: SplitScreenRenderInput,
 ): Array<string> {
     const duration = toRenderSeconds(piece.end - piece.start);
-    const sourceStart = piece.sourceStart;
+    let top = `scale=${FRAME_WIDTH}:${TOP_PANEL_HEIGHT}:force_original_aspect_ratio=increase,crop=${FRAME_WIDTH}:${TOP_PANEL_HEIGHT}`;
+    if (piece.kind === "asset") {
+        top = `scale=${FRAME_WIDTH}:${TOP_PANEL_HEIGHT}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${FRAME_WIDTH}:${TOP_PANEL_HEIGHT}:(ow-iw)/2:(oh-ih)/2:black,tpad=stop_mode=clone:stop_duration=${duration}`;
+    }
+
     const filter = [
-        `[1:v]scale=${FRAME_WIDTH}:${TOP_PANEL_HEIGHT}:force_original_aspect_ratio=increase,crop=${FRAME_WIDTH}:${TOP_PANEL_HEIGHT},fps=${FRAMES_PER_SECOND},setsar=1[top]`,
+        `[1:v]${top},fps=${FRAMES_PER_SECOND},setsar=1[top]`,
         `[0:v]crop=${FRAME_WIDTH}:${BOTTOM_PANEL_HEIGHT}:0:${toBottomPanelTop(input.plan.eyeLine)},setsar=1[bottom]`,
         "[top][bottom]vstack=inputs=2[v]",
     ].join(";");
@@ -62,12 +68,7 @@ function buildSplitArgs(
         "-t",
         duration,
         ...localFileInput(PRESENTER_FILE_NAME),
-        // A short example loops rather than leaving the panel empty.
-        "-stream_loop",
-        "-1",
-        "-ss",
-        toRenderSeconds(sourceStart),
-        ...localFileInput(examplePath),
+        ...source,
         "-filter_complex",
         filter,
         "-map",
@@ -105,13 +106,32 @@ function buildPieceArgs(piece: SplitScreenPiece, input: SplitScreenRenderInput):
         return buildFullscreenArgs(piece);
     }
 
+    if (piece.kind === "asset") {
+        const source = input.panelInputs.get(piece.assetId);
+        if (source === undefined) {
+            throw new Error("The split-screen reference was not prepared");
+        }
+
+        return buildSplitArgs(piece, source, input);
+    }
+
     const examplePath = input.examplePaths.get(piece.sourceVideoId);
 
     if (examplePath === undefined) {
         throw new Error(`The example video ${piece.sourceVideoId} was not prepared for the render`);
     }
 
-    return buildSplitArgs(piece, examplePath, input);
+    return buildSplitArgs(
+        piece,
+        [
+            "-stream_loop",
+            "-1",
+            "-ss",
+            toRenderSeconds(piece.sourceStart),
+            ...localFileInput(examplePath),
+        ],
+        input,
+    );
 }
 
 /** Each stretch rendered on its own, then joined without re-encoding (they share one encoding). */
@@ -171,7 +191,8 @@ export async function renderSplitScreen(input: SplitScreenRenderInput): Promise<
             ...VIDEO_ENCODING,
             "-c:a",
             "copy",
-            "-shortest",
+            "-t",
+            toRenderSeconds(measureCutSeconds(plan.takes)),
             "-movflags",
             "+faststart",
             outputName,

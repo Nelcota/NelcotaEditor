@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -31,7 +33,10 @@ import {
 } from "#/modules/viral-formats/server/edit-render-queue.server";
 import { renderContrast } from "#/modules/viral-formats/server/render-contrast.server";
 import { renderDynamicCaptions } from "#/modules/viral-formats/server/render-dynamic-captions.server";
-import { renderEditVisuals } from "#/modules/viral-formats/server/render-edit-visuals.server";
+import {
+    loadVisualInputs,
+    renderEditVisuals,
+} from "#/modules/viral-formats/server/render-edit-visuals.server";
 import { renderGamified } from "#/modules/viral-formats/server/render-gamified.server";
 import { renderHacking } from "#/modules/viral-formats/server/render-hacking.server";
 import { renderRanking } from "#/modules/viral-formats/server/render-ranking.server";
@@ -52,12 +57,16 @@ const STANDALONE_RENDER_FAILED_MESSAGE = `${RENDER_FAILED_MESSAGE} Peça ao seu 
 const RENDER_TIMEOUT_MS = 2 * 60 * 60 * 1000;
 
 /** Takes the edit only while it waits, so a second delivery of the job renders nothing twice. */
-async function claimEdit(editId: string, attempt: number): Promise<Edit | null> {
+async function claimEdit(editId: string, renderAttempt: number): Promise<Edit | null> {
     const rows = await db
         .update(edits)
         .set({ status: "rendering", errorMessage: null, renderStartedAt: sql`now()` })
         .where(
-            and(eq(edits.id, editId), eq(edits.status, "queued"), eq(edits.renderAttempt, attempt)),
+            and(
+                eq(edits.id, editId),
+                eq(edits.status, "queued"),
+                eq(edits.renderAttempt, renderAttempt),
+            ),
         )
         .returning();
 
@@ -110,8 +119,11 @@ async function renderEdit(edit: Edit, workDirectory: string, signal: AbortSignal
         );
         const rawVideoPath = requireLocalVideo(localPaths, videoId);
         const words = await requireTranscript(videoId);
+        const assetPanels = plan.panels.filter((panel) => panel.kind === "asset");
+        const panelInputs = await loadVisualInputs(edit, assetPanels, { workDirectory, signal });
 
         return await renderSplitScreen({
+            panelInputs,
             plan,
             words,
             rawVideoPath,
@@ -272,24 +284,29 @@ async function readEditTimings(edit: Edit, finishedAt: Date): Promise<EditTiming
 async function runClaimedEdit(edit: Edit, jobSignal: AbortSignal): Promise<void> {
     const workDirectory = resolveEditWorkspace(edit.id, edit.renderAttempt);
     const startedAt = performance.now();
-    try {
-        await assertStorageRoomLeft(edit.userId);
-        await mkdir(workDirectory, { recursive: true });
+    const render = Effect.gen(function* () {
+        yield* attempt(() => assertStorageRoomLeft(edit.userId));
+        yield* attempt(() => mkdir(workDirectory, { recursive: true }));
         const signal = AbortSignal.any([jobSignal, AbortSignal.timeout(RENDER_TIMEOUT_MS)]);
-        await renderAndStore(edit, workDirectory, signal);
+        yield* attempt(() => renderAndStore(edit, workDirectory, signal));
         logger.info({ durationMs: Math.round(performance.now() - startedAt) }, "Edit rendered");
-    } catch (error) {
-        // The worker is stopping (a deploy) or lost the job: recovery starts this attempt again.
-        if (jobSignal.aborted === true) {
-            logger.warn({ error }, "Edit render interrupted");
-            return;
-        }
+    });
 
-        logger.error({ error }, "Edit render failed");
-        await recordRenderFailure(edit, error);
-    } finally {
-        await rm(workDirectory, { recursive: true, force: true });
-    }
+    await Effect.runPromise(
+        render.pipe(
+            Effect.catch((error) => {
+                // A worker shutdown leaves this attempt available for recovery.
+                if (jobSignal.aborted === true) {
+                    logger.warn({ error }, "Edit render interrupted");
+                    return Effect.void;
+                }
+
+                logger.error({ error }, "Edit render failed");
+                return attempt(() => recordRenderFailure(edit, error));
+            }),
+            Effect.onExit(() => attempt(() => rm(workDirectory, { recursive: true, force: true }))),
+        ),
+    );
 }
 
 async function recordRenderFailure(edit: Edit, error: unknown): Promise<void> {

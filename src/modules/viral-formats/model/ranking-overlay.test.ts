@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildRankingOverlay } from "#/modules/viral-formats/model/ranking-overlay";
 import { rankingPlanSchema } from "#/modules/viral-formats/model/ranking-plan";
+import { rankingCards } from "#/modules/viral-formats/model/ranking-grid";
 
 const PLAN = {
     videoId: "00000000-0000-4000-8000-000000000001",
@@ -19,6 +20,47 @@ const PLAN = {
 };
 
 describe("Ranking", () => {
+    it("replaces the name card with its thumbnail on the same frame and clears it for the outro", () => {
+        const assetId = "00000000-0000-4000-8000-000000000002";
+        const plan = rankingPlanSchema.parse({
+            ...PLAN,
+            style: "ranking",
+            visualAssets: [],
+            items: [
+                { position: 3, label: "Tripé", namedAt: 0, at: 1, assetId },
+                ...PLAN.items.slice(1),
+            ],
+        });
+        const placements = rankingCards(plan);
+        expect(placements).toHaveLength(2);
+        expect(placements).toContainEqual(expect.objectContaining({ assetId, start: 0, end: 1 }));
+        expect(placements).toContainEqual(expect.objectContaining({ assetId, start: 1, end: 4 }));
+        expect(buildRankingOverlay(plan, [])).not.toContain("Tripé");
+    });
+
+    it("moves a spoken item from the card to the correct slot on the rank word", () => {
+        const plan = rankingPlanSchema.parse({
+            ...PLAN,
+            style: "ranking-v2",
+            items: PLAN.items.map((item) => ({ ...item, namedAt: item.at - 0.5 })),
+        });
+        const overlay = buildRankingOverlay(plan, []);
+        expect(overlay).toMatch(/0:00:00\.50,0:00:01\.00,Card[^\n]*Tripé/u);
+        expect(overlay).toMatch(/0:00:01\.00,0:00:04\.00,Slot[^\n]*Tripé/u);
+        expect(overlay).not.toContain("00F8C4");
+        expect(overlay).not.toContain("04FEFE");
+        expect(buildRankingOverlay({ ...plan, style: "ranking" }, [])).toContain("04FEFE");
+    });
+
+    it("rejects overlapping name cards and cards after the reveal", () => {
+        for (const namedAt of [0.2, 2.1]) {
+            const items = PLAN.items.map((item) => ({ ...item, namedAt }));
+            expect(rankingPlanSchema.safeParse({ ...PLAN, style: "ranking", items }).success).toBe(
+                false,
+            );
+        }
+    });
+
     it("reveals the current label without changing its row position or exposing later labels", () => {
         const overlay = buildRankingOverlay(rankingPlanSchema.parse(PLAN), []);
 

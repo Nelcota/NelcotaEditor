@@ -1,3 +1,8 @@
+import path from "node:path";
+import {
+    matchesVideoHeader,
+    VIDEO_HEADER_BYTES,
+} from "#/shared/server/file-storage/video-header.server";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { enqueueVideoProcessing } from "#/modules/processing/server/video-processing-queue.server";
 import {
@@ -6,7 +11,10 @@ import {
     summarizePendingUploads,
 } from "#/modules/videos/server/pending-uploads.server";
 import { assertCanStartVideoFor } from "#/modules/videos/server/processing-limit.server";
-import { UploadTooLargeError } from "#/modules/videos/server/reserve-video-upload.server";
+import {
+    UnsupportedVideoFormatError,
+    UploadTooLargeError,
+} from "#/modules/videos/server/reserve-video-upload.server";
 import { assertStorageAvailable } from "#/modules/videos/server/storage-quota.server";
 import { runVideoStartTransaction } from "#/modules/videos/server/video-start-transaction.server";
 import { videoUploads } from "#/modules/videos/videos.schema";
@@ -86,14 +94,24 @@ async function createVideoFromUpload(upload: VideoUpload, sourceBytes: number): 
 
 /** The size the store holds, which is what counts: the declared one came from the browser. */
 async function measureUploadedFile(upload: VideoUpload): Promise<number> {
-    const sourceBytes = await getFileStorage().measureFile(upload.sourcePath);
+    const storage = getFileStorage();
+    const { sourcePath, declaredBytes } = upload;
+    const sourceBytes = await storage.measureFile(sourcePath);
 
-    if (sourceBytes === 0) {
+    if (sourceBytes < declaredBytes) {
         throw new UploadedFileMissingError();
     }
 
-    if (sourceBytes > upload.declaredBytes) {
-        throw new UploadTooLargeError();
+    if (sourceBytes > declaredBytes) {
+        throw new UploadTooLargeError(
+            "O arquivo recebido é maior que o informado. Envie o vídeo de novo.",
+        );
+    }
+
+    const extension = path.posix.extname(sourcePath).slice(1);
+    const header = await storage.readFileStart(sourcePath, { byteCount: VIDEO_HEADER_BYTES });
+    if (matchesVideoHeader(header, extension) === false) {
+        throw new UnsupportedVideoFormatError();
     }
 
     return sourceBytes;
@@ -104,6 +122,7 @@ function isFinalRefusal(error: unknown): boolean {
     return (
         error instanceof UploadedFileMissingError ||
         error instanceof UploadTooLargeError ||
+        error instanceof UnsupportedVideoFormatError ||
         error instanceof UploadNotFoundError
     );
 }

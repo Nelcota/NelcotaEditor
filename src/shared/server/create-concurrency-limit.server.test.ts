@@ -48,4 +48,23 @@ describe("createConcurrencyLimit", () => {
         await expect(first).rejects.toBe(failure);
         await expect(next).resolves.toBe("next");
     });
+
+    it("holds the slot until an aborted task releases its files", async () => {
+        const slots = createConcurrencyLimit(1);
+        const running = new AbortController();
+        const finish = new EventEmitter();
+        const nextTask = vi.fn((): Promise<void> => Promise.resolve());
+        const first = slots.run(running.signal, async () => {
+            await once(finish, "closed");
+            running.signal.throwIfAborted();
+        });
+        const next = slots.run(new AbortController().signal, nextTask);
+        running.abort(new Error("Render stopped"));
+        await Promise.resolve();
+        expect(nextTask).not.toHaveBeenCalled();
+        finish.emit("closed");
+        await expect(first).rejects.toBe(running.signal.reason);
+        await next;
+        expect(nextTask).toHaveBeenCalledTimes(1);
+    });
 });

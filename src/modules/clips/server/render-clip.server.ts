@@ -1,4 +1,5 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { withTemporaryFile } from "#/shared/server/file-storage/with-temporary-file.server";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "#/db/database.server";
@@ -203,20 +204,16 @@ async function encodeClip(input: RenderClipInput, workspace: ClipWorkspace): Pro
     };
     const { slots } = getClipRenderCapacity();
 
-    try {
-        // The working directory keeps the ass filter argument free of path escaping issues.
-        return await slots.run(input.signal, async () => {
+    return withTemporaryFile(workspace.subtitlesFile, () =>
+        slots.run(input.signal, async () => {
             const startedAt = performance.now();
             await runCommand("ffmpeg", buildFfmpegArguments(input.clip, files), {
                 workingDirectory: workspace.workingDirectory,
                 signal: input.signal,
             });
             return Math.round(performance.now() - startedAt);
-        });
-    } finally {
-        // A failed or cancelled render must not leave the subtitles behind.
-        await rm(workspace.subtitlesFile, { force: true });
-    }
+        }),
+    );
 }
 
 export interface LocalClipFile {

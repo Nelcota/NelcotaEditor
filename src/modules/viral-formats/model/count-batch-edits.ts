@@ -8,6 +8,12 @@ export interface BatchEditCounts {
     failed: number;
 }
 
+/** A failed revision still needs an edit. A failed upload has no usable source. */
+export function hasVideoAwaitingEdit(session: Pick<EditSessionView, "videos" | "edits">): boolean {
+    const { total, done, working } = countBatchEdits(session);
+    return total > done + working;
+}
+
 /** How far the batch's edits got, one per usable raw video, as the video grid pairs them. */
 export function countBatchEdits(
     session: Pick<EditSessionView, "videos" | "edits">,

@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { requestWithDeadline } from "#/shared/server/request-with-deadline.server";
 import { z } from "zod";
 import { pickTurnstileAllowedHostnames } from "#/modules/auth/server/turnstile-allowed-hostnames";
 import { getEnvironment } from "#/shared/server/env.server";
@@ -28,12 +30,29 @@ export async function verifyTurnstileToken(token: string | null): Promise<boolea
         return false;
     }
 
-    const response = await fetch(SITEVERIFY_URL, {
-        method: "POST",
-        body: new URLSearchParams({ secret: secretKey, response: token }),
-        signal: AbortSignal.timeout(VERIFY_TIMEOUT_MILLISECONDS),
-    });
+    const verification = requestWithDeadline(
+        SITEVERIFY_URL,
+        {
+            method: "POST",
+            body: new URLSearchParams({ secret: secretKey, response: token }),
+        },
+        VERIFY_TIMEOUT_MILLISECONDS,
+    );
+    const allowedHostnames = pickTurnstileAllowedHostnames(secretKey, environment.BETTER_AUTH_URL);
+    return Effect.runPromise(
+        Effect.flatMap(verification, (response) =>
+            Effect.tryPromise({
+                try: () => acceptsVerification(response, allowedHostnames),
+                catch: (cause) => cause,
+            }),
+        ),
+    );
+}
 
+async function acceptsVerification(
+    response: Response,
+    allowedHostnames: ReadonlyArray<string>,
+): Promise<boolean> {
     // An error page is not JSON, and an outage must refuse the message, not crash the request.
     if (response.ok === false) {
         logger.warn({ status: response.status }, "Turnstile verification answered with an error");
@@ -47,7 +66,6 @@ export async function verifyTurnstileToken(token: string | null): Promise<boolea
         return false;
     }
 
-    const allowedHostnames = pickTurnstileAllowedHostnames(secretKey, environment.BETTER_AUTH_URL);
     const hostname = result.data.hostname ?? "";
 
     if (allowedHostnames.length > 0 && allowedHostnames.includes(hostname) === false) {

@@ -42,6 +42,17 @@ test("rejects null transcript arrays and keeps silent videos distinct from inval
         );
         assert.equal(await findTranscriptWords(videoId), null);
 
+        await db
+            .update(transcripts)
+            .set({ words: [{ text: "Late", startSeconds: 5, endSeconds: 1 }] })
+            .where(eq(transcripts.videoId, videoId));
+        assert.equal(await findTranscriptWords(videoId), null);
+        await db
+            .update(transcripts)
+            .set({ words: [{ text: "  ", startSeconds: 0, endSeconds: 1 }] })
+            .where(eq(transcripts.videoId, videoId));
+        assert.equal(await findTranscriptWords(videoId), null);
+
         await db.update(transcripts).set({ words: [] }).where(eq(transcripts.videoId, videoId));
         assert.deepEqual(await findTranscriptWords(videoId), []);
     } finally {

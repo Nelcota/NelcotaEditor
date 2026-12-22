@@ -21,7 +21,7 @@ interface VerticalClipPlayerProps {
     label: string;
     fileUrl: string;
     frameClassName?: string;
-    posterUrl?: string;
+    posterUrl?: string | undefined;
 }
 
 /**

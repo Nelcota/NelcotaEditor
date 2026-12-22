@@ -6,11 +6,21 @@ import { EDITOR_MILESTONES } from "#/modules/auth/model/editor-milestone";
 import { transcripts } from "#/modules/transcription/transcription.schema";
 import { videos } from "#/modules/video-records/video-records.schema";
 import { runEditRender } from "#/modules/viral-formats/server/run-edit-render.server";
-import { edits } from "#/modules/viral-formats/viral-formats.schema";
+import { edits, editSessionVideos } from "#/modules/viral-formats/viral-formats.schema";
 import { assertTestDatabase } from "../../scripts/test-environment";
 
-async function finishTranscription(videoId: string): Promise<void> {
+async function finishTranscription(sessionId: string): Promise<void> {
     await db.transaction(async (transaction) => {
+        const [entry] = await transaction
+            .select({ videoId: editSessionVideos.videoId })
+            .from(editSessionVideos)
+            .where(eq(editSessionVideos.sessionId, sessionId))
+            .limit(1);
+        if (entry === undefined) {
+            throw new Error("The uploaded video is missing from the batch");
+        }
+
+        const videoId = entry.videoId;
         const updated = await transaction
             .update(videos)
             .set({ status: "done", durationSeconds: 10 })

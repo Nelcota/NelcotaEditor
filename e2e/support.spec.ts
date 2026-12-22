@@ -42,3 +42,16 @@ test("reaches the contact form from sign-in without an account", async ({ page }
     await expect(page.getByText("Mensagem enviada. Respondemos no email informado.")).toBeVisible();
     await expectNoAccessibilityViolations(page);
 });
+
+test("returns an accessible 404 inside the app for a missing support conversation", async ({
+    page,
+}) => {
+    await useOwnClientAddress(page);
+    await signUp(page, createTestAccount());
+    const response = await page.goto("/support/0190a6c5-0000-7000-8000-000000000000");
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveTitle(/Página não encontrada/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Página não encontrada");
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    await expectNoAccessibilityViolations(page);
+});

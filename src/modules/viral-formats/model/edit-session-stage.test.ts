@@ -4,13 +4,23 @@ import { toEditSessionStage } from "#/modules/viral-formats/model/edit-session-s
 const SENT_AT = new Date("2026-12-01T10:00:00Z");
 
 describe("toEditSessionStage", () => {
+    it("waits for every usable transcript before showing the request", () => {
+        expect(
+            toEditSessionStage({
+                status: "queued",
+                claudeReceivedAt: null,
+                videos: [{ hasFailed: false, isReady: false, editStatus: null }],
+            }),
+        ).toBe("preparing");
+    });
+
     it("is ready once every usable video is edited, even when another raw video failed", () => {
         const stage = toEditSessionStage({
             status: "queued",
             claudeReceivedAt: SENT_AT,
             videos: [
-                { hasFailed: false, editStatus: "done" },
-                { hasFailed: true, editStatus: null },
+                { hasFailed: false, isReady: true, editStatus: "done" },
+                { hasFailed: true, isReady: false, editStatus: null },
             ],
         });
 
@@ -22,8 +32,8 @@ describe("toEditSessionStage", () => {
             status: "queued",
             claudeReceivedAt: SENT_AT,
             videos: [
-                { hasFailed: false, editStatus: "failed" },
-                { hasFailed: false, editStatus: "rendering" },
+                { hasFailed: false, isReady: true, editStatus: "failed" },
+                { hasFailed: false, isReady: true, editStatus: "rendering" },
             ],
         });
 
@@ -35,8 +45,8 @@ describe("toEditSessionStage", () => {
             status: "queued",
             claudeReceivedAt: SENT_AT,
             videos: [
-                { hasFailed: false, editStatus: "failed" },
-                { hasFailed: false, editStatus: "done" },
+                { hasFailed: false, isReady: true, editStatus: "failed" },
+                { hasFailed: false, isReady: true, editStatus: "done" },
             ],
         });
 
@@ -47,7 +57,7 @@ describe("toEditSessionStage", () => {
         const stage = toEditSessionStage({
             status: "queued",
             claudeReceivedAt: null,
-            videos: [{ hasFailed: true, editStatus: null }],
+            videos: [{ hasFailed: true, isReady: false, editStatus: null }],
         });
 
         expect(stage).toBe("attention");

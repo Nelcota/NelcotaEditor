@@ -1,3 +1,5 @@
+import { runQueries } from "#/shared/server/run-queries.server";
+import { attempt } from "#/shared/server/attempt.server";
 import { and, asc, count, desc, eq, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { db } from "#/db/database.server";
@@ -90,26 +92,30 @@ export async function listLibraryClipsPage(
 ): Promise<LibraryClipsPage> {
     const { query, order, cursor, limit } = input;
     const matching = and(eq(videos.userId, userId), eq(clips.status, "done"), matchesSearch(query));
-    const [rows, countRows] = await Promise.all([
-        db
-            .select({
-                clip: CLIP_VIEW_COLUMNS,
-                videoId: videos.id,
-                videoTitle: videos.title,
-                cursorCreatedAt: cursorTime(clips.createdAt),
-            })
-            .from(clips)
-            .innerJoin(videos, eq(videos.id, clips.videoId))
-            .where(and(matching, startAfter(order, cursor)))
-            .orderBy(...ORDER_BY[order])
-            // One more than the page: if it comes back, there is a next page.
-            .limit(limit + 1),
-        db
-            .select({ total: count() })
-            .from(clips)
-            .innerJoin(videos, eq(videos.id, clips.videoId))
-            .where(matching),
-    ]);
+    const { rows, countRows } = await runQueries({
+        rows: attempt(() =>
+            db
+                .select({
+                    clip: CLIP_VIEW_COLUMNS,
+                    videoId: videos.id,
+                    videoTitle: videos.title,
+                    cursorCreatedAt: cursorTime(clips.createdAt),
+                })
+                .from(clips)
+                .innerJoin(videos, eq(videos.id, clips.videoId))
+                .where(and(matching, startAfter(order, cursor)))
+                .orderBy(...ORDER_BY[order])
+                // One more than the page: if it comes back, there is a next page.
+                .limit(limit + 1),
+        ),
+        countRows: attempt(() =>
+            db
+                .select({ total: count() })
+                .from(clips)
+                .innerJoin(videos, eq(videos.id, clips.videoId))
+                .where(matching),
+        ),
+    });
     const pageRows = rows.slice(0, limit);
     const items = pageRows.map(toLibraryClip);
     const totalCount = countRows[0]?.total ?? 0;

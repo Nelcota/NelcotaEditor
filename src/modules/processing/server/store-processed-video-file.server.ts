@@ -1,3 +1,6 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
+import * as Exit from "effect/Exit";
 import { getFileStorage } from "#/shared/server/file-storage/get-file-storage.server";
 
 interface ProcessedVideoFile {
@@ -20,16 +23,23 @@ export async function storeProcessedVideoFile(
     const storage = getFileStorage();
     signal.throwIfAborted();
     const storageStartedAt = performance.now();
-    const bytes = await storage.storeLocalFile(key, localPath, { signal });
-    const storageDurationMs = Math.round(performance.now() - storageStartedAt);
+    return Effect.runPromise(
+        Effect.acquireUseRelease(
+            attempt(() => storage.storeLocalFile(key, localPath, { signal })),
+            (bytes) =>
+                attempt(async () => {
+                    const storageDurationMs = Math.round(performance.now() - storageStartedAt);
+                    signal.throwIfAborted();
+                    await record(bytes);
+                    return { bytes, storageDurationMs };
+                }),
+            (_bytes, exit) => {
+                if (Exit.isFailure(exit)) {
+                    return attempt(() => storage.deleteFile(key));
+                }
 
-    try {
-        signal.throwIfAborted();
-        await record(bytes);
-    } catch (error) {
-        await storage.deleteFile(key);
-        throw error;
-    }
-
-    return { bytes, storageDurationMs };
+                return Effect.void;
+            },
+        ),
+    );
 }

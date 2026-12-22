@@ -91,4 +91,10 @@ describe("CommandFailedError", () => {
             return true;
         });
     });
+
+    it("redacts a URL before shortening stderr, even when the scheme falls outside the tail", () => {
+        const link = `https://example.test/${"a".repeat(550)}?token=private-value`;
+        const error = new CommandFailedError("yt-dlp", null, link);
+        assert.doesNotMatch(error.message, /private-value/);
+    });
 });

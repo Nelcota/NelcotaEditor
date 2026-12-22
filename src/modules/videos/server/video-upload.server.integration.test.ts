@@ -24,6 +24,7 @@ import {
 } from "#/modules/videos/server/processing-limit.server";
 import {
     UploadTooLargeError,
+    UnsupportedVideoFormatError,
     reserveVideoUpload,
 } from "#/modules/videos/server/reserve-video-upload.server";
 import { storeVideoUpload } from "#/modules/videos/server/store-video-upload.server";
@@ -82,7 +83,9 @@ function uploadInput(sizeBytes: number): StartVideoUploadInput {
 function streamOfBytes(byteCount: number): ReadableStream<Uint8Array> {
     return new ReadableStream({
         start(controller) {
-            controller.enqueue(new Uint8Array(byteCount));
+            const bytes = new Uint8Array(byteCount);
+            bytes.set(Buffer.from("000000106674797069736f6d00000000", "hex"));
+            controller.enqueue(bytes);
             controller.close();
         },
     });
@@ -210,6 +213,13 @@ describe("video uploads", () => {
         );
     });
 
+    it("rejects invalid sizes before creating a reservation", async () => {
+        const userId = await createTestUser();
+        for (const size of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 0.5]) {
+            await expect(reserveVideoUpload(userId, uploadInput(size))).rejects.toThrow(RangeError);
+        }
+    });
+
     it("refuses a declared size above 5 GB", async () => {
         const userId = await createTestUser();
 
@@ -267,6 +277,36 @@ describe("video uploads", () => {
 
         await expect(run).rejects.toThrow(UploadTooLargeError);
         expect(await getFileStorage().measureFile(upload.sourcePath)).toBe(0);
+    });
+
+    it("discards a partial object even if it has a valid header", async () => {
+        const userId = await createTestUser();
+        const upload = await reserveVideoUpload(userId, uploadInput(SMALL_UPLOAD_BYTES * 2));
+        await sendFile(upload, SMALL_UPLOAD_BYTES);
+
+        await expect(confirmVideoUpload(upload.id, userId)).rejects.toThrow(
+            UploadedFileMissingError,
+        );
+        expect(await getFileStorage().measureFile(upload.sourcePath)).toBe(0);
+    });
+
+    it("discards a renamed file without creating a video or keeping the slot", async () => {
+        const userId = await createTestUser();
+        const upload = await reserveVideoUpload(userId, uploadInput(SMALL_UPLOAD_BYTES));
+        const storage = getFileStorage();
+        await storage.storeStream(
+            upload.sourcePath,
+            new Blob([new Uint8Array(SMALL_UPLOAD_BYTES)]).stream(),
+        );
+
+        await expect(confirmVideoUpload(upload.id, userId)).rejects.toThrow(
+            UnsupportedVideoFormatError,
+        );
+        expect(await storage.measureFile(upload.sourcePath)).toBe(0);
+        expect(
+            await db.select({ id: videos.id }).from(videos).where(eq(videos.id, upload.id)),
+        ).toEqual([]);
+        await expect(confirmVideoUpload(upload.id, userId)).rejects.toThrow(UploadNotFoundError);
     });
 
     it("leaves the files of a confirmed upload alone when a late discard arrives", async () => {

@@ -1,3 +1,5 @@
+import { runQueries } from "#/shared/server/run-queries.server";
+import { attempt } from "#/shared/server/attempt.server";
 import { count, eq, sql, sum } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
 import type { SubqueryWithSelection } from "drizzle-orm/pg-core";
@@ -189,10 +191,10 @@ export async function measureUserStorage(
 
 /** What the files take plus what uploads hold, the same space the quota check counts. */
 async function measureStorageWithReservations(userId: string): Promise<StorageUsage> {
-    const [stored, pendingUploads] = await Promise.all([
-        measureUserStorage(userId, db),
-        summarizePendingUploads(userId, db, null),
-    ]);
+    const { stored, pendingUploads } = await runQueries({
+        stored: attempt(() => measureUserStorage(userId, db)),
+        pendingUploads: attempt(() => summarizePendingUploads(userId, db, null)),
+    });
     const reservedBytes = pendingUploads.bytes;
 
     const totalBytes = stored.totalBytes;
@@ -206,11 +208,11 @@ async function measureStorageWithReservations(userId: string): Promise<StorageUs
 
 /** The queries do not depend on each other, so they all run at once. */
 export async function summarizeUsage(userId: string): Promise<UsageSummary> {
-    const [videoCounts, clipCounts, storage] = await Promise.all([
-        countVideos(userId),
-        countClips(userId),
-        measureStorageWithReservations(userId),
-    ]);
+    const { videoCounts, clipCounts, storage } = await runQueries({
+        videoCounts: attempt(() => countVideos(userId)),
+        clipCounts: attempt(() => countClips(userId)),
+        storage: attempt(() => measureStorageWithReservations(userId)),
+    });
 
     return {
         videoCount: videoCounts.total,

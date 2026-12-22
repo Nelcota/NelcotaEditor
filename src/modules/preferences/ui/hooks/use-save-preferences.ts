@@ -39,7 +39,12 @@ export function useSavePreferences(): UseMutationResult<
                     return current;
                 }
 
-                return { ...current, ...change };
+                return {
+                    defaultClipCount: change.defaultClipCount ?? current.defaultClipCount,
+                    defaultClipLength: change.defaultClipLength ?? current.defaultClipLength,
+                    transcriptionLanguage:
+                        change.transcriptionLanguage ?? current.transcriptionLanguage,
+                };
             });
 
             return previous;

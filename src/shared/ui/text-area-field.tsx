@@ -6,7 +6,7 @@ interface TextAreaFieldProps extends Omit<ComponentProps<"textarea">, "onChange"
     id: string;
     label: string;
     errors: Array<string>;
-    hint?: string;
+    hint?: string | undefined;
     onValueChange: (value: string) => void;
 }
 

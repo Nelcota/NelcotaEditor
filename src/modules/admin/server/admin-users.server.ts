@@ -1,3 +1,5 @@
+import { runQueries } from "#/shared/server/run-queries.server";
+import { attempt } from "#/shared/server/attempt.server";
 import { and, count, desc, eq, gt, ilike, inArray, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { db } from "#/db/database.server";
@@ -36,10 +38,17 @@ async function countUsers(where: SQL | undefined): Promise<number> {
 export async function listAdminUsers(input: AdminUserListInput): Promise<AdminUserPage> {
     const where = toUserSearchCondition(input.query);
     const offset = (input.page - 1) * ADMIN_PAGE_SIZE;
-    const [users, totalCount] = await Promise.all([
-        selectAdminUserRows({ where, orderBy: "newest", limit: ADMIN_PAGE_SIZE, offset }),
-        countUsers(where),
-    ]);
+    const { users, totalCount } = await runQueries({
+        users: attempt(() =>
+            selectAdminUserRows({
+                where,
+                orderBy: "newest",
+                limit: ADMIN_PAGE_SIZE,
+                offset,
+            }),
+        ),
+        totalCount: attempt(() => countUsers(where)),
+    });
 
     return { users, totalCount };
 }
@@ -80,17 +89,23 @@ async function countActiveSessions(userId: string): Promise<number> {
 }
 
 async function countVideoActivity(userId: string): Promise<{ ready: number; working: number }> {
-    const [readyRows, workingRows] = await Promise.all([
-        db
-            .select({ total: count() })
-            .from(clips)
-            .innerJoin(videos, eq(videos.id, clips.videoId))
-            .where(and(eq(videos.userId, userId), eq(clips.status, "done"))),
-        db
-            .select({ total: count() })
-            .from(videos)
-            .where(and(eq(videos.userId, userId), inArray(videos.status, WORKING_VIDEO_STATUSES))),
-    ]);
+    const { readyRows, workingRows } = await runQueries({
+        readyRows: attempt(() =>
+            db
+                .select({ total: count() })
+                .from(clips)
+                .innerJoin(videos, eq(videos.id, clips.videoId))
+                .where(and(eq(videos.userId, userId), eq(clips.status, "done"))),
+        ),
+        workingRows: attempt(() =>
+            db
+                .select({ total: count() })
+                .from(videos)
+                .where(
+                    and(eq(videos.userId, userId), inArray(videos.status, WORKING_VIDEO_STATUSES)),
+                ),
+        ),
+    });
 
     return { ready: readyRows[0]?.total ?? 0, working: workingRows[0]?.total ?? 0 };
 }
@@ -120,13 +135,20 @@ export async function findAdminUserDetails(
     request: UserDetailsRequest,
 ): Promise<AdminUserDetails | null> {
     const userId = request.userId;
-    const [rows, banDetails, activity, sessions, activeSessionCount] = await Promise.all([
-        selectAdminUserRows({ where: eq(user.id, userId), orderBy: "newest", limit: 1, offset: 0 }),
-        findBanDetails(userId),
-        countVideoActivity(userId),
-        listLatestActiveSessions(userId),
-        countActiveSessions(userId),
-    ]);
+    const { rows, banDetails, activity, sessions, activeSessionCount } = await runQueries({
+        rows: attempt(() =>
+            selectAdminUserRows({
+                where: eq(user.id, userId),
+                orderBy: "newest",
+                limit: 1,
+                offset: 0,
+            }),
+        ),
+        banDetails: attempt(() => findBanDetails(userId)),
+        activity: attempt(() => countVideoActivity(userId)),
+        sessions: attempt(() => listLatestActiveSessions(userId)),
+        activeSessionCount: attempt(() => countActiveSessions(userId)),
+    });
     const userRow = rows[0];
 
     if (userRow === undefined || banDetails === undefined) {

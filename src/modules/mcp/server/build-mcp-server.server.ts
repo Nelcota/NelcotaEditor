@@ -1,6 +1,20 @@
+import * as Effect from "effect/Effect";
 import { McpServer } from "@modelcontextprotocol/server";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import {
+    EDIT_SKILLS,
+    EDITOR_INSTRUCTIONS,
+    editQueueInputSchema,
+    resolveBatch,
+} from "#/modules/mcp/server/edit-skills.server";
+import {
+    findTakeTimingIssue,
+    measureCutSeconds,
+    presenterPlanSchema,
+    MAX_CUT_SECONDS,
+} from "#/modules/viral-formats/model/presenter-plan";
+import { toPresenterWords } from "#/modules/viral-formats/model/presenter-timeline";
 import { registerEditContextTools } from "#/modules/mcp/server/register-edit-context-tools.server";
 import { findOwnedVideoOrNull } from "#/modules/video-records/server/find-owned-video.server";
 import { findTranscriptWords } from "#/modules/transcription/server/find-transcript-words.server";
@@ -48,72 +62,10 @@ const EDITS_PAGE_URL = new URL("/edits", MCP_RESOURCE).toString();
 const EDIT_ALREADY_IN_PROGRESS_NOTE =
     "An edit of this video from this batch is already queued or rendering, so this plan was not used. Tell the person, and send the plan again once that edit is done if it is still needed.";
 
-const SPLIT_SCREEN_GUIDE = [
-    "Edits a raw talking-head video in the Tela dividida format: an example video in the top panel, the presenter in the bottom one, one-word captions on the seam.",
-    "Before calling: read the transcript with get_video_transcript.",
-    "Takes: keep only the last clean take of each sentence, drop restarts and false starts, and cut pauses longer than about 0.28 s; list the takes in the order they play.",
-    "Panels: change the top panel at the start of a sentence. Use an example (another of the person's videos from list_my_videos, at a moment that matches what is being said) for most sentences.",
-    "Use fullscreen for the turning-point sentence, a short joke or reaction, and the final call to action.",
-    "Times in panels are seconds of the edited video (the takes played one after the other), starting at 0.",
-    "Batches the person sent from Editor Oculto come from list_edit_queue: follow their adjustments in every video and pass the batch's sessionId.",
-    "The render runs in the background; check it with get_edit.",
-].join(" ");
-
 const EDIT_QUEUE_GUIDE = [
-    `Lists the batches the person queued in Editor Oculto by clicking "${EDIT_SESSION_REQUEST_LABEL}", oldest first.`,
-    "Each batch has a format, the person's recent adjustments in chronological order and its raw videos. When adjustments conflict, use the most recent one.",
-    "Audio guidance is provided as a transcript. For visual references call get_edit_asset_preview (a video returns its first frame). Use visualAssets in the edit plan to insert the image or silent video when the instructions call for it.",
-    "Edit each video that is transcribed and has no edit yet: read its transcript with get_video_transcript, then call the format's edit tool with the batch's sessionId.",
-    "Use create_split_screen_edit for split-screen (Tela dividida), create_contrast_edit for this-or-that (Contraste), create_gamified_edit for generic (Dinâmico gamificado), create_ranking_edit for ranking (Ranking), create_yap_edit for yap (Yap), create_dynamic_captions_edit for dynamic-captions (Legenda Dinâmica), and create_hacking_edit only for an older hacking (Hacking) batch.",
-    "A video that is not transcribed yet is still being prepared; edit it on a later call.",
-].join(" ");
-
-const CONTRAST_GUIDE = [
-    "Edits a raw talking-head video in the Contraste format: a vertical presenter, a topic header, and BOM and RUIM markers beside each evaluated option.",
-    "Read get_video_transcript. Keep clean takes in playback order and cut restarts and long pauses.",
-    "Write a short topic and label each option using the presenter's own words. Set good or bad based on what they say. Never invent a verdict.",
-    "Use non-overlapping comparisons in edited time, after subtracting the cuts. Leave the intro and closing clear of comparison labels unless the speaker is evaluating an option there.",
-    "When the person sent a batch, follow its adjustments and pass its sessionId from list_edit_queue.",
-    "The render runs in the background; check it with get_edit.",
-].join(" ");
-
-const GAMIFIED_GUIDE = [
-    "Edits a talking-head video in Dinâmico gamificado: quick cuts, short captions with coloured keywords, and a brief zoom, icon and cue sound on selected highlights.",
-    "Read get_video_transcript first. Keep clean takes in playback order. Drop restarts and long pauses without cutting words, reactions or the final call to action.",
-    "Choose individual spoken keywords for the captions. Add a few short highlights grounded in the transcript. Use step for instructions, tip for useful advice, and emphasis for a turning point or result. Avoid repeating a caption verbatim in a highlight.",
-    "Highlights use edited seconds, after subtracting the cuts. Keep them in order, without overlap, and use the speaker's language for labels.",
-    "When the person sent a batch, follow its adjustments and pass its sessionId from list_edit_queue. Check the background render with get_edit.",
-].join(" ");
-
-const YAP_GUIDE = [
-    "Edits a direct-to-camera video as Yap: quick cuts, white captions with lime accents at the top, and animated callouts with a brief punch-in and cue sound.",
-    "Read get_video_transcript first. Retain the last clean take of each sentence in playback order. Cut restarts and long pauses while keeping complete words, the opening hook, and the call to action.",
-    "Pick individual spoken keywords for the captions. Add a few short callouts in the speaker's language. Use step for instructions, tip for advice and emphasis for a hook or result. Highlights use edited seconds and must not overlap.",
-    "Use visualAssets for images or short silent videos from the batch when the person's instructions call for an insert. Asset times also use edited seconds.",
-    "Follow batch adjustments and pass its sessionId from list_edit_queue. Check the background render with get_edit.",
-].join(" ");
-
-const DYNAMIC_CAPTIONS_GUIDE = [
-    "Edits a talking-head video as Legenda Dinâmica: a centred horizontal strip in a portrait frame, jump cuts with changes in framing, and white, progressively revealed words with bold accents.",
-    "Read get_video_transcript first. Keep the last clean take of each sentence, in source order without overlap. Use raw-video seconds for takes, remove retakes and dead air, and leave each word intact. The renderer handles framing and short audio tails across cuts.",
-    "Select a few individual spoken keywords to set in bold at key moments. Let the timed transcript supply the actual captions. Keep the opening hook, story and final call to action. Use no visual inserts.",
-    "Follow batch adjustments and pass its sessionId from list_edit_queue. Check the background render with get_edit.",
-].join(" ");
-
-const HACKING_GUIDE = [
-    "Only for an older batch in the hacking format from list_edit_queue: pass its sessionId; Hacking no longer takes new edits. Edits a talking head as Hacking: yellow rank numbers across the top, a badge under each rank as it is revealed, a short item spotlight, white captions, and a yellow topic card below.",
-    "Read get_video_transcript. Keep clean takes in playback order, trimming restarts and long pauses. Keep the list introduction, all ranked items and the closing.",
-    "Use two to eight items that actually occur in the speech. Use the ranks the presenter gives, or number an unranked list in playback order. Do not invent items or rankings.",
-    "Supply items in the order they are revealed, including countdowns such as 5, 4, 3, 2, 1. Set at when each item is first identified, in seconds after the cuts. Use a brief topic and labels in the speaker's language.",
-    "Set outroAt at the start of a separate closing so the panel disappears while captions continue. For a queued batch, follow its adjustments and pass its sessionId. Check the background render with get_edit.",
-].join(" ");
-
-const RANKING_GUIDE = [
-    "Edits a talking head as Ranking: a vertical list ordered by rank, with labels hidden until they are revealed and the current item highlighted in lime. Includes white captions.",
-    "Read get_video_transcript. Keep clean takes in playback order, cutting restarts and long pauses while preserving the intro, all ranked items, and the closing.",
-    "Use two to ten items from the video and keep the presenter's ranking. For a worst-to-best countdown, reveal the highest number first and number 1 last. Never invent items or rankings.",
-    "Supply items in the order they are revealed, with at in seconds of the edited video when each label is first said. Use the speaker's language for the topic and short labels. Set outroAt to clear the list for a separate closing.",
-    "Follow batch adjustments and pass its sessionId from list_edit_queue. Check the background render with get_edit.",
+    `Loads the skill, adjustments, references and videos prepared with "${EDIT_SESSION_REQUEST_LABEL}".`,
+    "Use batch for a specific request, e.g. Contraste #2. Without it returns the oldest pending batches.",
+    EDITOR_INSTRUCTIONS,
 ].join(" ");
 
 const editIdInputSchema = z.object({
@@ -121,7 +73,12 @@ const editIdInputSchema = z.object({
 });
 
 const transcriptInputSchema = z.object({
-    videoId: z.uuid().describe("The id of one of the person's videos, from list_my_videos."),
+    videoId: z.uuid().describe("Video from list_edit_queue or list_my_videos."),
+    takes: presenterPlanSchema.shape.takes
+        .optional()
+        .describe(
+            "Supply selected raw takes to see the words on the edited clock before submitting a plan.",
+        ),
 });
 
 function toJsonResult(value: unknown): CallToolResult {
@@ -185,13 +142,14 @@ function registerVideoTools(server: McpServer, userId: string): void {
         {
             title: "Transcrição do vídeo",
             description:
-                "Returns the word-by-word transcript of one of the person's videos, with start and end times in seconds.",
+                "Returns raw word timings in seconds. Pass takes to preview the kept words and exact edited timings for the skill.",
             inputSchema: transcriptInputSchema,
             annotations: { readOnlyHint: true },
         },
-        async ({ videoId }) => {
+        async ({ videoId, takes }) => {
             // Another person's video and a missing one answer the same.
-            if ((await findOwnedVideoOrNull(videoId, userId)) === null) {
+            const video = await findOwnedVideoOrNull(videoId, userId);
+            if (video === null) {
                 return toErrorResult("Video not found.");
             }
 
@@ -203,108 +161,138 @@ function registerVideoTools(server: McpServer, userId: string): void {
                 );
             }
 
-            return toJsonResult(words);
+            if (takes === undefined) {
+                return toJsonResult(words);
+            }
+
+            const timingIssue = findTakeTimingIssue(takes, video.durationSeconds);
+            if (timingIssue !== null) {
+                return toErrorResult(timingIssue);
+            }
+
+            const duration = measureCutSeconds(takes);
+            if (duration > MAX_CUT_SECONDS) {
+                return toErrorResult(`Keep at most ${MAX_CUT_SECONDS} seconds of speech.`);
+            }
+
+            return toJsonResult({ duration, words: toPresenterWords(takes, words) });
         },
     );
 }
 
-async function queueEditResult(
-    userId: string,
-    request: FormatEditRequest,
-): Promise<CallToolResult> {
-    try {
-        const { editId, status, isNewPlan } = await createFormatEdit(userId, request);
+type EditFailure =
+    | { _tag: "InvalidPlan"; message: string }
+    | { _tag: "Unavailable"; message: string }
+    | { _tag: "Unexpected"; cause: unknown };
 
-        if (isNewPlan === false) {
-            return toJsonResult({
-                editId,
-                status,
-                editsPage: EDITS_PAGE_URL,
-                note: EDIT_ALREADY_IN_PROGRESS_NOTE,
-            });
-        }
-
-        return toJsonResult({ editId, status, editsPage: EDITS_PAGE_URL });
-    } catch (error) {
-        if (error instanceof InvalidEditPlanError) {
-            return toErrorResult(error.message);
-        }
-
-        // Written for the person (a full storage, for one); nothing was queued.
-        if (error instanceof UserFacingError) {
-            return toErrorResult(`Nothing was queued. Tell the person: ${error.message}`);
-        }
-
-        throw error;
+// Only plan feedback and messages explicitly written for the buyer may reach Claude.
+function classifyEditFailure(error: unknown): EditFailure {
+    if (error instanceof InvalidEditPlanError) {
+        return { _tag: "InvalidPlan", message: error.message };
     }
+
+    if (error instanceof UserFacingError) {
+        return { _tag: "Unavailable", message: error.message };
+    }
+
+    return { _tag: "Unexpected", cause: error };
+}
+
+function queueEditResult(userId: string, request: FormatEditRequest): Promise<CallToolResult> {
+    const queued = Effect.tryPromise({
+        try: () => createFormatEdit(userId, request),
+        catch: classifyEditFailure,
+    });
+
+    return Effect.runPromise(
+        queued.pipe(
+            Effect.map(({ editId, status, isNewPlan }) => {
+                const result = { editId, status, editsPage: EDITS_PAGE_URL };
+
+                if (isNewPlan === false) {
+                    return toJsonResult({ ...result, note: EDIT_ALREADY_IN_PROGRESS_NOTE });
+                }
+
+                return toJsonResult(result);
+            }),
+            Effect.catchTags({
+                InvalidPlan: ({ message }) => Effect.succeed(toErrorResult(message)),
+                Unavailable: ({ message }) =>
+                    Effect.succeed(
+                        toErrorResult(`Nothing was queued. Tell the person: ${message}`),
+                    ),
+                Unexpected: ({ cause }) => Effect.fail(cause),
+            }),
+        ),
+    );
 }
 
 function registerEditTools(server: McpServer, userId: string): void {
     server.registerTool(
-        "create_split_screen_edit",
+        EDIT_SKILLS["split-screen"].tool,
         {
             title: "Editar em Tela dividida",
-            description: SPLIT_SCREEN_GUIDE,
+            description: EDIT_SKILLS["split-screen"].instructions,
             inputSchema: splitScreenPlanSchema,
         },
         async (plan) => await queueEditResult(userId, { format: "split-screen", plan }),
     );
 
     server.registerTool(
-        "create_contrast_edit",
+        EDIT_SKILLS["this-or-that"].tool,
         {
             title: "Editar em Contraste",
-            description: CONTRAST_GUIDE,
+            description: EDIT_SKILLS["this-or-that"].instructions,
             inputSchema: contrastPlanSchema,
         },
         async (plan) => await queueEditResult(userId, { format: "this-or-that", plan }),
     );
 
     server.registerTool(
-        "create_gamified_edit",
+        EDIT_SKILLS["generic"].tool,
         {
             title: "Editar em Dinâmico gamificado",
-            description: GAMIFIED_GUIDE,
+            description: EDIT_SKILLS["generic"].instructions,
             inputSchema: gamifiedPlanSchema,
         },
         async (plan) => await queueEditResult(userId, { format: "generic", plan }),
     );
 
     server.registerTool(
-        "create_hacking_edit",
+        EDIT_SKILLS["hacking"].tool,
         {
             title: "Editar em Hacking",
-            description: HACKING_GUIDE,
+            description: EDIT_SKILLS["hacking"].instructions,
             inputSchema: hackingPlanSchema,
         },
         async (plan) => await queueEditResult(userId, { format: "hacking", plan }),
     );
 
     server.registerTool(
-        "create_ranking_edit",
+        EDIT_SKILLS["ranking"].tool,
         {
             title: "Editar em Ranking",
-            description: RANKING_GUIDE,
+            description: EDIT_SKILLS["ranking"].instructions,
             inputSchema: rankingPlanSchema,
         },
         async (plan) => await queueEditResult(userId, { format: "ranking", plan }),
     );
 
     server.registerTool(
-        "create_yap_edit",
+        EDIT_SKILLS["yap"].tool,
         {
             title: "Editar em Yap",
-            description: YAP_GUIDE,
+            description: EDIT_SKILLS["yap"].instructions,
             inputSchema: gamifiedPlanSchema,
         },
         async (plan) => await queueEditResult(userId, { format: "yap", plan }),
     );
 
     server.registerTool(
-        "create_dynamic_captions_edit",
+        EDIT_SKILLS["dynamic-captions"].tool,
         {
             title: "Editar em Legenda Dinâmica",
-            description: DYNAMIC_CAPTIONS_GUIDE,
+            description: EDIT_SKILLS["dynamic-captions"].instructions,
             inputSchema: dynamicCaptionsPlanSchema,
         },
         async (plan) => await queueEditResult(userId, { format: "dynamic-captions", plan }),
@@ -345,15 +333,32 @@ function registerEditTools(server: McpServer, userId: string): void {
         {
             title: "Fila de edições",
             description: EDIT_QUEUE_GUIDE,
+            inputSchema: editQueueInputSchema,
             annotations: { readOnlyHint: true },
         },
-        async () => {
-            const batches = await listQueuedEditSessions(userId);
+        async ({ batch }) => {
+            if (batch === undefined) {
+                const queue = await listQueuedEditSessions(userId);
+                return toJsonResult(
+                    queue.map((entry) => ({ ...entry, skill: EDIT_SKILLS[entry.format] })),
+                );
+            }
+
+            const selection = resolveBatch(batch);
+            if (selection === null) {
+                return toErrorResult(
+                    "Use the exact format name and batch number from Editor Oculto.",
+                );
+            }
+
+            const batches = await listQueuedEditSessions(userId, selection);
             await markClaudeReceived(
                 userId,
-                batches.map((batch) => batch.sessionId),
+                batches.map((entry) => entry.sessionId),
             );
-            return toJsonResult(batches);
+            return toJsonResult(
+                batches.map((entry) => ({ ...entry, skill: EDIT_SKILLS[entry.format] })),
+            );
         },
     );
 }
@@ -367,7 +372,10 @@ export function buildMcpServer(userId: string): McpServer {
         throw new Error("An MCP server needs the signed-in person's id");
     }
 
-    const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
+    const server = new McpServer(
+        { name: SERVER_NAME, version: SERVER_VERSION },
+        { instructions: EDITOR_INSTRUCTIONS },
+    );
     registerFormatTools(server);
     registerVideoTools(server, userId);
     registerEditTools(server, userId);

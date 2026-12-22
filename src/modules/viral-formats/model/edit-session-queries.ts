@@ -1,3 +1,4 @@
+import { hasVideoAwaitingEdit } from "#/modules/viral-formats/model/count-batch-edits";
 import { queryOptions } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import type { EditSessionView } from "#/modules/viral-formats/model/edit-session";
@@ -22,25 +23,12 @@ function hasEditRendering(session: EditSessionView): boolean {
     return session.edits.some((edit) => edit.status === "queued" || edit.status === "rendering");
 }
 
-/** A usable video of a queued batch that Claude has not edited yet; a failed one never will be. */
-function isWaitingForClaude(session: EditSessionView): boolean {
-    if (session.status !== "queued") {
-        return false;
-    }
-
-    const editedVideoIds = new Set(session.edits.map((edit) => edit.videoId));
-
-    return session.videos.some(
-        (video) => video.hasFailed === false && editedVideoIds.has(video.id) === false,
-    );
-}
-
 function toRefetchInterval(session: EditSessionView): number | false {
     if (hasVideoBeingPrepared(session) === true || hasEditRendering(session) === true) {
         return BUSY_CHECK_MILLISECONDS;
     }
 
-    if (isWaitingForClaude(session) === false) {
+    if (session.status !== "queued" || hasVideoAwaitingEdit(session) === false) {
         return false;
     }
 
@@ -86,7 +74,9 @@ export function myEditHistoryQueryOptions() {
             const sessions = history.batches;
 
             if (
-                sessions.some((session) => session.stage === "editing") ||
+                sessions.some(
+                    (session) => session.stage === "editing" || session.stage === "preparing",
+                ) ||
                 history.looseEdits.some(
                     (edit) => edit.status === "queued" || edit.status === "rendering",
                 )
@@ -95,7 +85,12 @@ export function myEditHistoryQueryOptions() {
             }
 
             if (
-                sessions.some((session) => session.stage === "send" || session.stage === "received")
+                sessions.some(
+                    (session) =>
+                        session.stage === "send" ||
+                        session.stage === "received" ||
+                        session.edits.some((edit) => edit.status === "failed"),
+                )
             ) {
                 return WAITING_FOR_EDITS_MILLISECONDS;
             }

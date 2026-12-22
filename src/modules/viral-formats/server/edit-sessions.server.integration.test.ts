@@ -232,6 +232,7 @@ describe("edit sessions", () => {
         ]);
         expect(await findUserEditWorkspace(userId, first)).toMatchObject({
             id: second,
+            batchTitle: "Tela dividida #2",
             workspaceId: first,
             previousBatches: [{ id: first }],
             formatNotes: [{ body: "Use legendas amarelas" }, { body: "Remova as pausas longas" }],
@@ -435,6 +436,7 @@ describe("edit sessions", () => {
         });
         expect(await findUserEditWorkspace(userId, first, first)).toMatchObject({
             id: first,
+            batchTitle: "Tela dividida #1",
             workspaceId: first,
             previousBatches: [{ id: second }],
             formatNotes: [{ body: "Primeira nota" }],
@@ -542,6 +544,30 @@ describe("edit sessions", () => {
 
         expect(redo).toMatchObject({ status: "queued", isNewPlan: true });
         expect(redo.editId).not.toBe(doneEditId);
+    });
+
+    it("returns a failed revision to Claude even when an earlier render succeeded", async () => {
+        const userId = await createPerson();
+        const sessionId = await createEditSession(userId, "split-screen");
+        const videoId = await createVideo(userId, "format");
+        const plan = planFor(videoId, sessionId);
+        await addSessionVideo(userId, { sessionId, videoId });
+        await queueEditSession(userId, sessionId);
+        const original = await createSplitScreenEdit(userId, plan);
+        await db
+            .update(edits)
+            .set({ status: "done", outputPath: `edits/${original}.mp4` })
+            .where(eq(edits.id, original));
+        const revision = await createSplitScreenEdit(userId, plan);
+        await db.update(edits).set({ status: "failed" }).where(eq(edits.id, revision));
+
+        const session = await findUserEditSession(userId, sessionId);
+        expect(session?.stage).toBe("attention");
+        const [batch] = await listQueuedEditSessions(userId);
+        expect(batch?.videos).toMatchObject([{ videoId, hasEdit: false }]);
+
+        await createSplitScreenEdit(userId, plan);
+        expect(await listQueuedEditSessions(userId)).toEqual([]);
     });
 
     it("tells Claude its plan was not used while the video is still rendering", async () => {

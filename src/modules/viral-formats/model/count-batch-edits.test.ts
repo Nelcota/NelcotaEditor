@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { countBatchEdits } from "#/modules/viral-formats/model/count-batch-edits";
+import {
+    countBatchEdits,
+    hasVideoAwaitingEdit,
+} from "#/modules/viral-formats/model/count-batch-edits";
 import type { SessionVideo } from "#/modules/viral-formats/model/edit-session";
 import type { EditStatus } from "#/modules/viral-formats/model/edit-status";
 import type { EditView } from "#/modules/viral-formats/model/edit-view";
@@ -31,6 +34,16 @@ function makeEdit(videoId: string, status: EditStatus): EditView {
 }
 
 describe("countBatchEdits", () => {
+    it("keeps failed edits available for correction but skips failed sources", () => {
+        const videos = [makeVideo("a", false), makeVideo("b", true)];
+        expect(hasVideoAwaitingEdit({ videos, edits: [] })).toBe(true);
+        expect(hasVideoAwaitingEdit({ videos, edits: [makeEdit("a", "failed")] })).toBe(true);
+        for (const status of ["queued", "rendering", "done"] as const) {
+            expect(hasVideoAwaitingEdit({ videos, edits: [makeEdit("a", status)] })).toBe(false);
+        }
+        expect(hasVideoAwaitingEdit({ videos: [], edits: [] })).toBe(false);
+    });
+
     it("counts each usable video by the state of its edit", () => {
         const counts = countBatchEdits({
             videos: ["a", "b", "c", "d", "e"].map((id) => makeVideo(id, false)),

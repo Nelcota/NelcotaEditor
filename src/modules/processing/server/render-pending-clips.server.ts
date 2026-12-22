@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { attempt } from "#/shared/server/attempt.server";
 import {
     recordRenderedClip,
     renderClip,
@@ -6,7 +8,7 @@ import {
 import type { LocalClipFile } from "#/modules/clips/server/render-clip.server";
 import type { Clip } from "#/modules/clips/clips.schema";
 import { toOverallPercent } from "#/modules/processing/model/processing-stages";
-import { runLanesToTheEnd } from "#/modules/processing/server/run-lanes-to-the-end.server";
+import { runWithConcurrency } from "#/shared/server/run-with-concurrency.server";
 import { storeProcessedVideoFile } from "#/modules/processing/server/store-processed-video-file.server";
 import { runVideoStorageTransaction } from "#/modules/processing/server/video-storage-transaction.server";
 import type { TranscriptWord } from "#/modules/transcription/model/transcript-word";
@@ -97,18 +99,20 @@ async function recordWithOptionalPoster(
     output: ClipToRecord,
     poster: StoredPoster | null,
 ): Promise<StoredPoster | null> {
-    try {
-        await recordClipFiles(output, poster);
-        return poster;
-    } catch (error) {
-        if (poster === null || error instanceof StorageQuotaExceededError === false) {
-            throw error;
-        }
-    }
-
     // A preview image should never make a video that fits fail the quota check.
-    await recordClipFiles(output, null);
-    return null;
+    return Effect.runPromise(
+        attempt(() => recordClipFiles(output, poster)).pipe(
+            Effect.as(poster),
+            Effect.catchIf(
+                (error) => poster !== null && error instanceof StorageQuotaExceededError,
+                () =>
+                    Effect.as(
+                        attempt(() => recordClipFiles(output, null)),
+                        null,
+                    ),
+            ),
+        ),
+    );
 }
 
 async function removeUnrecordedPoster(clipId: string, poster: StoredPoster | null): Promise<void> {
@@ -160,47 +164,57 @@ async function storeVideoAndRecord(
     );
 }
 
-async function renderAndStoreClip(clip: Clip, input: RenderPendingClipsInput): Promise<void> {
+function renderAndStoreClip(
+    clip: Clip,
+    input: RenderPendingClipsInput,
+): Effect.Effect<void, unknown> {
     const { localSourcePath, workDirectory, words, signal } = input;
-    const rendered = await renderClip({ clip, localSourcePath, workDirectory, words, signal });
-    const poster = await storePoster(clip, rendered.poster, signal);
-
-    try {
-        await storeVideoAndRecord(clip, input, {
+    return Effect.gen(function* () {
+        const rendered = yield* attempt(() =>
+            renderClip({ clip, localSourcePath, workDirectory, words, signal }),
+        );
+        const poster = yield* attempt(() => storePoster(clip, rendered.poster, signal));
+        const files = {
             video: rendered.video,
             poster,
             encodeDurationMs: rendered.encodeDurationMs,
-        });
-    } catch (error) {
-        // The clip has no row pointing at the poster, so nothing else would ever remove it.
-        await removeUnrecordedPoster(clip.id, poster);
-        throw error;
-    }
+        };
+
+        // No database row points at this poster if the video cannot be recorded.
+        yield* attempt(() => storeVideoAndRecord(clip, input, files)).pipe(
+            Effect.tapError(() => attempt(() => removeUnrecordedPoster(clip.id, poster))),
+        );
+    });
 }
 
 /** Returns whether the clip ended up rendered. */
 async function renderOneClip(clip: Clip, input: RenderPendingClipsInput): Promise<boolean> {
     const { run, signal } = input;
     const videoId = run.videoId;
-
+    const clipId = clip.id;
     signal.throwIfAborted();
 
-    try {
-        await setClipStatus(clip.id, "rendering");
-        await renderAndStoreClip(clip, input);
-        return true;
-    } catch (error) {
-        if (signal.aborted === true) {
-            // Cancelled: the clip goes back to the queue for when the user resumes.
-            await setClipStatus(clip.id, "pending");
-            throw error;
-        }
+    return Effect.runPromise(
+        attempt(() => setClipStatus(clipId, "rendering")).pipe(
+            Effect.andThen(renderAndStoreClip(clip, input)),
+            Effect.as(true),
+            Effect.catch((error) => {
+                if (signal.aborted === true) {
+                    return Effect.andThen(
+                        attempt(() => setClipStatus(clipId, "pending")),
+                        Effect.fail(error),
+                    );
+                }
 
-        // One broken clip should not throw away the others; it is marked as failed instead.
-        logger.error({ clipId: clip.id, videoId, error }, "Failed to render clip");
-        await setClipStatus(clip.id, "failed");
-        return false;
-    }
+                // Keep rendering the rest of the batch after a single broken clip.
+                logger.error({ clipId, videoId, error }, "Failed to render clip");
+                return Effect.as(
+                    attempt(() => setClipStatus(clipId, "failed")),
+                    false,
+                );
+            }),
+        ),
+    );
 }
 
 async function renderAll(
@@ -214,7 +228,7 @@ async function renderAll(
     let readyCount = input.clips.filter((clip) => clip.status === "done").length;
     let finishedCount = 0;
 
-    await runLanesToTheEnd(clips, lanes, async (clip): Promise<void> => {
+    await runWithConcurrency(clips, lanes, async (clip): Promise<void> => {
         const isRendered = await renderOneClip(clip, input);
         finishedCount += 1;
         onProgress((finishedCount / clips.length) * PERCENT);

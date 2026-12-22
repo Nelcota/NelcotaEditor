@@ -17,7 +17,7 @@ import { Skeleton } from "#/shared/ui/skeleton";
 
 interface EditSessionScreenProps {
     sessionId: string;
-    batchId?: string;
+    batchId?: string | undefined;
     /** From the videos module, which owns uploads; the route passes it in. */
     uploadVideo: UploadFormatVideo;
     deleteVideo: (videoId: string) => Promise<void>;

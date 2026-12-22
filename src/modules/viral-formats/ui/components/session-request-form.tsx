@@ -12,6 +12,7 @@ import {
     sessionAdjustmentSchema,
 } from "#/modules/viral-formats/model/edit-session";
 import type { EditWorkspace } from "#/modules/viral-formats/model/edit-session";
+import type { EditFormat } from "#/modules/viral-formats/model/edit-status";
 import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
 import {
     addNoteToMyEditSession,
@@ -32,6 +33,11 @@ const FORM_SCHEMA = z.object({ adjustment: sessionAdjustmentSchema });
 const FIELD_NAMES = ["adjustment"] as const;
 const FALLBACK_ERROR_MESSAGE = "Não foi possível preparar o pedido. Tente de novo.";
 const UPLOADS_RUNNING_MESSAGE = "Aguarde o envio dos vídeos.";
+const ADJUSTMENT_EXAMPLES: Partial<Record<EditFormat, string>> = {
+    ranking: "Ex.: use o Ranking V2, em preto e branco.",
+    "this-or-that": "Ex.: use as respostas Viraliza e Vende.",
+    "split-screen": "Ex.: mostre o print quando eu citar os resultados.",
+};
 // While the request cannot start, the dropzone holds the one primary action.
 const SUBMIT_VARIANTS = { ready: "default", waiting: "outline" } as const;
 
@@ -128,7 +134,10 @@ export function SessionRequestForm({
                             <TextAreaField
                                 id="adjustment"
                                 label="Ajuste para o formato (opcional)"
-                                placeholder="Ex.: mantenha as legendas em amarelo."
+                                placeholder={
+                                    ADJUSTMENT_EXAMPLES[session.format] ??
+                                    "Ex.: mantenha a pausa antes da última frase."
+                                }
                                 className="min-h-28 bg-background"
                                 maxLength={MAX_SESSION_NOTE_LENGTH}
                                 readOnly={start.isPending || save.isPending}

@@ -2,6 +2,7 @@ import { Outlet, createFileRoute, useMatchRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { myTicketsQueryOptions } from "#/modules/support/model/support-queries";
 import { SupportInboxScreen } from "#/modules/support/ui/screens/support-inbox-screen";
+import { PageNotFoundScreen } from "#/modules/shell/ui/screens/page-not-found-screen";
 
 export const Route = createFileRoute("/_app/support")({
     loader: async ({ context }): Promise<void> => {
@@ -10,6 +11,7 @@ export const Route = createFileRoute("/_app/support")({
             staleTime: "static",
         });
     },
+    notFoundComponent: PageNotFoundScreen,
     component: SupportRoute,
 });
 

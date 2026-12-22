@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import {
+    findVideoExtension,
+    UNSUPPORTED_VIDEO_MESSAGE,
+} from "#/modules/videos/model/describe-file-problem";
 import { resolveUploadTitle } from "#/modules/videos/model/resolve-upload-title";
 import type { StartVideoUploadInput } from "#/modules/videos/model/video-upload-input";
 import {
@@ -11,10 +15,7 @@ import { assertStorageAvailable } from "#/modules/videos/server/storage-quota.se
 import { runVideoStartTransaction } from "#/modules/videos/server/video-start-transaction.server";
 import { videoUploads } from "#/modules/videos/videos.schema";
 import type { VideoUpload } from "#/modules/videos/videos.schema";
-import {
-    ALLOWED_VIDEO_EXTENSIONS,
-    MAX_UPLOAD_BYTES,
-} from "#/modules/video-records/model/upload-limits";
+import { MAX_UPLOAD_BYTES } from "#/modules/video-records/model/upload-limits";
 import type { VideoPurpose } from "#/modules/video-records/model/video-status";
 import { getVideoDirectory } from "#/shared/server/storage.server";
 import { UserFacingError } from "#/shared/server/user-facing-error";
@@ -27,15 +28,15 @@ export interface ReserveVideoUploadInput extends StartVideoUploadInput {
 }
 
 export class UploadTooLargeError extends UserFacingError {
-    constructor() {
-        super("O arquivo passa do limite de 5 GB.");
+    constructor(message = "O arquivo passa do limite de 5 GB. Escolha um arquivo menor.") {
+        super(message);
         this.name = "UploadTooLargeError";
     }
 }
 
 export class UnsupportedVideoFormatError extends UserFacingError {
     constructor() {
-        super("Formato não suportado. Use MP4, MOV, MKV, WEBM ou AVI.");
+        super(UNSUPPORTED_VIDEO_MESSAGE);
         this.name = "UnsupportedVideoFormatError";
     }
 }
@@ -48,9 +49,9 @@ class UploadNotReservedError extends Error {
 }
 
 function readExtension(fileName: string): string {
-    const extension = path.extname(fileName).toLowerCase();
+    const extension = findVideoExtension(fileName);
 
-    if (ALLOWED_VIDEO_EXTENSIONS.includes(extension) === false) {
+    if (extension === null) {
         throw new UnsupportedVideoFormatError();
     }
 
@@ -70,6 +71,10 @@ export async function reserveVideoUpload(
 ): Promise<VideoUpload> {
     const sizeBytes = input.sizeBytes;
     const purpose = input.purpose ?? "clips";
+
+    if (Number.isSafeInteger(sizeBytes) === false || sizeBytes <= 0) {
+        throw new RangeError("Upload size must be a positive whole number of bytes");
+    }
 
     if (sizeBytes > MAX_UPLOAD_BYTES) {
         throw new UploadTooLargeError();
