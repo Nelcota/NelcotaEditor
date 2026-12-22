@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useHydrated, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { NewBatchFormat } from "#/modules/viral-formats/model/edit-session";
 import { invalidateEditSessionQueries } from "#/modules/viral-formats/model/edit-session-queries";
@@ -14,6 +14,7 @@ export function SessionNewBatchButton(props: {
     format: NewBatchFormat;
 }): ReactNode {
     const { workspaceId, format } = props;
+    const isHydrated = useHydrated();
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const start = useMutation({
@@ -33,6 +34,7 @@ export function SessionNewBatchButton(props: {
             <Button
                 type="button"
                 variant="outline"
+                disabled={isHydrated === false}
                 isLoading={start.isPending}
                 onClick={() => start.mutate()}
             >

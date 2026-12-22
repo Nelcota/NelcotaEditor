@@ -66,3 +66,46 @@ export type PresenterTake = z.output<typeof takeSchema>;
 export function measureCutSeconds(takes: ReadonlyArray<PresenterTake>): number {
     return takes.reduce((total, take) => total + (take.end - take.start), 0);
 }
+
+// Transcript timestamps can round slightly past the probed duration.
+export const DURATION_TOLERANCE_SECONDS = 0.05;
+
+export function findTakeTimingIssue(
+    takes: ReadonlyArray<PresenterTake>,
+    durationSeconds: number | null,
+): string | null {
+    if (
+        durationSeconds === null ||
+        Number.isFinite(durationSeconds) === false ||
+        durationSeconds <= 0
+    ) {
+        return "The video duration is unavailable. Try again once it is processed.";
+    }
+
+    if (takes.length === 0) {
+        return "Include at least one take.";
+    }
+
+    if (
+        takes.some(
+            ({ start, end }) =>
+                Number.isFinite(start) === false ||
+                Number.isFinite(end) === false ||
+                start < 0 ||
+                end <= start,
+        )
+    ) {
+        return "Each take needs a valid start and a later end.";
+    }
+
+    const lateTake = takes.find(
+        (take) =>
+            take.start >= durationSeconds ||
+            take.end > durationSeconds + DURATION_TOLERANCE_SECONDS,
+    );
+    if (lateTake !== undefined) {
+        return `A take ends at ${lateTake.end}s, after the video ends at ${durationSeconds.toFixed(2)}s.`;
+    }
+
+    return null;
+}

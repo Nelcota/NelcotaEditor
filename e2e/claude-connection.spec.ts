@@ -217,13 +217,19 @@ async function runEditFixture(task: string, id: string): Promise<void> {
 async function verifyRetryAndDownload(page: Page, editId: string): Promise<void> {
     await expect(page.getByText("Editando", { exact: true })).toBeVisible();
     await runEditFixture("fail-render", editId);
-    await page.reload({ waitUntil: "networkidle" });
-    await expect(page.getByText("Precisa de atenção", { exact: true })).toBeVisible();
+    await expect(page.getByText("Precisa de atenção", { exact: true })).toBeVisible({
+        timeout: 15_000,
+    });
+    await expect(
+        page.getByText("Tente de novo no vídeo com erro ou reenvie o pedido ao seu editor."),
+    ).toBeVisible();
+    await expect(page.getByText(/Ele está editando/u)).toHaveCount(0);
     await page.getByRole("button", { name: "Tentar de novo: Contraste de teste" }).click();
     await expect(page.getByText("Editando", { exact: true })).toBeVisible();
     await runEditFixture("retry-render", editId);
-    await page.reload({ waitUntil: "networkidle" });
-    await expect(page.getByText("Pronto para baixar", { exact: true })).toBeVisible();
+    await expect(page.getByText("Pronto para baixar", { exact: true })).toBeVisible({
+        timeout: 15_000,
+    });
     await expect(page.getByText("1 de 1 pronta")).toBeVisible();
     const [archive] = await Promise.all([
         page.waitForEvent("download"),
@@ -248,6 +254,16 @@ async function checkBatchSkill(
     request: APIRequestContext,
     connection: { url: string; token: string; format: string; tool: string; sessionId: string },
 ): Promise<void> {
+    if (connection.format === "Contraste") {
+        const missingBatch = await callClaudeTool(request, connection, {
+            name: "list_edit_queue",
+            arguments: { batch: "Contraste #2" },
+        });
+        expect(missingBatch).toEqual([]);
+        await page.reload();
+        await expect(page.getByText("Envie o pedido no seu editor", { exact: true })).toBeVisible();
+    }
+
     const [batch] = batchSchema.parse(
         await callClaudeTool(request, connection, {
             name: "list_edit_queue",
@@ -268,6 +284,13 @@ async function checkBatchSkill(
 
     await page.reload();
     await expect(page.getByText("Recebido pelo seu editor", { exact: true })).toBeVisible();
+    const takes = [{ start: 0, end: 1 }];
+    const preview = await callClaudeTool(request, connection, {
+        name: "get_video_transcript",
+        arguments: { videoId: video.videoId, takes },
+    });
+    expect(preview).toEqual({ duration: 1, words: [{ text: "Exemplo", start: 0, end: 0.5 }] });
+
     const { editId } = queuedEditSchema.parse(
         await callClaudeTool(request, connection, {
             name: batch.skill.tool,
@@ -275,7 +298,7 @@ async function checkBatchSkill(
                 sessionId: batch.sessionId,
                 videoId: video.videoId,
                 title: "Contraste de teste",
-                takes: [{ start: 0, end: 1 }],
+                takes,
                 topic: "Exemplo",
                 comparisons: [{ start: 0, end: 1, label: "Primeira opção", verdict: "good" }],
             },
@@ -467,7 +490,7 @@ for (const [format, tool] of Object.entries(EDITABLE_FORMATS)) {
             await page.getByLabel("Anexar arquivo").setInputFiles(UPLOAD_FIXTURE);
             await expect(page.getByText("contrast-example.mp4", { exact: true })).toBeVisible();
             await expect(page.getByText("Use legendas amarelas.")).toBeVisible();
-            await page.reload({ waitUntil: "networkidle" });
+            await page.reload();
             await expect(page.getByText("Use legendas amarelas.")).toBeVisible();
             const workspaceUrl = page.url();
             await page.getByRole("button", { name: "Adicionar novo lote" }).click();

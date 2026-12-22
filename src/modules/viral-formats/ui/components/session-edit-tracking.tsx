@@ -18,6 +18,19 @@ function toArchiveLabel(doneCount: number): string {
 export function SessionEditTracking({ session }: { session: EditWorkspace }): ReactNode {
     const counts = countBatchEdits(session);
 
+    if (counts.total === 0) {
+        return (
+            <div className="grid gap-2">
+                <h2 id="session-actions" className="text-lg font-bold">
+                    Nenhum vídeo disponível
+                </h2>
+                <p role="status" className="text-sm text-muted-foreground">
+                    Envie os vídeos novamente em um novo lote.
+                </p>
+            </div>
+        );
+    }
+
     return (
         <div className="grid gap-4">
             <h2 id="session-actions" className="text-lg font-bold">

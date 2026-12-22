@@ -9,11 +9,15 @@ const transcriptTimeSchema = z
     .max(Number.MAX_SAFE_INTEGER / MILLISECONDS_PER_SECOND);
 
 export const transcriptWordsSchema = z.array(
-    z.object({
-        text: z.string(),
-        startSeconds: transcriptTimeSchema,
-        endSeconds: transcriptTimeSchema,
-    }),
+    z
+        .object({
+            text: z.string().trim().min(1),
+            startSeconds: transcriptTimeSchema,
+            endSeconds: transcriptTimeSchema,
+        })
+        .refine((word) => word.endSeconds >= word.startSeconds, {
+            message: "A word cannot end before it starts.",
+        }),
 );
 
 export type TranscriptWord = z.infer<typeof transcriptWordsSchema>[number];

@@ -13,7 +13,6 @@ import {
     max,
     min,
     ne,
-    notExists,
     notInArray,
     or,
     sql,
@@ -133,22 +132,24 @@ async function listPreviousBatches(
     return rows.map((row) => toSummary(row, progress.get(row.id) ?? []));
 }
 
+// Use the same revision for the buyer's status and Claude's queue, even after a successful first render.
+const latestEdit = db
+    .select({ status: edits.status })
+    .from(edits)
+    .where(
+        and(
+            eq(edits.sessionId, editSessionVideos.sessionId),
+            eq(edits.videoId, editSessionVideos.videoId),
+        ),
+    )
+    .orderBy(desc(edits.createdAt), desc(edits.id))
+    .limit(1)
+    .as("latest_edit");
+
 /** Each batch's raw videos with the status of their latest edit from it. */
 async function listVideoProgress(
     sessionIds: Array<string> | SQLWrapper,
 ): Promise<Map<string, Array<VideoProgress>>> {
-    const latestEdit = db
-        .select({ status: edits.status })
-        .from(edits)
-        .where(
-            and(
-                eq(edits.sessionId, editSessionVideos.sessionId),
-                eq(edits.videoId, editSessionVideos.videoId),
-            ),
-        )
-        .orderBy(desc(edits.createdAt), desc(edits.id))
-        .limit(1)
-        .as("latest_edit");
     const rows = await db
         .select({
             sessionId: editSessionVideos.sessionId,
@@ -477,33 +478,20 @@ async function listFormatNotes(userId: string, batch: SessionRow): Promise<Array
     return rows.toReversed().map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
 }
 
-/**
- * A queued batch still has work for Claude while one of its usable videos has no edit from it
- * that has not failed: a plan that fails to render goes back to Claude to be corrected.
- * Batches Claude finished leave the queue, so they never hold its few places.
- */
+/** Older successful edits must not hide a failed revision from the queue. */
 function hasVideoLeftToEdit(): SQL {
-    const editOfVideo = db
-        .select({ found: sql`1` })
-        .from(edits)
-        .where(
-            and(
-                eq(edits.sessionId, editSessions.id),
-                eq(edits.videoId, editSessionVideos.videoId),
-                ne(edits.status, "failed"),
-            ),
-        );
-
     return exists(
         db
             .select({ found: sql`1` })
             .from(editSessionVideos)
             .innerJoin(videos, eq(videos.id, editSessionVideos.videoId))
+            .leftJoinLateral(latestEdit, sql`true`)
             .where(
                 and(
                     eq(editSessionVideos.sessionId, editSessions.id),
+                    eq(videos.userId, editSessions.userId),
                     notInArray(videos.status, [...UNUSABLE_VIDEO_STATUSES]),
-                    notExists(editOfVideo),
+                    or(isNull(latestEdit.status), eq(latestEdit.status, "failed")),
                 ),
             ),
     );
@@ -511,7 +499,7 @@ function hasVideoLeftToEdit(): SQL {
 
 /**
  * The person's batches with videos left to edit, oldest first, each with its adjustments and
- * its usable videos. A video counts as edited once an edit of it from the batch has not failed.
+ * its usable videos. Only the latest revision of each video counts.
  */
 export async function listQueuedEditSessions(
     userId: string,

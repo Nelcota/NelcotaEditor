@@ -9,6 +9,7 @@ import {
     resolveBatch,
 } from "#/modules/mcp/server/edit-skills.server";
 import {
+    findTakeTimingIssue,
     measureCutSeconds,
     presenterPlanSchema,
     MAX_CUT_SECONDS,
@@ -147,7 +148,8 @@ function registerVideoTools(server: McpServer, userId: string): void {
         },
         async ({ videoId, takes }) => {
             // Another person's video and a missing one answer the same.
-            if ((await findOwnedVideoOrNull(videoId, userId)) === null) {
+            const video = await findOwnedVideoOrNull(videoId, userId);
+            if (video === null) {
                 return toErrorResult("Video not found.");
             }
 
@@ -161,6 +163,11 @@ function registerVideoTools(server: McpServer, userId: string): void {
 
             if (takes === undefined) {
                 return toJsonResult(words);
+            }
+
+            const timingIssue = findTakeTimingIssue(takes, video.durationSeconds);
+            if (timingIssue !== null) {
+                return toErrorResult(timingIssue);
             }
 
             const duration = measureCutSeconds(takes);

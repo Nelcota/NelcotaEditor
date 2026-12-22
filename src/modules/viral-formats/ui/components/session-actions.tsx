@@ -10,7 +10,10 @@ import { SessionHandoffSteps } from "#/modules/viral-formats/ui/components/sessi
 import { SessionFormatAssets } from "#/modules/viral-formats/ui/components/session-format-assets";
 import { SessionAdjustments } from "#/modules/viral-formats/ui/components/session-adjustments";
 import { SessionRequestForm } from "#/modules/viral-formats/ui/components/session-request-form";
-import { countBatchEdits } from "#/modules/viral-formats/model/count-batch-edits";
+import {
+    countBatchEdits,
+    hasVideoAwaitingEdit,
+} from "#/modules/viral-formats/model/count-batch-edits";
 import { BatchEditProgress } from "#/modules/viral-formats/ui/components/batch-edit-progress";
 import { Spinner } from "#/shared/ui/spinner";
 import { textLinkClass } from "#/shared/ui/button";
@@ -18,8 +21,16 @@ import { cn } from "#/shared/ui/cn";
 import { CopyTextButton } from "#/shared/ui/copy-text-button";
 
 /** Stays in place while the text changes, so a screen reader hears the editor take the batch. */
-function HandoffStatus({ isReceived }: { isReceived: boolean }): ReactNode {
-    if (isReceived === true) {
+function HandoffStatus({ stage }: Pick<EditWorkspace, "stage">): ReactNode {
+    if (stage === "attention") {
+        return (
+            <p role="status" className="text-sm">
+                Tente de novo no vídeo com erro ou reenvie o pedido ao seu editor.
+            </p>
+        );
+    }
+
+    if (stage !== "send") {
         return (
             <p role="status" className="flex items-center gap-2.5 text-sm">
                 <CircleCheckIcon aria-hidden="true" className="size-4 shrink-0 text-success" />
@@ -61,8 +72,9 @@ function QueuedForEditor({
     headingRef: RefObject<HTMLHeadingElement | null>;
     session: EditWorkspace;
 }): ReactNode {
-    const request = `Edite o lote “${session.batchTitle}” do Editor Oculto com o estilo e os ajustes salvos.`;
-    if (session.stage === "preparing") {
+    const { stage, batchTitle } = session;
+    const request = `Edite o lote “${batchTitle}” do Editor Oculto com o estilo e os ajustes salvos.`;
+    if (stage === "preparing") {
         return (
             <div className="grid gap-3">
                 <h2
@@ -71,7 +83,7 @@ function QueuedForEditor({
                     tabIndex={-1}
                     className="text-lg font-bold"
                 >
-                    {session.batchTitle}
+                    {batchTitle}
                 </h2>
                 <p
                     role="status"
@@ -84,7 +96,7 @@ function QueuedForEditor({
         );
     }
 
-    const isReceived = session.stage !== "send";
+    const isReceived = stage !== "send";
     let heading = "Envie o pedido ao seu editor";
 
     if (isReceived === true) {
@@ -102,9 +114,9 @@ function QueuedForEditor({
                 {heading}
             </h2>
             {isReceived === false && <SessionHandoffSteps />}
-            <HandoffStatus isReceived={isReceived} />
+            <HandoffStatus stage={stage} />
             {isReceived === true && <BatchEditProgress counts={countBatchEdits(session)} />}
-            {isReceived === true && (
+            {isReceived === true && stage !== "attention" && (
                 <p className="text-sm text-muted-foreground">
                     Nada mudou depois de alguns minutos? Envie o pedido de novo.
                 </p>
@@ -121,16 +133,6 @@ function QueuedForEditor({
     );
 }
 
-/** A failed edit sends its video back to the editor, so it counts as not edited yet. */
-function canSendMoreVideos(session: EditWorkspace): boolean {
-    const editedVideoIds = new Set(
-        session.edits.filter((edit) => edit.status !== "failed").map((edit) => edit.videoId),
-    );
-    return session.videos.some(
-        (video) => video.hasFailed === false && editedVideoIds.has(video.id) === false,
-    );
-}
-
 export function SessionActions({
     session,
     uploadsRunning,
@@ -141,7 +143,7 @@ export function SessionActions({
     const isQueued = session.status === "queued";
     const [isUploadingAsset, setIsUploadingAsset] = useState(false);
 
-    const showHandoff = isQueued && canSendMoreVideos(session);
+    const showHandoff = isQueued && hasVideoAwaitingEdit(session);
     const wasQueued = useRef(isQueued);
     const headingRef = useRef<HTMLHeadingElement | null>(null);
     const contextFiles = (

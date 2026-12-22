@@ -524,6 +524,7 @@ describe("handleMcpRequest", () => {
         const person = await signIn();
         const token = await connectClaude(person);
         const videoId = await createVideo(person.userId, "Comparação");
+        await db.update(videos).set({ durationSeconds: 6 }).where(eq(videos.id, videoId));
         await db.insert(transcripts).values({
             videoId,
             words: [
@@ -548,6 +549,24 @@ describe("handleMcpRequest", () => {
                 { text: "Mundo", start: 1, end: 1.5 },
             ],
         });
+    });
+
+    it("keeps raw words but refuses a preview without a duration or beyond the source", async () => {
+        const person = await signIn();
+        const token = await connectClaude(person);
+        const videoId = await createVideo(person.userId, "Short video");
+        const words = [{ text: "Oi", startSeconds: 0, endSeconds: 0.5 }];
+        await db.insert(transcripts).values({ videoId, words });
+        const preview = { videoId, takes: [{ start: 0, end: 2 }] };
+        const raw = await readToolText(await callTool(token, "get_video_transcript", { videoId }));
+        expect(JSON.parse(raw.text)).toEqual(words);
+
+        const missing = await readToolText(await callTool(token, "get_video_transcript", preview));
+        expect(missing.isError).toBe(true);
+        await db.update(videos).set({ durationSeconds: 1 }).where(eq(videos.id, videoId));
+        const tooLong = await readToolText(await callTool(token, "get_video_transcript", preview));
+        expect(tooLong.isError).toBe(true);
+        expect(tooLong.text).toContain("after the video ends");
     });
 
     it("refuses another person's transcript as if the video did not exist", async () => {
