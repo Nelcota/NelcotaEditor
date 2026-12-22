@@ -43,7 +43,10 @@ export function BestClipCard({ item }: { item: LibraryClip }) {
                     to="/videos/$videoId"
                     params={{ videoId: item.videoId }}
                     title={item.videoTitle}
-                    className={cn(textLinkClass, "block wrap-anywhere text-xs")}
+                    className={cn(
+                        textLinkClass,
+                        "block min-h-6 wrap-anywhere text-xs focus-visible:ring-inset focus-visible:ring-offset-0",
+                    )}
                 >
                     {item.videoTitle}
                 </Link>

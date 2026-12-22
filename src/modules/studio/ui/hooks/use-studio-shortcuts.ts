@@ -13,7 +13,7 @@ export interface StudioShortcutActions {
 
 // Controls whose own keys (Space, arrows) must keep working while they have focus.
 const FOCUSED_CONTROL_SELECTOR =
-    "button, a[href], summary, [role=slider], [role=radio], [role=combobox], [role=tab]";
+    "button, a[href], summary, [role=slider], [role=radio], [role=combobox], [role=listbox], [role=tab]";
 
 // Radix dialogs (and alert dialogs) mark their open content; a native one is open with [open].
 const OPEN_DIALOG_SELECTOR =

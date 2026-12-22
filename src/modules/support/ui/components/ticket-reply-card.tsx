@@ -84,7 +84,7 @@ export function TicketReplyCard({ hint, onSend }: TicketReplyCardProps): ReactNo
                                 onChange={(event) => field.handleChange(event.target.value)}
                                 aria-invalid={hasErrors}
                                 aria-describedby={`${hintId} ${errorId}`}
-                                className="min-h-20 w-full min-w-0 resize-y bg-transparent text-base outline-none"
+                                className="min-h-20 w-full min-w-0 resize-y rounded-md bg-transparent text-base focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                             />
                             <p id={errorId} className="text-sm text-destructive">
                                 {errors.join(" ")}

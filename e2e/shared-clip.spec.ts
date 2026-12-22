@@ -166,6 +166,11 @@ test("keeps trim and style controls available when Studio text doubles", async (
     const style = page.getByRole("tab", { name: "Estilo" });
     await expect(style).toBeVisible();
     await expect(trim).toHaveCount(0);
+    const switcher = page.getByRole("combobox", { name: /Trocar de corte/ });
+    await switcher.press("Enter");
+    await expect(page.getByRole("option").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(switcher).toBeFocused();
     await page.evaluate(() => {
         document.documentElement.style.fontSize = "200%";
     });

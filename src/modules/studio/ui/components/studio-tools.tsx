@@ -100,7 +100,7 @@ export function StudioTools(props: StudioToolsProps): ReactNode {
                     />
                 </TabsContent>
             )}
-            <TabsContent value="captions" className="flex min-h-0 flex-col">
+            <TabsContent tabIndex={-1} value="captions" className="flex min-h-0 flex-col">
                 <CaptionList
                     editor={editor}
                     words={props.studio.words}

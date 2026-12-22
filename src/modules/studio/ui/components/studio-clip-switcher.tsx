@@ -81,7 +81,7 @@ export function StudioClipSwitcher(props: StudioClipSwitcherProps): ReactNode {
                             Corte {index + 1} de {rankedClips.length}
                         </span>
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent position="popper" align="start">
                         {rankedClips.map((candidate, position) => (
                             <SelectItem key={candidate.id} value={candidate.id}>
                                 <span className="text-xs font-semibold text-muted-foreground tabular-nums">

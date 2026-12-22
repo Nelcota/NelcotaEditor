@@ -10,6 +10,39 @@ async function showFormat(page: Page, format: string): Promise<void> {
         .click();
 }
 
+const MAX_VIDEO_TAB_STOPS = 15;
+
+async function expectTabToLeaveVideo(page: Page): Promise<void> {
+    const video = page.locator("video[controls]").first();
+    await video.focus();
+    await expect(video).toBeFocused();
+
+    // Native controls share the video element as the document's active element.
+    for (let stop = 0; stop < MAX_VIDEO_TAB_STOPS; stop += 1) {
+        await page.keyboard.press("Tab");
+
+        if (await video.evaluate((element) => document.activeElement !== element)) {
+            return;
+        }
+    }
+
+    await expect(video).not.toBeFocused();
+}
+
+test("lets Tab leave the native player on formats and lessons", async ({ page }) => {
+    await useOwnClientAddress(page);
+    await signUp(page, createTestAccount());
+
+    for (const path of ["/formats", "/lessons"]) {
+        await openPage(page, path);
+
+        for (const width of [1280, 390]) {
+            await page.setViewportSize({ width, height: 800 });
+            await expectTabToLeaveVideo(page);
+        }
+    }
+});
+
 test("keeps the six format covers in a strip that fits the content pane", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await useOwnClientAddress(page);

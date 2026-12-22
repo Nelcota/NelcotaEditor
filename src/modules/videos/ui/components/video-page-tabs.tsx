@@ -80,14 +80,18 @@ export function VideoPageTabs({ details, search }: VideoPageTabsProps): ReactNod
                         Studio
                     </TabsTrigger>
                 </TabsList>
-                <TabsContent value="clips" className="grid grid-cols-[minmax(0,1fr)] gap-8">
+                <TabsContent
+                    tabIndex={-1}
+                    value="clips"
+                    className="grid grid-cols-[minmax(0,1fr)] gap-8"
+                >
                     {isVideoFinished(video.status) === false && <ProcessingPanel video={video} />}
                     {isVideoResumable(video.status) === true && (
                         <ResumePanel video={video} mascotRef={failureMascot} />
                     )}
                     <VideoClipsSection details={details} />
                 </TabsContent>
-                <TabsContent value="original" className="min-w-0">
+                <TabsContent tabIndex={-1} value="original" className="min-w-0">
                     <VideoOriginalSection details={details} />
                 </TabsContent>
             </Tabs>
