@@ -1,6 +1,7 @@
 const MILLISECONDS_PER_SECOND = 1_000;
 // SigV4 refuses presigned links valid for longer than seven days.
 const MAX_PRESIGNED_SECONDS = 7 * 24 * 60 * 60;
+const MAX_DATE_MILLISECONDS = 8_640_000_000_000_000;
 const NO_CACHE = "private, no-store";
 
 export interface SignedLinkRequest {
@@ -33,6 +34,18 @@ function assertWholeSeconds(name: string, seconds: number): void {
 export function planSignedLink(request: SignedLinkRequest): SignedLinkPlan {
     const { nowMilliseconds, lifetimeSeconds, windowSeconds } = request;
     assertWholeSeconds("The link lifetime", lifetimeSeconds);
+
+    if (
+        Number.isSafeInteger(nowMilliseconds) === false ||
+        nowMilliseconds < 0 ||
+        nowMilliseconds > MAX_DATE_MILLISECONDS
+    ) {
+        throw new RangeError("A signed link needs a valid timestamp in milliseconds");
+    }
+
+    if (lifetimeSeconds > MAX_PRESIGNED_SECONDS) {
+        throw new RangeError(`A signed link cannot be valid for ${lifetimeSeconds} seconds`);
+    }
 
     if (windowSeconds === undefined) {
         return {

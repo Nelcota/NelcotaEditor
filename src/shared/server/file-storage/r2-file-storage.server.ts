@@ -410,7 +410,10 @@ export function createR2FileStorage(settings: R2Settings): FileStorage {
                 ResponseContentDisposition: headers.get("Content-Disposition") ?? undefined,
                 ResponseCacheControl: headers.get("Cache-Control") ?? undefined,
             }),
-            { expiresIn: plan.expiresInSeconds, signingDate: plan.signingDate },
+            {
+                expiresIn: plan.expiresInSeconds,
+                ...(plan.signingDate !== undefined && { signingDate: plan.signingDate }),
+            },
         );
 
         return new Response(null, {
