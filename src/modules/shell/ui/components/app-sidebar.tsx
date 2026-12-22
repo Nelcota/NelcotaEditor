@@ -16,9 +16,14 @@ const HIDE_LABEL = "Recolher a barra lateral";
 interface AppSidebarProps {
     onCollapse: () => void;
     accountMenu: ReactNode;
+    hasUnreadReply: boolean;
 }
 
-export function AppSidebar({ onCollapse, accountMenu }: AppSidebarProps): ReactNode {
+export function AppSidebar({
+    onCollapse,
+    accountMenu,
+    hasUnreadReply,
+}: AppSidebarProps): ReactNode {
     return (
         <div className="flex h-full min-h-0 flex-col gap-2 py-4">
             <div className="flex h-12 shrink-0 items-center gap-1 ps-5 pe-2.5">
@@ -43,7 +48,7 @@ export function AppSidebar({ onCollapse, accountMenu }: AppSidebarProps): ReactN
                 </HintTooltip>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-2.5 py-1">
-                <SidebarNav />
+                <SidebarNav hasUnreadReply={hasUnreadReply} />
             </div>
             <div className="shrink-0 px-2.5">{accountMenu}</div>
         </div>

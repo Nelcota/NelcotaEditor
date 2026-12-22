@@ -1,4 +1,7 @@
 import { Outlet, useMatch, useSearch } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { supportReplyQueryOptions } from "#/modules/support/model/support-queries";
+import { RefreshNotice } from "#/shared/ui/refresh-notice";
 import type { ReactNode } from "react";
 import { AppSidebar } from "#/modules/shell/ui/components/app-sidebar";
 import { PageBar } from "#/modules/shell/ui/components/page-bar";
@@ -89,6 +92,10 @@ export function AppLayout({
     const isSidebarHidden = sidebar.isOn;
     const isVideoPage = useIsVideoPage();
     const isStudioPage = useIsStudioPage();
+    const replies = useQuery({
+        ...supportReplyQueryOptions(),
+        enabled: isStudioPage === false && isSidebarHidden === false,
+    });
     const batchMatch = useMatch({
         from: "/_app/edits/$sessionId",
         shouldThrow: false,
@@ -129,7 +136,11 @@ export function AppLayout({
                 )}
                 {isSidebarHidden === false && (
                     <aside aria-label="Barra lateral" className="hidden min-h-0 md:block">
-                        <AppSidebar onCollapse={sidebar.toggle} accountMenu={accountMenu} />
+                        <AppSidebar
+                            onCollapse={sidebar.toggle}
+                            accountMenu={accountMenu}
+                            hasUnreadReply={replies.data === true}
+                        />
                     </aside>
                 )}
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:my-2 md:rounded-frame md:border">
@@ -141,6 +152,12 @@ export function AppLayout({
                     <div className="grid gap-2 px-2 pb-2 [&:not(:has(>:not([data-empty=true])))]:hidden">
                         {impersonationBanner}
                         <OfflineBanner />
+                        {isSidebarHidden === false && replies.isError === true && (
+                            <RefreshNotice
+                                message="Não foi possível verificar as respostas do suporte."
+                                onRetry={() => replies.refetch()}
+                            />
+                        )}
                     </div>
                     <main
                         id="main"

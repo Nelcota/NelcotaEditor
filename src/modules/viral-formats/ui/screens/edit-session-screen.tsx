@@ -14,6 +14,7 @@ import type { UploadFormatVideo } from "#/modules/viral-formats/ui/hooks/use-bat
 import { AsyncButton } from "#/shared/ui/async-button";
 import { Button } from "#/shared/ui/button";
 import { Skeleton } from "#/shared/ui/skeleton";
+import { RefreshNotice } from "#/shared/ui/refresh-notice";
 
 interface EditSessionScreenProps {
     sessionId: string;
@@ -104,7 +105,17 @@ export function EditSessionScreen(props: EditSessionScreenProps): ReactNode {
         return <Skeleton className="h-96 w-full rounded-2xl" />;
     }
 
-    return <SessionLoaded key={session.id} {...props} session={session} />;
+    return (
+        <>
+            {sessionQuery.isRefetchError === true && (
+                <RefreshNotice
+                    message="Não foi possível atualizar o lote. Os últimos dados continuam visíveis."
+                    onRetry={() => sessionQuery.refetch()}
+                />
+            )}
+            <SessionLoaded key={session.id} {...props} session={session} />
+        </>
+    );
 }
 
 function SessionGone(): ReactNode {
