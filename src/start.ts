@@ -2,6 +2,7 @@ import { isNotFound, isRedirect } from "@tanstack/react-router";
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { MCP_PATH } from "#/modules/auth/model/mcp-connection";
+import { fetchServerFunction } from "#/shared/http/fetch-server-function";
 import { buildContentSecurityPolicy } from "#/shared/server/content-security-policy";
 import { getStorageMediaOrigin } from "#/shared/server/file-storage/storage-media-origin.server";
 import { logger, withLogContext } from "#/shared/server/logger.server";
@@ -120,6 +121,7 @@ function toPublicError(error: unknown): Error {
 }
 
 export const startInstance = createStart(() => ({
+    serverFns: { fetch: fetchServerFunction },
     // Security headers come before the CSRF check, whose 403 skips every middleware after it.
     requestMiddleware: [requestIdMiddleware, securityHeadersMiddleware, csrfMiddleware],
     functionMiddleware: [hideInternalErrorsMiddleware],

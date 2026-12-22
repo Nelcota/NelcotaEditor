@@ -13,6 +13,7 @@ import { countDraftChanges } from "#/modules/studio/model/draft-changes";
 import { useTrackPromise } from "#/shared/ui/use-track-promise";
 import { useIsOnline } from "#/shared/ui/use-is-online";
 import { reportClientProblem } from "#/shared/errors/report-client-problem";
+import { fetchServerFunction } from "#/shared/http/fetch-server-function";
 
 // Long enough to group a burst of typing into one request, short enough to feel instant.
 const SAVE_DELAY_MILLISECONDS = 800;
@@ -24,7 +25,8 @@ const MAX_FLUSH_ROUNDS = 5;
  * A save sent as the page goes away must outlive it. Browsers without keepalive ignore the flag;
  * the edit is in the browser backup either way.
  */
-const keepaliveFetch: typeof fetch = (input, init) => fetch(input, { ...init, keepalive: true });
+const keepaliveFetch: typeof fetch = (input, init) =>
+    fetchServerFunction(input, { ...init, keepalive: true });
 
 type SaveDraftData = Parameters<typeof saveClipDraft>[0]["data"];
 
